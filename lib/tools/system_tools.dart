@@ -42,10 +42,14 @@ class ShellTool extends AgentTool {
     } on TimeoutException {
       timedOut = true;
       proc.kill(ProcessSignal.sigkill);
-      code = await proc.exitCode;
+      code = await proc.exitCode.timeout(const Duration(seconds: 3), onTimeout: () => -9);
     }
-    await a.asFuture<void>().catchError((_) {});
-    await b.asFuture<void>().catchError((_) {});
+    // Children of the killed shell (e.g. `sleep`) can keep the pipes open: never wait long for them.
+    final drain = Duration(seconds: timedOut ? 1 : 5);
+    await a.asFuture<void>().timeout(drain, onTimeout: () {}).catchError((_) {});
+    await b.asFuture<void>().timeout(drain, onTimeout: () {}).catchError((_) {});
+    await a.cancel();
+    await b.cancel();
     final res = StringBuffer('exit: $code${timedOut ? ' (timeout ${timeout.inSeconds}s, killed)' : ''}\n');
     if (out.isNotEmpty) res.write('stdout:\n$out\n');
     if (err.isNotEmpty) res.write('stderr:\n$err\n');
