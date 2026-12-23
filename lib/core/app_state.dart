@@ -109,7 +109,10 @@ class AppState extends ChangeNotifier {
 
   List<AgentTool> buildTools() {
     final own = _ownTools();
-    return [...own, ...mcp.tools(builtIn: {for (final t in own) t.name}).where((t) => settings.policyFor(t.name) != ToolPolicy.deny)];
+    return [
+      ...own,
+      ...mcp.tools(builtIn: {for (final t in own) t.name}).where((t) => settings.policyFor(t.name) != ToolPolicy.deny),
+    ];
   }
 
   List<AgentTool> _ownTools() => [
@@ -139,7 +142,7 @@ class AppState extends ChangeNotifier {
   /// (no provider picked, it was deleted, or no model name).
   ImageGenConfig? imageGenConfig() {
     final id = settings.imageProviderId;
-    final model = settings.imageModel.trim();
+    final model = cleanConfigText(settings.imageModel);
     if (id == null || model.isEmpty) return null;
     for (final pc in providers) {
       if (pc.id == id) return (provider: pc, model: model);
@@ -396,6 +399,10 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// Model ids offered by [pc] (`GET <base>/models` with its saved key).
+  Future<List<String>> fetchModels(ProviderConfig pc) async =>
+      fetchModelList(pc, await secrets.read(apiKeyId(pc.id)), client: httpClient?.call());
 
   /// One tiny non-tool request to check a provider and its key.
   Future<String?> testProvider(ProviderConfig pc) async {

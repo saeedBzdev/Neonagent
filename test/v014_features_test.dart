@@ -89,7 +89,7 @@ void main() {
     test('inline code naming a workspace file becomes a link; fences and URLs untouched', () {
       final md = 'Saved to `notes/a.md` and `missing.md`.\n```\n`notes/a.md`\n```\nSee `https://x.y/z.html`';
       final out = linkWorkspacePaths(md, (rel) => rel == 'notes/a.md');
-      expect(out, contains('[`notes/a.md`](neonfile:notes%2Fa.md)'));
+      expect(out, contains('[notes/a.md](neonfile:notes%2Fa.md)'));
       expect(out, contains('`missing.md`.'));
       expect(out.split('\n')[2], '`notes/a.md`');
       expect(out, contains('`https://x.y/z.html`'));

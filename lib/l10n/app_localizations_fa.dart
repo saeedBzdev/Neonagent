@@ -727,6 +727,47 @@ class LFa extends L {
   String get mcpQuickAdd => 'افزودن سریع';
 
   @override
+  String get suggestedModels => 'مدل‌های پیشنهادی';
+
+  @override
+  String get fetchModels => 'دریافت فهرست مدل‌ها';
+
+  @override
+  String fetchModelsFailed(String error) {
+    return 'فهرست مدل‌ها دریافت نشد: $error';
+  }
+
+  @override
+  String get noModelsFound => 'این سرویس هیچ مدلی برنگرداند';
+
+  @override
+  String get pickModel => 'انتخاب مدل';
+
+  @override
+  String get filterModels => 'جستجو در مدل‌ها';
+
+  @override
+  String get geminiImageHint =>
+      'مدل‌های تصویری (مثل gemini-3.1-flash-image) مدل گفتگو نیستند؛ آن‌ها را در تنظیمات ← ساخت تصویر انتخاب کنید.';
+
+  @override
+  String get nonChatModelWarning =>
+      'این شناسه شبیه یک مدل تصویر یا گفتار است، نه مدل گفتگو؛ گفتگو با آن خطا می‌دهد. مدل‌های تصویری را در «ساخت تصویر» بگذارید.';
+
+  @override
+  String get imageGenGeminiHint =>
+      'برای Gemini: مدل gemini-2.5-flash-image یا gemini-3-pro-image-preview (مستندات Google این دو را برای ‎/images/generations‎ نام برده است).';
+
+  @override
+  String get copyError => 'کپی خطا';
+
+  @override
+  String get showMore => 'بیشتر';
+
+  @override
+  String get showLess => 'کمتر';
+
+  @override
   String get mcpKeenableHint =>
       'جستجو و خواندن وب. جستجوی داخلی برنامه از قبل با Keenable کار می‌کند، پس فقط ابزارهای اضافه‌اش اضافه می‌شوند.';
 }

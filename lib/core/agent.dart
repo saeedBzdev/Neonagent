@@ -63,6 +63,7 @@ class Agent {
       msg.content = r.content;
       msg.reasoning = r.reasoning;
       msg.provider = r.providerName;
+      msg.extra = r.extra;
       msg.toolCalls.addAll(r.toolCalls);
       onUpdate();
       if (r.toolCalls.isEmpty) return;

@@ -12,6 +12,7 @@ import '../l10n/app_localizations.dart';
 import '../tools/image_tools.dart' show imagePathsIn;
 import 'attachments.dart';
 import 'composer.dart';
+import 'error_text.dart';
 import 'artifact_view.dart';
 import 'markdown_extras.dart';
 import 'motion.dart';
@@ -407,7 +408,11 @@ class _ChatRow extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(leading: const Icon(Icons.drive_file_rename_outline), title: Text(l.renameChat), onTap: () => Navigator.pop(ctx, 'rename')),
+            ListTile(
+              leading: const Icon(Icons.drive_file_rename_outline),
+              title: Text(l.renameChat),
+              onTap: () => Navigator.pop(ctx, 'rename'),
+            ),
             ListTile(
               leading: Icon(Icons.delete_outline, color: ctx.pal.error),
               title: Text(l.delete, style: TextStyle(color: ctx.pal.error)),
@@ -553,7 +558,10 @@ class AttachSheet extends StatelessWidget {
         decoration: BoxDecoration(color: pal.accentSoft, borderRadius: BorderRadius.circular(14)),
         child: Icon(icon, color: pal.accent, size: 22),
       ),
-      title: Text(title, style: TextStyle(color: pal.text, fontWeight: FontWeight.w500, fontSize: 15.5)),
+      title: Text(
+        title,
+        style: TextStyle(color: pal.text, fontWeight: FontWeight.w500, fontSize: 15.5),
+      ),
       subtitle: Text(hint, style: TextStyle(color: pal.muted, fontSize: 13)),
       onTap: () => Navigator.pop(context, value),
     );
@@ -566,7 +574,10 @@ class AttachSheet extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 8),
-              child: Text(l.attach, style: TextStyle(color: pal.text, fontSize: 17, fontWeight: FontWeight.w500)),
+              child: Text(
+                l.attach,
+                style: TextStyle(color: pal.text, fontSize: 17, fontWeight: FontWeight.w500),
+              ),
             ),
             option('gallery', Icons.photo_library_outlined, l.attachGallery, l.attachGalleryHint),
             option('camera', Icons.photo_camera_outlined, l.attachCamera, l.attachCameraHint),
@@ -934,7 +945,12 @@ class _ErrorBox extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text, style: TextStyle(color: pal.text, fontSize: 14, height: 1.6)),
+            child: ErrorDetailText(
+              text,
+              key: ValueKey(text),
+              collapsedLines: 14,
+              style: TextStyle(color: pal.text, fontSize: 14, height: 1.6),
+            ),
           ),
         ],
       ),

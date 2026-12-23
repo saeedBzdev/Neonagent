@@ -7,6 +7,7 @@ import '../core/secrets.dart';
 import '../tools/web_tools.dart' show kBraveSearchKeyId, kKeenableKeyId, kKeenableProxyUrl, kTavilyKeyId;
 import '../l10n/app_localizations.dart';
 import 'chat_page.dart' show confirm, toolIcon;
+import 'error_text.dart';
 import 'mcp_page.dart';
 import 'motion.dart';
 import 'theme.dart';
@@ -247,7 +248,7 @@ class SettingsPage extends StatelessWidget {
               SettingsGroup(
                 children: [
                   ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(l.privacyTitle), subtitle: Text(l.privacyBody)),
-                  ListTile(leading: const Icon(Icons.info_outline), title: const Text('Neon Agent'), subtitle: Text(l.version('0.1.4'))),
+                  ListTile(leading: const Icon(Icons.info_outline), title: const Text('Neon Agent'), subtitle: Text(l.version('0.1.5'))),
                 ],
               ),
             ],
@@ -488,7 +489,10 @@ class _WebSearchPageState extends State<WebSearchPage> {
                 badge: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(color: pal.accentSoft, borderRadius: BorderRadius.circular(10)),
-                  child: Text(l.recommended, style: TextStyle(color: pal.accent, fontSize: 11.5, fontWeight: FontWeight.w500)),
+                  child: Text(
+                    l.recommended,
+                    style: TextStyle(color: pal.accent, fontSize: 11.5, fontWeight: FontWeight.w500),
+                  ),
                 ),
               ),
             ],
@@ -544,7 +548,7 @@ class _ImageGenPageState extends State<ImageGenPage> {
   }
 
   void _setModel(String v) {
-    widget.state.settings.imageModel = v.trim();
+    widget.state.settings.imageModel = cleanConfigText(v);
     widget.state.saveSettings();
   }
 
@@ -599,12 +603,23 @@ class _ImageGenPageState extends State<ImageGenPage> {
                   onChanged: _setModel,
                 ),
               ),
+              if (state.providers.any((p) => p.id == selected && p.isGemini))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                  child: Text(l.imageGenGeminiHint, style: TextStyle(color: pal.muted, fontSize: 12.5, height: 1.6)),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Wrap(
                   spacing: 8,
                   children: [
-                    for (final m in const ['gpt-image-1', 'dall-e-3', 'flux-schnell'])
+                    for (final m in [
+                      if (state.providers.any((p) => p.id == selected && p.isGemini)) ...const [
+                        'gemini-2.5-flash-image',
+                        'gemini-3-pro-image-preview',
+                      ],
+                      ...const ['gpt-image-1', 'dall-e-3', 'flux-schnell'],
+                    ])
                       ActionChip(
                         label: Text(m, textDirection: TextDirection.ltr),
                         onPressed: () {
@@ -823,13 +838,8 @@ class ProviderTile extends StatelessWidget {
                       ),
                     if (s.lastError != null && s.health != ProviderHealth.ok)
                       Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          s.lastError!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: pal.muted, fontSize: 12),
-                        ),
+                        padding: const EdgeInsets.only(top: 4),
+                        child: ErrorDetailText(s.lastError!, key: ValueKey(s.lastError)),
                       ),
                   ],
                 ),
@@ -867,21 +877,57 @@ Future<void> editProvider(BuildContext context, AppState state, ProviderConfig p
     context: context,
     builder: (ctx) {
       var testing = false;
+      var fetching = false;
       String? testMsg;
+      var testOk = false;
+      String? fetchMsg;
+      List<String>? fetched;
       return StatefulBuilder(
         builder: (ctx, setD) {
+          ProviderConfig draft() => ProviderConfig(id: p.id, name: name.text, baseUrl: base.text, model: model.text)..sanitize();
+          final gemini = draft().isGemini;
+          final suggestions = preset?.models.isNotEmpty == true ? preset!.models : (gemini ? kGeminiPreset.models : const <String>[]);
+          final nonChat = looksLikeNonChatModel(cleanConfigText(model.text));
+
           Future<void> test() async {
             setD(() {
               testing = true;
               testMsg = null;
             });
-            if (key.text.isNotEmpty) await state.secrets.write(apiKeyId(p.id), key.text.trim());
-            final tmp = ProviderConfig(id: p.id, name: name.text, baseUrl: base.text, model: model.text);
-            final err = await state.testProvider(tmp);
+            final k = cleanConfigText(key.text);
+            if (k.isNotEmpty) await state.secrets.write(apiKeyId(p.id), k);
+            final err = await state.testProvider(draft());
             setD(() {
               testing = false;
+              testOk = err == null;
               testMsg = err == null ? l.testOk : '${l.testFailed}: $err';
             });
+          }
+
+          Future<void> fetch() async {
+            setD(() {
+              fetching = true;
+              fetchMsg = null;
+            });
+            final k = cleanConfigText(key.text);
+            if (k.isNotEmpty) await state.secrets.write(apiKeyId(p.id), k);
+            try {
+              final list = await state.fetchModels(draft());
+              setD(() {
+                fetching = false;
+                fetched = list;
+                fetchMsg = list.isEmpty ? l.noModelsFound : null;
+              });
+              if (list.isNotEmpty && ctx.mounted) {
+                final picked = await pickModelSheet(ctx, list, current: cleanConfigText(model.text));
+                if (picked != null) setD(() => model.text = picked);
+              }
+            } catch (e) {
+              setD(() {
+                fetching = false;
+                fetchMsg = l.fetchModelsFailed(e.toString());
+              });
+            }
           }
 
           return AlertDialog(
@@ -891,6 +937,7 @@ Future<void> editProvider(BuildContext context, AppState state, ProviderConfig p
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     TextField(
                       controller: name,
@@ -901,15 +948,69 @@ Future<void> editProvider(BuildContext context, AppState state, ProviderConfig p
                       controller: base,
                       textDirection: TextDirection.ltr,
                       keyboardType: TextInputType.url,
+                      autocorrect: false,
+                      onChanged: (_) => setD(() {}),
                       decoration: InputDecoration(labelText: l.baseUrl, helperText: l.baseUrlHelp),
                     ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: model,
                       textDirection: TextDirection.ltr,
-                      decoration: InputDecoration(labelText: l.modelId),
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      onChanged: (_) => setD(() {}),
+                      decoration: InputDecoration(
+                        labelText: l.modelId,
+                        errorText: nonChat ? l.nonChatModelWarning : null,
+                        errorMaxLines: 4,
+                      ),
                     ),
-                    const SizedBox(height: 10),
+                    if (suggestions.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            for (final m in suggestions)
+                              ChoiceChip(
+                                label: Text(m, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12.5)),
+                                selected: cleanConfigText(model.text) == m,
+                                onSelected: (_) => setD(() => model.text = m),
+                              ),
+                          ],
+                        ),
+                      ),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: fetching
+                            ? null
+                            : () async {
+                                if (fetched != null && fetched!.isNotEmpty) {
+                                  final picked = await pickModelSheet(ctx, fetched!, current: cleanConfigText(model.text));
+                                  if (picked != null) setD(() => model.text = picked);
+                                } else {
+                                  await fetch();
+                                }
+                              },
+                        icon: fetching
+                            ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.list_alt_rounded, size: 18),
+                        label: Text(l.fetchModels),
+                      ),
+                    ),
+                    if (fetchMsg != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: ErrorDetailText(fetchMsg!, key: ValueKey(fetchMsg)),
+                      ),
+                    if (gemini)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(l.geminiImageHint, style: TextStyle(color: context.pal.muted, fontSize: 12, height: 1.5)),
+                      ),
+                    const SizedBox(height: 4),
                     TextField(
                       controller: key,
                       obscureText: true,
@@ -931,10 +1032,14 @@ Future<void> editProvider(BuildContext context, AppState state, ProviderConfig p
                     if (testMsg != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: Text(
-                          testMsg!,
-                          style: TextStyle(color: testMsg == l.testOk ? context.pal.success : context.pal.error, fontSize: 13),
-                        ),
+                        child: testOk
+                            ? Text(testMsg!, style: TextStyle(color: context.pal.success, fontSize: 13))
+                            : ErrorDetailText(
+                                testMsg!,
+                                key: ValueKey(testMsg),
+                                collapsedLines: 6,
+                                style: TextStyle(color: context.pal.error, fontSize: 13, height: 1.5),
+                              ),
                       ),
                   ],
                 ),
@@ -964,12 +1069,68 @@ Future<void> editProvider(BuildContext context, AppState state, ProviderConfig p
     return;
   }
   p
-    ..name = name.text.trim()
-    ..baseUrl = base.text.trim()
-    ..model = model.text.trim();
-  if (key.text.trim().isNotEmpty) await state.secrets.write(apiKeyId(p.id), key.text.trim());
+    ..name = name.text
+    ..baseUrl = base.text
+    ..model = model.text
+    ..sanitize();
+  final k = cleanConfigText(key.text);
+  if (k.isNotEmpty) await state.secrets.write(apiKeyId(p.id), k);
   if (isNew) state.providers.add(p);
   await state.saveProviders();
+}
+
+/// A searchable list of model ids from `GET /models`; returns the one tapped.
+Future<String?> pickModelSheet(BuildContext context, List<String> models, {String current = ''}) {
+  final l = L.of(context);
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) {
+      var q = '';
+      return StatefulBuilder(
+        builder: (ctx, setS) {
+          final shown = q.isEmpty ? models : models.where((m) => m.toLowerCase().contains(q.toLowerCase())).toList();
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+            child: SafeArea(
+              child: SizedBox(
+                height: MediaQuery.sizeOf(ctx).height * .7,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: TextField(
+                        autofocus: false,
+                        textDirection: TextDirection.ltr,
+                        decoration: InputDecoration(labelText: l.filterModels, prefixIcon: const Icon(Icons.search)),
+                        onChanged: (v) => setS(() => q = v.trim()),
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: shown.length,
+                        itemBuilder: (ctx, i) {
+                          final m = shown[i];
+                          return ListTile(
+                            dense: true,
+                            selected: m == current,
+                            title: Text(m, textDirection: TextDirection.ltr),
+                            trailing: looksLikeNonChatModel(m) ? Icon(Icons.image_outlined, size: 18, color: ctx.pal.muted) : null,
+                            onTap: () => Navigator.pop(ctx, m),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
 }
 
 // --------------------------------------------------------------------------- permissions

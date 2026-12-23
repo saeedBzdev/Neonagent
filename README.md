@@ -19,7 +19,7 @@
 - **گفتگو**: پاسخ جریانی (streaming)، مارک‌داون، چند گفتگوی ذخیره‌شده روی گوشی، کپی پیام، تولید دوباره، توقف.
 - **سرویس‌دهنده‌ها و استخر کلید**: هر endpoint سازگار با OpenAI (آدرس پایه، شناسهٔ مدل، کلید API). چند سرویس به ترتیب اولویت؛
   در صورت خطای ۴۲۹، ۵xx، خطای کلید (۴۰۱/۴۰۳) یا خطای شبکه، خودکار سراغ بعدی می‌رود و وضعیت هر سرویس نمایش داده می‌شود.
-  پیش‌تنظیم‌های رایگان DeepSeek V4.1 Flash: Inferaft، Fortytwo، Vaaya، OrcaRouter، OVH AI Endpoints (آدرس‌ها قابل ویرایش‌اند).
+  پیش‌تنظیم‌های رایگان DeepSeek V4.1 Flash: Inferaft، Fortytwo، Vaaya، OrcaRouter، OVH AI Endpoints (آدرس‌ها قابل ویرایش‌اند)؛ و Gemini (کلید Google AI Studio، نقطهٔ سازگار با OpenAI).
   کلیدها با `flutter_secure_storage` در Android Keystore نگه داشته می‌شوند و هرگز لاگ نمی‌شوند.
 - **حلقهٔ ایجنت** با tool calling استاندارد OpenAI، سقف مراحل قابل تنظیم، کارت‌های جمع‌شوندهٔ ابزار (ورودی و نتیجه).
 - **مجوز هر ابزار**: همیشه / هر بار بپرس (پیش‌فرض) / هرگز.
@@ -68,7 +68,7 @@ No bundled Linux distro and no local models: it talks to any OpenAI-compatible A
 - **Chat**: streaming replies, Markdown, multiple chats saved locally (Hive), copy, regenerate, stop.
 - **Providers & key pool**: any OpenAI-compatible endpoint (base URL, model id, API key). Several providers in priority order with
   automatic failover on 429, 5xx, bad key (401/403) or network errors, per-provider status and cooldown (honours `Retry-After`).
-  Presets for free DeepSeek V4.1 Flash hosts — Inferaft, Fortytwo, Vaaya, OrcaRouter, OVH AI Endpoints — all editable.
+  Presets for free DeepSeek V4.1 Flash hosts — Inferaft, Fortytwo, Vaaya, OrcaRouter, OVH AI Endpoints — all editable; plus Gemini (Google AI Studio key, OpenAI-compatible endpoint, with Fetch models).
   Keys live in the Android Keystore via `flutter_secure_storage` and are never logged.
 - **Agent loop** using OpenAI tool calling, configurable max steps, collapsible tool-call cards with arguments and results.
 - **Per-tool permission**: always allow / ask every time (default) / never (a "never" tool is not offered to the model).

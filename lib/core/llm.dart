@@ -29,11 +29,14 @@ class CancelledException implements Exception {
 }
 
 /// Accumulates OpenAI streaming deltas (content, reasoning_content and
-/// incremental tool_calls) into one assistant turn.
+/// incremental tool_calls) into one assistant turn. Provider-specific
+/// `extra_content` (Gemini thought signatures) is kept per tool call and for
+/// the message, so it can be sent back unchanged.
 class DeltaAccumulator {
   final StringBuffer content = StringBuffer();
   final StringBuffer reasoning = StringBuffer();
   final Map<int, _PartialCall> _calls = {};
+  Map<String, dynamic>? messageExtra;
   String? finishReason;
 
   /// Applies one parsed `data:` JSON chunk. Returns true if visible text changed.
@@ -47,6 +50,8 @@ class DeltaAccumulator {
     final delta = (choice['delta'] ?? choice['message']) as Map?;
     if (delta == null) return false;
     var changed = false;
+    final ex = delta['extra_content'];
+    if (ex is Map && ex.isNotEmpty) messageExtra = mergeExtra(messageExtra, ex);
     final c = delta['content'];
     if (c is String && c.isNotEmpty) {
       content.write(c);
@@ -60,11 +65,13 @@ class DeltaAccumulator {
     final tcs = delta['tool_calls'];
     if (tcs is List) {
       for (var i = 0; i < tcs.length; i++) {
-        final tc = tcs[i] as Map;
-        final idx = (tc['index'] as num?)?.toInt() ?? i;
-        final p = _calls.putIfAbsent(idx, () => _PartialCall());
+        final tc = tcs[i];
+        if (tc is! Map) continue;
+        final p = _slotFor(tc, i);
         final id = tc['id'];
         if (id is String && id.isNotEmpty) p.id = id;
+        final tex = tc['extra_content'];
+        if (tex is Map && tex.isNotEmpty) p.extra = mergeExtra(p.extra, tex);
         final fn = tc['function'] as Map?;
         if (fn != null) {
           final n = fn['name'];
@@ -82,12 +89,37 @@ class DeltaAccumulator {
     return changed;
   }
 
+  /// The partial call a tool_call delta belongs to. OpenAI sends `id` only in
+  /// the first delta and `index` in all of them; Gemini sends `id` in every
+  /// delta and its `index` is not always stable, so a known id wins.
+  _PartialCall _slotFor(Map tc, int position) {
+    final id = tc['id'];
+    if (id is String && id.isNotEmpty) {
+      for (final p in _calls.values) {
+        if (p.id == id) return p;
+      }
+    }
+    var idx = (tc['index'] as num?)?.toInt() ?? position;
+    final taken = _calls[idx];
+    if (taken != null && id is String && id.isNotEmpty && taken.id != null && taken.id != id) {
+      idx = _calls.keys.fold<int>(-1, (a, b) => a > b ? a : b) + 1; // a different call reusing the index
+    }
+    return _calls.putIfAbsent(idx, () => _PartialCall());
+  }
+
+  /// Calls in the order they first appeared in the stream (Gemini's `index`
+  /// is not reliable, and its signature belongs to the first call).
   List<ToolCallRec> get toolCalls {
-    final keys = _calls.keys.toList()..sort();
+    final keys = _calls.keys.toList();
     return [
       for (final k in keys)
         if (_calls[k]!.name.isNotEmpty)
-          ToolCallRec(id: _calls[k]!.id ?? 'call_${k}_${newId()}', name: _calls[k]!.name, args: _calls[k]!.args.toString()),
+          ToolCallRec(
+            id: _calls[k]!.id ?? 'call_${k}_${newId()}',
+            name: _calls[k]!.name,
+            args: _calls[k]!.args.toString(),
+            extra: _calls[k]!.extra,
+          ),
     ];
   }
 }
@@ -95,7 +127,27 @@ class DeltaAccumulator {
 class _PartialCall {
   String? id;
   String name = '';
+  Map<String, dynamic>? extra;
   final StringBuffer args = StringBuffer();
+}
+
+/// Deep-merges an `extra_content` delta into what was collected so far
+/// (a later value for the same key replaces the earlier one).
+Map<String, dynamic> mergeExtra(Map<String, dynamic>? into, Map from) {
+  final out = into == null ? <String, dynamic>{} : Map<String, dynamic>.from(into);
+  for (final e in from.entries) {
+    final k = e.key.toString();
+    final v = e.value;
+    final old = out[k];
+    if (v is Map && old is Map) {
+      out[k] = mergeExtra(Map<String, dynamic>.from(old), v);
+    } else if (v is Map) {
+      out[k] = mergeExtra(null, v);
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
 }
 
 /// Splits an SSE byte stream into `data:` payloads (without the prefix).
@@ -152,7 +204,10 @@ class TurnResult {
   final List<ToolCallRec> toolCalls;
   final String providerName;
   final String? finishReason;
-  TurnResult(this.content, this.reasoning, this.toolCalls, this.providerName, this.finishReason);
+
+  /// Message-level `extra_content` (see [ChatMessage.extra]).
+  final Map<String, dynamic>? extra;
+  TurnResult(this.content, this.reasoning, this.toolCalls, this.providerName, this.finishReason, {this.extra});
 }
 
 typedef KeyLookup = Future<String?> Function(String providerId);
@@ -249,7 +304,8 @@ class ProviderPool {
     void Function(DeltaAccumulator) onDelta,
     DeltaAccumulator acc,
   ) async {
-    final key = await keyFor(p.id);
+    final rawKey = await keyFor(p.id);
+    final key = rawKey == null ? null : cleanConfigText(rawKey);
     final client = clientFactory();
     cancel.onCancel(client.close);
     try {
@@ -257,12 +313,13 @@ class ProviderPool {
         ..headers['Content-Type'] = 'application/json'
         ..headers['Accept'] = 'text/event-stream';
       if (key != null && key.isNotEmpty) req.headers['Authorization'] = 'Bearer $key';
+      final wireTools = tools == null || tools.isEmpty ? null : toolsForProvider(tools, gemini: p.isGemini);
       req.body = jsonEncode({
-        'model': p.model,
-        'messages': messages,
+        'model': p.cleanModel,
+        'messages': messagesForProvider(messages, p),
         'stream': true,
-        if (tools != null && tools.isNotEmpty) 'tools': tools,
-        if (tools != null && tools.isNotEmpty) 'tool_choice': 'auto',
+        if (wireTools != null && wireTools.isNotEmpty) 'tools': wireTools,
+        if (wireTools != null && wireTools.isNotEmpty) 'tool_choice': 'auto',
       });
       final http.StreamedResponse res;
       try {
@@ -277,7 +334,7 @@ class ProviderPool {
       }
       if (res.statusCode != 200) {
         final body = await res.stream.bytesToString().catchError((_) => '');
-        final ra = int.tryParse(res.headers['retry-after'] ?? '');
+        final ra = int.tryParse(res.headers['retry-after'] ?? '') ?? apiErrorRetrySeconds(body);
         throw ProviderError(
           _errorText(body),
           status: res.statusCode,
@@ -289,23 +346,33 @@ class ProviderPool {
       if (ct.contains('application/json')) {
         // Host ignored stream=true: one JSON body.
         final body = await res.stream.bytesToString();
-        acc.apply(Map<String, dynamic>.from(jsonDecode(body) as Map));
+        final Object? j;
+        try {
+          j = jsonDecode(body);
+        } catch (_) {
+          throw ProviderError(_errorText(body), failover: true);
+        }
+        final err = errorFromJson(j, bareMessage: false);
+        if (err != null) throw ProviderError(err.text, status: err.code, failover: true);
+        if (j is! Map) throw ProviderError(_errorText(body), failover: true);
+        acc.apply(Map<String, dynamic>.from(j));
         onDelta(acc);
       } else {
         try {
           await for (final data in sseData(res.stream).timeout(timeout)) {
             if (cancel.isCancelled) throw CancelledException();
             if (data.trim() == '[DONE]') break;
-            Map<String, dynamic> chunk;
+            Object? j;
             try {
-              chunk = Map<String, dynamic>.from(jsonDecode(data) as Map);
+              j = jsonDecode(data);
             } catch (_) {
               continue;
             }
-            if (chunk['error'] != null) {
-              throw ProviderError(_errorText(jsonEncode(chunk)), failover: true);
-            }
-            if (acc.apply(chunk)) onDelta(acc);
+            // An error mid-stream: `{"error": …}` or Gemini's `[{"error": …}]`.
+            final err = errorFromJson(j, bareMessage: false);
+            if (err != null) throw ProviderError(err.text, status: err.code, failover: true);
+            if (j is! Map) continue;
+            if (acc.apply(Map<String, dynamic>.from(j))) onDelta(acc);
           }
         } on TimeoutException {
           throw ProviderError('timeout', failover: true);
@@ -315,7 +382,7 @@ class ProviderPool {
         }
       }
       if (cancel.isCancelled) throw CancelledException();
-      return TurnResult(acc.content.toString(), acc.reasoning.toString(), acc.toolCalls, p.name, acc.finishReason);
+      return TurnResult(acc.content.toString(), acc.reasoning.toString(), acc.toolCalls, p.name, acc.finishReason, extra: acc.messageExtra);
     } finally {
       client.close();
     }
@@ -325,18 +392,382 @@ class ProviderPool {
 /// The human-readable message inside an OpenAI-style error body.
 String apiErrorText(String body) => _errorText(body);
 
-String _errorText(String body) {
+/// An error found in a decoded response: its text and numeric code, if any.
+typedef ApiError = ({String text, int? code});
+
+/// Reads an error out of a decoded JSON value. Handles OpenAI's
+/// `{"error": {"message", "type", "code"}}`, a bare `{"error": "…"}` /
+/// `{"message": "…"}`, and Google's list form
+/// `[{"error": {"code", "message", "status", "details"}}]`; the Google
+/// `status` (e.g. FAILED_PRECONDITION) is put in front of the message.
+/// Null when the value is not an error. With [bareMessage] false (stream
+/// chunks), only an `error` field counts.
+ApiError? errorFromJson(Object? j, {bool bareMessage = true}) {
+  if (j is List) {
+    for (final e in j) {
+      final r = errorFromJson(e, bareMessage: bareMessage);
+      if (r != null) return r;
+    }
+    return null;
+  }
+  if (j is! Map) return null;
+  final e = j['error'];
+  if (e is Map) {
+    final msg = (e['message'] is String ? e['message'] as String : '').trim();
+    final status = e['status'] is String && (e['status'] as String).isNotEmpty ? e['status'] as String : null;
+    final code = e['code'] is num ? (e['code'] as num).toInt() : int.tryParse('${e['code'] ?? ''}');
+    final reason = _detailReason(e['details']);
+    final parts = <String>[if (status != null && !msg.contains(status)) status, if (msg.isNotEmpty) msg];
+    var text = parts.join(': ');
+    if (reason != null && !text.contains(reason)) text = text.isEmpty ? reason : '$text ($reason)';
+    if (text.isEmpty) {
+      final t = e['type'] ?? e['code'];
+      text = t == null ? jsonEncode(e) : '$t';
+    }
+    return (text: text, code: code);
+  }
+  if (e is String && e.trim().isNotEmpty) return (text: e.trim(), code: null);
+  if (e != null && e is! bool) return (text: jsonEncode(e), code: null);
+  if (bareMessage && j['message'] is String && j['choices'] == null && (j['message'] as String).trim().isNotEmpty) {
+    return (text: (j['message'] as String).trim(), code: null);
+  }
+  return null;
+}
+
+/// `reason` of a google.rpc.ErrorInfo detail (e.g. API_KEY_INVALID).
+String? _detailReason(Object? details) {
+  if (details is! List) return null;
+  for (final d in details) {
+    if (d is Map && d['reason'] is String && (d['reason'] as String).isNotEmpty) return d['reason'] as String;
+  }
+  return null;
+}
+
+/// Seconds from a google.rpc.RetryInfo detail (`"retryDelay": "37s"`), if any.
+int? apiErrorRetrySeconds(String body) {
   try {
-    final j = jsonDecode(body);
-    if (j is Map) {
-      final e = j['error'];
-      if (e is Map && e['message'] is String) return e['message'] as String;
-      if (e is String) return e;
-      if (j['message'] is String) return j['message'] as String;
+    Object? j = jsonDecode(body);
+    if (j is List && j.isNotEmpty) j = j.first;
+    final details = j is Map && j['error'] is Map ? (j['error'] as Map)['details'] : null;
+    if (details is! List) return null;
+    for (final d in details) {
+      final rd = d is Map ? d['retryDelay'] : null;
+      if (rd is String) {
+        final m = RegExp(r'^(\d+(?:\.\d+)?)s$').firstMatch(rd.trim());
+        if (m != null) return double.parse(m.group(1)!).ceil();
+      }
     }
   } catch (_) {}
+  return null;
+}
+
+String _errorText(String body) {
+  try {
+    final e = errorFromJson(jsonDecode(body));
+    if (e != null) return e.text;
+  } catch (_) {}
   final t = body.trim();
-  return t.length > 300 ? '${t.substring(0, 300)}…' : (t.isEmpty ? 'error' : t);
+  return t.length > 1500 ? '${t.substring(0, 1500)}…' : (t.isEmpty ? 'error' : t);
+}
+
+// ------------------------------------------------------------- per-provider wire
+
+/// Internal marker on wire assistant messages: which provider wrote them.
+/// Removed before sending.
+const kWireProviderKey = '_neon_provider';
+
+/// Gemini's documented placeholder for function calls that have no real
+/// thought signature (e.g. made by another model before a failover).
+const kSkipThoughtSignature = 'skip_thought_signature_validator';
+
+/// Adapts the stored-history wire messages for one provider:
+/// `extra_content` is kept for Gemini hosts and for the provider that
+/// produced it, and dropped elsewhere (strict OpenAI-style hosts reject
+/// unknown fields). For Gemini, an assistant tool-call turn without any
+/// signature gets the documented placeholder on its first call.
+List<Map<String, dynamic>> messagesForProvider(List<Map<String, dynamic>> messages, ProviderConfig p) {
+  final gemini = p.isGemini;
+  return [for (final m in messages) _adaptMessage(m, p.name, gemini)];
+}
+
+Map<String, dynamic> _adaptMessage(Map<String, dynamic> m, String providerName, bool gemini) {
+  if (m['role'] != 'assistant') return m;
+  final out = Map<String, dynamic>.from(m);
+  final from = out.remove(kWireProviderKey);
+  final keep = gemini || (from != null && from == providerName);
+  if (!keep) out.remove('extra_content');
+  final tcs = out['tool_calls'];
+  if (tcs is List && tcs.isNotEmpty) {
+    final calls = [
+      for (final t in tcs)
+        if (t is Map) Map<String, dynamic>.from(t),
+    ];
+    if (!keep) {
+      for (final c in calls) {
+        c.remove('extra_content');
+      }
+    }
+    if (gemini && !calls.any(_hasSignature)) {
+      final first = calls.first;
+      first['extra_content'] = mergeExtra(first['extra_content'] is Map ? Map<String, dynamic>.from(first['extra_content'] as Map) : null, {
+        'google': {'thought_signature': kSkipThoughtSignature},
+      });
+    }
+    out['tool_calls'] = calls;
+  }
+  return out;
+}
+
+bool _hasSignature(Map<String, dynamic> call) {
+  final ex = call['extra_content'];
+  final g = ex is Map ? ex['google'] : null;
+  return g is Map && g['thought_signature'] is String && (g['thought_signature'] as String).isNotEmpty;
+}
+
+// ------------------------------------------------------------- tool schemas
+
+/// JSON-schema keywords kept in tool parameter schemas. Others (`$schema`,
+/// `additionalProperties`, `default`, `examples`, `exclusiveMinimum`, …) are
+/// dropped: Gemini's OpenAI-compatible endpoint rejects many of them and no
+/// provider needs them to call a tool.
+const _keepSchemaKeys = {
+  'type',
+  'description',
+  'enum',
+  'properties',
+  'required',
+  'items',
+  'anyOf',
+  'nullable',
+  'format',
+  'minimum',
+  'maximum',
+  'minItems',
+  'maxItems',
+  'minLength',
+  'maxLength',
+  'pattern',
+  'title',
+};
+
+/// String formats Gemini accepts; others are dropped.
+const _keepFormats = {'enum', 'date-time', 'int32', 'int64', 'float', 'double'};
+
+/// Tool list adapted for a provider: every `parameters` schema is cleaned by
+/// [sanitizeSchema]. For Gemini, a function with no parameters is sent
+/// without `parameters` (an object with empty `properties` is rejected).
+List<Map<String, dynamic>> toolsForProvider(List<Map<String, dynamic>> tools, {bool gemini = false}) {
+  final out = <Map<String, dynamic>>[];
+  for (final t in tools) {
+    final fn = t['function'];
+    if (fn is! Map) {
+      out.add(t);
+      continue;
+    }
+    final f = Map<String, dynamic>.from(fn);
+    final params = f['parameters'];
+    if (params is Map) {
+      final clean = sanitizeSchema(Map<String, dynamic>.from(params), gemini: gemini);
+      clean['type'] = 'object';
+      final props = clean['properties'];
+      if (gemini && (props is! Map || props.isEmpty)) {
+        f.remove('parameters');
+      } else {
+        clean.putIfAbsent('properties', () => <String, dynamic>{});
+        f['parameters'] = clean;
+      }
+    } else if (gemini) {
+      f.remove('parameters');
+    }
+    out.add({...t, 'function': f});
+  }
+  return out;
+}
+
+/// Recursively reduces a JSON schema to the portable subset:
+/// `$ref` to local `$defs`/`definitions` is inlined (depth-limited), `const`
+/// becomes a one-value `enum`, `oneOf` becomes `anyOf`, `allOf` is merged,
+/// unknown keywords are dropped and `required` only names real properties.
+/// With [gemini], `type: [x, "null"]` becomes `type: x, nullable: true`,
+/// non-string enums are dropped, and empty nested `properties` are removed.
+Map<String, dynamic> sanitizeSchema(Map<String, dynamic> schema, {bool gemini = false}) {
+  final defs = <String, dynamic>{};
+  for (final k in const [r'$defs', 'definitions']) {
+    final d = schema[k];
+    if (d is Map) defs.addAll(Map<String, dynamic>.from(d));
+  }
+  return _clean(schema, defs, gemini, 0);
+}
+
+Map<String, dynamic> _clean(Map<String, dynamic> s, Map<String, dynamic> defs, bool gemini, int depth) {
+  if (depth > 12) return {'type': 'string'};
+  var src = Map<String, dynamic>.from(s);
+  final ref = src[r'$ref'];
+  if (ref is String) {
+    final name = ref.split('/').last;
+    final target = defs[name];
+    src.remove(r'$ref');
+    if (target is Map) src = {...Map<String, dynamic>.from(target), ...src};
+  }
+  final allOf = src.remove('allOf');
+  if (allOf is List) {
+    for (final part in allOf) {
+      if (part is! Map) continue;
+      final merged = _clean(Map<String, dynamic>.from(part), defs, gemini, depth + 1);
+      for (final e in merged.entries) {
+        if (e.key == 'properties' && src['properties'] is Map && e.value is Map) {
+          src['properties'] = {...Map<String, dynamic>.from(src['properties'] as Map), ...Map<String, dynamic>.from(e.value as Map)};
+        } else if (e.key == 'required' && src['required'] is List && e.value is List) {
+          src['required'] = {...(src['required'] as List), ...(e.value as List)}.toList();
+        } else {
+          src.putIfAbsent(e.key, () => e.value);
+        }
+      }
+    }
+  }
+  if (src.containsKey('const') && !src.containsKey('enum')) src['enum'] = [src['const']];
+  final oneOf = src.remove('oneOf');
+  if (oneOf != null && !src.containsKey('anyOf')) src['anyOf'] = oneOf;
+
+  final out = <String, dynamic>{};
+  for (final e in src.entries) {
+    if (!_keepSchemaKeys.contains(e.key)) continue;
+    final v = e.value;
+    switch (e.key) {
+      case 'properties':
+        if (v is Map) {
+          out['properties'] = {
+            for (final pe in v.entries)
+              if (pe.value is Map) pe.key.toString(): _clean(Map<String, dynamic>.from(pe.value as Map), defs, gemini, depth + 1),
+          };
+        }
+      case 'items':
+        final it = v is List ? (v.isEmpty ? null : v.first) : v;
+        if (it is Map) out['items'] = _clean(Map<String, dynamic>.from(it), defs, gemini, depth + 1);
+      case 'anyOf':
+        if (v is List) {
+          final opts = [
+            for (final o in v)
+              if (o is Map) _clean(Map<String, dynamic>.from(o), defs, gemini, depth + 1),
+          ];
+          if (opts.isNotEmpty) out['anyOf'] = opts;
+        }
+      case 'required':
+        if (v is List) out['required'] = [for (final r in v) r.toString()];
+      case 'enum':
+        if (v is List && v.isNotEmpty) out['enum'] = v;
+      case 'format':
+        if (v is String && _keepFormats.contains(v)) out['format'] = v;
+      case 'description' || 'title' || 'pattern':
+        if (v is String) out[e.key] = v;
+      default:
+        out[e.key] = v;
+    }
+  }
+
+  // type: ["string", "null"] → "string" (+ nullable for Gemini).
+  final t = out['type'];
+  if (t is List) {
+    final types = [for (final x in t) x.toString()];
+    final nonNull = types.where((x) => x != 'null').toList();
+    out['type'] = nonNull.isEmpty ? 'string' : nonNull.first;
+    if (types.contains('null') && gemini) out['nullable'] = true;
+  }
+  if (gemini) {
+    // anyOf with a {"type": "null"} branch → nullable.
+    final any = out['anyOf'];
+    if (any is List) {
+      final rest = any.where((o) => !(o is Map && o['type'] == 'null' && o.length == 1)).toList();
+      if (rest.length != any.length) out['nullable'] = true;
+      if (rest.isEmpty) {
+        out.remove('anyOf');
+      } else if (rest.length == 1 && rest.first is Map && !out.containsKey('type')) {
+        out.remove('anyOf');
+        for (final e in (rest.first as Map).entries) {
+          out.putIfAbsent(e.key.toString(), () => e.value);
+        }
+      } else {
+        out['anyOf'] = rest;
+      }
+    }
+    final en = out['enum'];
+    if (en is List) {
+      if (en.every((x) => x is String)) {
+        out['type'] = 'string';
+      } else {
+        out.remove('enum');
+      }
+    }
+    if (out['type'] == 'array' && out['items'] is! Map) out['items'] = {'type': 'string'};
+    final props = out['properties'];
+    if (props is Map && props.isEmpty) out.remove('properties');
+  } else {
+    if (out['type'] == 'array' && out['items'] is! Map) out['items'] = <String, dynamic>{};
+  }
+  final props = out['properties'];
+  final req = out['required'];
+  if (req is List) {
+    final names = props is Map ? props.keys.toSet() : <dynamic>{};
+    final kept = req.where(names.contains).toList();
+    if (kept.isEmpty) {
+      out.remove('required');
+    } else {
+      out['required'] = kept;
+    }
+  }
+  if (out['nullable'] != null && out['nullable'] is! bool) out.remove('nullable');
+  if (!gemini) out.remove('nullable');
+  return out;
+}
+
+/// Model ids from an OpenAI-compatible `GET /models` body (`data[].id`;
+/// Gemini prefixes them with `models/`, which is removed). Sorted, unique.
+List<String> parseModelList(Object? j) {
+  final data = j is Map ? (j['data'] ?? j['models']) : j;
+  if (data is! List) return const [];
+  final ids = <String>{};
+  for (final m in data) {
+    var id = m is Map ? (m['id'] ?? m['name']) : m;
+    if (id is! String || id.trim().isEmpty) continue;
+    id = id.trim();
+    if (id.startsWith('models/')) id = id.substring('models/'.length);
+    ids.add(id);
+  }
+  return ids.toList()..sort();
+}
+
+/// Lists the models a provider offers (`GET <base>/models` with its key).
+/// Throws [ProviderError] with the host's own message on failure. Closes [client].
+Future<List<String>> fetchModelList(
+  ProviderConfig p,
+  String? key, {
+  http.Client? client,
+  Duration timeout = const Duration(seconds: 30),
+}) async {
+  final c = client ?? http.Client();
+  try {
+    final k = key == null ? null : cleanConfigText(key);
+    final http.Response res;
+    try {
+      res = await c
+          .get(p.modelsUri, headers: {'Accept': 'application/json', if (k != null && k.isNotEmpty) 'Authorization': 'Bearer $k'})
+          .timeout(timeout);
+    } on TimeoutException {
+      throw ProviderError('timeout', failover: false);
+    } on SocketException catch (e) {
+      throw ProviderError('network: ${e.message}', failover: false);
+    } on http.ClientException catch (e) {
+      throw ProviderError('network: ${e.message}', failover: false);
+    }
+    if (res.statusCode != 200) throw ProviderError(_errorText(res.body), status: res.statusCode, failover: false);
+    try {
+      return parseModelList(jsonDecode(res.body));
+    } catch (_) {
+      throw ProviderError('unexpected response from /models', failover: false);
+    }
+  } finally {
+    c.close();
+  }
 }
 
 /// Attachment limits for what is sent to the model.
@@ -433,8 +864,10 @@ Map<String, dynamic> userToWire(ChatMessage m, {String? workspace, bool includeI
           add('[Attached $what: ${a.name} (workspace path: ${a.path}). Its text could not be extracted on this device.]');
         }
       case 'file':
-        add('[Attached file: ${a.name} (${a.mime.isEmpty ? 'binary' : a.mime}, ${a.size} bytes; workspace path: ${a.path}). '
-            'Binary content is not shown; use the shell or file tools on that path if needed.]');
+        add(
+          '[Attached file: ${a.name} (${a.mime.isEmpty ? 'binary' : a.mime}, ${a.size} bytes; workspace path: ${a.path}). '
+          'Binary content is not shown; use the shell or file tools on that path if needed.]',
+        );
       default:
         final t = _readText(full);
         if (t == null) {
@@ -484,17 +917,26 @@ List<Map<String, dynamic>> toWire(String systemPrompt, List<ChatMessage> history
     } else if (m.role == 'assistant') {
       if (m.toolCalls.isEmpty) {
         if (m.content.isEmpty && m.error != null) continue; // failed turn
-        out.add({'role': 'assistant', 'content': m.content});
+        out.add({
+          'role': 'assistant',
+          'content': m.content,
+          if (m.extra != null && m.extra!.isNotEmpty) 'extra_content': m.extra,
+          if (m.extra != null && m.extra!.isNotEmpty && m.provider != null) kWireProviderKey: m.provider,
+        });
       } else {
+        final hasExtra = (m.extra?.isNotEmpty ?? false) || m.toolCalls.any((t) => t.extra?.isNotEmpty ?? false);
         out.add({
           'role': 'assistant',
           'content': m.content.isEmpty ? null : m.content,
+          if (m.extra != null && m.extra!.isNotEmpty) 'extra_content': m.extra,
+          if (hasExtra && m.provider != null) kWireProviderKey: m.provider,
           'tool_calls': [
             for (final t in m.toolCalls)
               {
                 'id': t.id,
                 'type': 'function',
                 'function': {'name': t.name, 'arguments': t.args.isEmpty ? '{}' : t.args},
+                if (t.extra != null && t.extra!.isNotEmpty) 'extra_content': t.extra,
               },
           ],
         });

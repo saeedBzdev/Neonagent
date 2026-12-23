@@ -110,7 +110,9 @@ class GenerateImageTool extends AgentTool {
     if (size.isEmpty) size = '1024x1024';
     if (size != 'auto' && !RegExp(r'^\d{3,4}x\d{3,4}$').hasMatch(size)) throw ToolFailure('size must look like 1024x1024');
     final n = argInt(args, 'n', 1).clamp(1, 4);
-    final key = await keyFor(cfg.provider.id);
+    final rawKey = await keyFor(cfg.provider.id);
+    final key = rawKey == null ? null : cleanConfigText(rawKey);
+    final model = cleanConfigText(cfg.model);
     final client = clientFactory();
     cancel.onCancel(client.close);
     try {
@@ -118,7 +120,18 @@ class GenerateImageTool extends AgentTool {
       final http.Response res;
       try {
         res = await client
-            .post(cfg.provider.imagesUri, headers: headers, body: jsonEncode({'model': cfg.model, 'prompt': prompt, 'n': n, 'size': size}))
+            .post(
+              cfg.provider.imagesUri,
+              headers: headers,
+              body: jsonEncode({
+                'model': model,
+                'prompt': prompt,
+                'n': n,
+                'size': size,
+                // Gemini's OpenAI-compatible images endpoint returns inline bytes when asked.
+                if (cfg.provider.isGemini) 'response_format': 'b64_json',
+              }),
+            )
             .timeout(timeout);
       } on TimeoutException {
         throw ToolFailure('timeout');
@@ -135,6 +148,8 @@ class GenerateImageTool extends AgentTool {
       } catch (_) {
         throw ToolFailure('the image API did not return JSON');
       }
+      final err = body is Map && body['data'] is List ? null : errorFromJson(body);
+      if (err != null) throw ToolFailure(err.text);
       if (body is! Map) throw ToolFailure('unexpected response from the image API');
       final images = parseImagesResponse(Map<String, dynamic>.from(body));
       final dir = Directory(p.join(root(), 'images'));
@@ -156,7 +171,7 @@ class GenerateImageTool extends AgentTool {
         revised ??= images[i].revisedPrompt;
       }
       return [
-        'Generated ${lines.length} image(s) with ${cfg.model}, saved in the workspace:',
+        'Generated ${lines.length} image(s) with $model, saved in the workspace:',
         ...lines,
         if (revised != null) 'revised prompt: $revised',
         'The image is already shown to the user in the chat; do not embed it again.',

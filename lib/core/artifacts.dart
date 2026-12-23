@@ -155,8 +155,11 @@ List<String> artifactsForTurn(Chat chat, String workspace, DateTime since) {
   return pickArtifacts([...written, ...changedFiles(workspace, since)], skip: inlineImagePaths(turn));
 }
 
+String _escapeMd(String s) => s.replaceAllMapped(RegExp(r'[\\`*_\[\]<>~|]'), (m) => '\\${m[0]}');
+
 /// Inline-code spans in assistant Markdown that name an existing workspace
-/// file become links (`neonfile:<path>`), so tapping them opens the file.
+/// file become links (`neonfile:<path>`) drawn in the link colour and
+/// underlined, so tapping them opens the file.
 /// Fenced code blocks are left alone.
 String linkWorkspacePaths(String md, bool Function(String rel) exists) {
   if (!md.contains('`')) return md;
@@ -180,7 +183,9 @@ String linkWorkspacePaths(String md, bool Function(String rel) exists) {
         final rel = raw.replaceFirst(RegExp(r'^\./'), '');
         if (!rel.contains('.') || rel.contains('://') || checks > 40) return m.group(0)!;
         checks++;
-        return exists(rel) ? '[`$raw`](neonfile:${Uri.encodeComponent(rel)})' : m.group(0)!;
+        // Plain link text (not `code`): inline-code styling would hide the
+        // link colour and underline, and the path should look tappable.
+        return exists(rel) ? '[${_escapeMd(raw)}](neonfile:${Uri.encodeComponent(rel)})' : m.group(0)!;
       }),
     );
   }

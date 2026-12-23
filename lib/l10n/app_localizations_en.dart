@@ -731,6 +731,47 @@ class LEn extends L {
   String get mcpQuickAdd => 'Quick add';
 
   @override
+  String get suggestedModels => 'Suggested models';
+
+  @override
+  String get fetchModels => 'Fetch models';
+
+  @override
+  String fetchModelsFailed(String error) {
+    return 'Could not list models: $error';
+  }
+
+  @override
+  String get noModelsFound => 'The provider listed no models';
+
+  @override
+  String get pickModel => 'Choose a model';
+
+  @override
+  String get filterModels => 'Filter models';
+
+  @override
+  String get geminiImageHint =>
+      'Image models (e.g. gemini-3.1-flash-image) are not chat models; pick them under Settings → Image generation.';
+
+  @override
+  String get nonChatModelWarning =>
+      'This looks like an image or speech model, not a chat model, so chat will fail with it. Put image models under Image generation.';
+
+  @override
+  String get imageGenGeminiHint =>
+      'For Gemini: gemini-2.5-flash-image or gemini-3-pro-image-preview (the models Google documents for /images/generations).';
+
+  @override
+  String get copyError => 'Copy error';
+
+  @override
+  String get showMore => 'Show more';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
   String get mcpKeenableHint =>
       'Web search and page reading. The built-in web search already uses Keenable, so only its extra tools are added.';
 }

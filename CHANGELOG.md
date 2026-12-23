@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.5] - 2026-12-23
+- **Gemini works as a provider** (Google AI Studio key, OpenAI-compatible endpoint):
+  - New **Gemini** preset in Add provider: base URL `https://generativelanguage.googleapis.com/v1beta/openai`, key from https://aistudio.google.com/api-keys, suggested chat models as chips: gemini-3.8-flash, gemini-3.6-flash, gemini-3.5-flash-lite, gemini-helium, gemini-4-neon.
+  - **Fetch models** button in the provider sheet: `GET <base>/models` with the key (any OpenAI-compatible host), then pick from a searchable list (`models/` prefix removed).
+  - The sheet notes that image models (e.g. gemini-3.1-flash-image) are not chat models, and warns when the model id contains `-image`, `tts`, `imagen` or `embedding`.
+  - **Thought signatures**: Gemini 3+ attaches `extra_content.google.thought_signature` to tool calls; it is now kept per call (and per message), saved in chat history, and sent back unchanged in later requests. Missing signatures caused HTTP 400 on tool use. Tool-call deltas are matched by id (Gemini's `index` is not stable). Calls made by another model before a failover get Google's documented `skip_thought_signature_validator` placeholder; `extra_content` is not sent to other providers.
+  - **Tool schemas** (built-in and MCP) are reduced to a portable JSON-schema subset for every provider: `$schema`, `additionalProperties`, `default`, `examples`, `exclusiveMinimum`… removed recursively, local `$ref`s inlined, `const` → `enum`, `oneOf` → `anyOf`, `allOf` merged, `required` limited to real properties. For Gemini also `type: [x, "null"]` → `nullable`, non-string enums dropped, and tools without parameters are sent without `parameters`.
+  - Image generation: Gemini's `/images/generations` gets `response_format: b64_json`; Settings → Image generation suggests gemini-2.5-flash-image and gemini-3-pro-image-preview (the models Google documents for that endpoint) when a Gemini provider is chosen.
+- **Readable provider errors**: error bodies in Google's list form `[{"error": {"code", "message", "status", "details"}}]` are unwrapped to `STATUS: message (reason)`, e.g. `HTTP 400: FAILED_PRECONDITION: …`, also for errors inside the stream. A 429's `RetryInfo.retryDelay` sets the cooldown. The provider card, the Test result and the chat error show the whole message: wrapped, selectable, with a copy button and Show more / Show less for long ones. Failover rules are unchanged.
+- **Cleaner provider settings**: model id, base URL and API key are trimmed and stripped of zero-width/BOM characters (U+200B–U+200D, U+FEFF, U+2060) and stray quotes when saved and again on every request (also the image model).
+- Workspace file paths in replies are drawn as links (link colour, underlined) so they look tappable.
+
 ## [0.1.4] - 2026-12-23
 - **Calm redesign** (Gemini/Muse-inspired): airy layout, soft rounded surfaces, one quiet teal accent, no neon glows or gradients.
   - Empty chat: centred greeting with suggestion chips; before any provider exists, one clear "add a provider" row.

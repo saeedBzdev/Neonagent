@@ -17,9 +17,20 @@ class ToolCallRec {
   ToolStatus status;
   String? result;
 
-  ToolCallRec({required this.id, required this.name, this.args = '', this.status = ToolStatus.pending, this.result});
+  /// Provider-specific data sent with the call (OpenAI-compat `extra_content`,
+  /// e.g. Gemini's `{"google": {"thought_signature": …}}`). Echoed back unchanged.
+  Map<String, dynamic>? extra;
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'args': args, 'status': status.name, 'result': result};
+  ToolCallRec({required this.id, required this.name, this.args = '', this.status = ToolStatus.pending, this.result, this.extra});
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'args': args,
+    'status': status.name,
+    'result': result,
+    if (extra != null && extra!.isNotEmpty) 'extra': extra,
+  };
 
   factory ToolCallRec.fromJson(Map<String, dynamic> j) => ToolCallRec(
     id: j['id'] as String,
@@ -27,6 +38,7 @@ class ToolCallRec {
     args: j['args'] as String? ?? '',
     status: ToolStatus.values.firstWhere((s) => s.name == j['status'], orElse: () => ToolStatus.error),
     result: j['result'] as String?,
+    extra: j['extra'] is Map ? Map<String, dynamic>.from(j['extra'] as Map) : null,
   );
 
   /// Parsed arguments; an empty map if the model sent invalid JSON.
@@ -174,6 +186,10 @@ class ChatMessage {
   final List<String> artifacts;
   String? error;
   String? provider; // which provider answered
+
+  /// Message-level `extra_content` from the provider (e.g. a Gemini thought
+  /// signature on a text turn). Echoed back unchanged.
+  Map<String, dynamic>? extra;
   final DateTime at;
 
   ChatMessage({
@@ -186,6 +202,7 @@ class ChatMessage {
     List<String>? artifacts,
     this.error,
     this.provider,
+    this.extra,
     DateTime? at,
   }) : id = id ?? newId(),
        toolCalls = toolCalls ?? [],
@@ -203,6 +220,7 @@ class ChatMessage {
     if (artifacts.isNotEmpty) 'artifacts': artifacts,
     if (error != null) 'error': error,
     if (provider != null) 'provider': provider,
+    if (extra != null && extra!.isNotEmpty) 'extra': extra,
     'at': at.millisecondsSinceEpoch,
   };
 
@@ -216,6 +234,7 @@ class ChatMessage {
     artifacts: [for (final a in (j['artifacts'] as List? ?? [])) a.toString()],
     error: j['error'] as String?,
     provider: j['provider'] as String?,
+    extra: j['extra'] is Map ? Map<String, dynamic>.from(j['extra'] as Map) : null,
     at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int? ?? 0),
   );
 }
@@ -274,8 +293,14 @@ class ProviderConfig {
     presetId: j['presetId'] as String?,
   );
 
+  /// The model id as sent: trimmed, without zero-width characters or stray quotes.
+  String get cleanModel => cleanConfigText(model);
+
+  /// True for Google's Gemini API hosts (AI Studio / Vertex OpenAI-compatible endpoints).
+  bool get isGemini => isGeminiHost(Uri.tryParse(cleanConfigText(baseUrl))?.host ?? '');
+
   String get _trimmedBase {
-    var b = baseUrl.trim();
+    var b = cleanConfigText(baseUrl);
     while (b.endsWith('/')) {
       b = b.substring(0, b.length - 1);
     }
@@ -296,12 +321,70 @@ class ProviderConfig {
     if (b.endsWith('/chat/completions')) b = b.substring(0, b.length - '/chat/completions'.length);
     return Uri.parse('$b/images/generations');
   }
+
+  /// `<base>/models` (OpenAI-compatible model list).
+  Uri get modelsUri {
+    var b = _trimmedBase;
+    for (final tail in const ['/chat/completions', '/images/generations']) {
+      if (b.endsWith(tail)) b = b.substring(0, b.length - tail.length);
+    }
+    return Uri.parse('$b/models');
+  }
+
+  /// Cleans the user-typed fields in place (called on save).
+  void sanitize() {
+    name = name.trim();
+    baseUrl = cleanConfigText(baseUrl);
+    model = cleanConfigText(model);
+  }
+}
+
+final _invisible = RegExp('[\u200B-\u200D\uFEFF\u2060\u00AD\u200E\u200F\u202A-\u202E]');
+const _quotes = '"\'`\u201C\u201D\u2018\u2019\u00AB\u00BB';
+
+/// Trims a pasted config value (model id, base URL, API key): removes
+/// zero-width / BOM / bidi marks and quotes wrapped around it.
+String cleanConfigText(String s) {
+  var t = s.replaceAll(_invisible, '').trim();
+  while (t.isNotEmpty && _quotes.contains(t[0])) {
+    t = t.substring(1).trim();
+  }
+  while (t.isNotEmpty && _quotes.contains(t[t.length - 1])) {
+    t = t.substring(0, t.length - 1).trim();
+  }
+  return t;
+}
+
+/// generativelanguage.googleapis.com (AI Studio) or a Vertex AI host.
+bool isGeminiHost(String host) {
+  final h = host.toLowerCase();
+  return h == 'generativelanguage.googleapis.com' || h.endsWith('aiplatform.googleapis.com');
 }
 
 class ProviderPreset {
   final String id, name, baseUrl, model, docs;
   final bool keyOptional;
-  const ProviderPreset(this.id, this.name, this.baseUrl, this.model, this.docs, {this.keyOptional = false});
+
+  /// Suggested chat models (chips in the provider sheet).
+  final List<String> models;
+  const ProviderPreset(this.id, this.name, this.baseUrl, this.model, this.docs, {this.keyOptional = false, this.models = const []});
+}
+
+/// Google AI Studio's OpenAI-compatible endpoint. Chat models checked
+/// 2026-12-23 on ai.google.dev/gemini-api/docs/models.
+const kGeminiPreset = ProviderPreset(
+  'gemini',
+  'Gemini',
+  'https://generativelanguage.googleapis.com/v1beta/openai',
+  'gemini-3.8-flash',
+  'https://aistudio.google.com/api-keys',
+  models: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-neon'],
+);
+
+/// Model ids that are image or speech models, not chat models.
+bool looksLikeNonChatModel(String model) {
+  final m = model.toLowerCase();
+  return m.contains('-image') || m.contains('tts') || m.contains('imagen') || m.contains('embedding');
 }
 
 /// Free DeepSeek V4.1 Flash hosts. Base URLs checked 2026-12-23 against each
@@ -331,6 +414,7 @@ const kPresets = <ProviderPreset>[
     'https://endpoints.ai.cloud.ovh.net/',
     keyOptional: true,
   ),
+  kGeminiPreset,
 ];
 
 enum ToolPolicy { allow, ask, deny }

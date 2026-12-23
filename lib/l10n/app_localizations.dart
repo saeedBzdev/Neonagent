@@ -1312,6 +1312,78 @@ abstract class L {
   /// **'افزودن سریع'**
   String get mcpQuickAdd;
 
+  /// No description provided for @suggestedModels.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدل‌های پیشنهادی'**
+  String get suggestedModels;
+
+  /// No description provided for @fetchModels.
+  ///
+  /// In fa, this message translates to:
+  /// **'دریافت فهرست مدل‌ها'**
+  String get fetchModels;
+
+  /// No description provided for @fetchModelsFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'فهرست مدل‌ها دریافت نشد: {error}'**
+  String fetchModelsFailed(String error);
+
+  /// No description provided for @noModelsFound.
+  ///
+  /// In fa, this message translates to:
+  /// **'این سرویس هیچ مدلی برنگرداند'**
+  String get noModelsFound;
+
+  /// No description provided for @pickModel.
+  ///
+  /// In fa, this message translates to:
+  /// **'انتخاب مدل'**
+  String get pickModel;
+
+  /// No description provided for @filterModels.
+  ///
+  /// In fa, this message translates to:
+  /// **'جستجو در مدل‌ها'**
+  String get filterModels;
+
+  /// No description provided for @geminiImageHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدل‌های تصویری (مثل gemini-3.1-flash-image) مدل گفتگو نیستند؛ آن‌ها را در تنظیمات ← ساخت تصویر انتخاب کنید.'**
+  String get geminiImageHint;
+
+  /// No description provided for @nonChatModelWarning.
+  ///
+  /// In fa, this message translates to:
+  /// **'این شناسه شبیه یک مدل تصویر یا گفتار است، نه مدل گفتگو؛ گفتگو با آن خطا می‌دهد. مدل‌های تصویری را در «ساخت تصویر» بگذارید.'**
+  String get nonChatModelWarning;
+
+  /// No description provided for @imageGenGeminiHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای Gemini: مدل gemini-2.5-flash-image یا gemini-3-pro-image-preview (مستندات Google این دو را برای ‎/images/generations‎ نام برده است).'**
+  String get imageGenGeminiHint;
+
+  /// No description provided for @copyError.
+  ///
+  /// In fa, this message translates to:
+  /// **'کپی خطا'**
+  String get copyError;
+
+  /// No description provided for @showMore.
+  ///
+  /// In fa, this message translates to:
+  /// **'بیشتر'**
+  String get showMore;
+
+  /// No description provided for @showLess.
+  ///
+  /// In fa, this message translates to:
+  /// **'کمتر'**
+  String get showLess;
+
   /// No description provided for @mcpKeenableHint.
   ///
   /// In fa, this message translates to:

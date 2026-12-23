@@ -203,5 +203,17 @@
   "mcpDisabled": "Off",
   "mcpDeleteQ": "Delete this server and its token?",
   "mcpQuickAdd": "Quick add",
+  "suggestedModels": "Suggested models",
+  "fetchModels": "Fetch models",
+  "fetchModelsFailed": "Could not list models: {error}",
+  "noModelsFound": "The provider listed no models",
+  "pickModel": "Choose a model",
+  "filterModels": "Filter models",
+  "geminiImageHint": "Image models (e.g. gemini-3.1-flash-image) are not chat models; pick them under Settings → Image generation.",
+  "nonChatModelWarning": "This looks like an image or speech model, not a chat model, so chat will fail with it. Put image models under Image generation.",
+  "imageGenGeminiHint": "For Gemini: gemini-2.5-flash-image or gemini-3-pro-image-preview (the models Google documents for /images/generations).",
+  "copyError": "Copy error",
+  "showMore": "Show more",
+  "showLess": "Show less",
   "mcpKeenableHint": "Web search and page reading. The built-in web search already uses Keenable, so only its extra tools are added."
 }
