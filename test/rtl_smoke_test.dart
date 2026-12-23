@@ -47,7 +47,10 @@ void main() {
     state.settings.language = 'fa';
     await tester.pumpWidget(NeonAgentApp(state: state));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.tune));
+    // Settings live at the bottom of the chats drawer.
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تنظیمات'));
     await tester.pumpAndSettle();
     expect(find.text('تنظیمات'), findsOneWidget);
     await tester.tap(find.text('English'));

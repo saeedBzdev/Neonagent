@@ -1,5 +1,7 @@
-// Regenerates shots/1.png, 2.png, 3.png (Persian) and shots/en-1.png (English):
+// Regenerates the README screenshots in shots/ (Persian + English, light + dark):
 //   flutter test tool/screens/screenshots_test.dart --update-goldens
+// The theme setting stays on 'system' and the test flips the phone's
+// brightness, so these also show the app following the system theme.
 // All data is fictional. DejaVu Sans Mono (tool/screens/fonts) is loaded only
 // here so code blocks render in golden tests; the APK uses the system monospace.
 import 'dart:io';
@@ -133,10 +135,18 @@ Chat enChat() => Chat(
 void main() {
   setUpAll(loadFonts);
 
-  Future<void> shot(WidgetTester tester, Widget app, String file, {Future<void> Function()? after}) async {
+  Future<void> shot(
+    WidgetTester tester,
+    Widget app,
+    String file, {
+    Brightness brightness = Brightness.light,
+    Future<void> Function()? after,
+  }) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.625;
+    tester.platformDispatcher.platformBrightnessTestValue = brightness;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     await tester.pumpWidget(app);
     await tester.pumpAndSettle();
     if (after != null) await after();
@@ -144,24 +154,108 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('../../shots/$file'));
   }
 
-  testWidgets('1 – Persian chat with tool cards', (tester) async {
-    late AppState s;
-    await tester.runAsync(() async => s = await seeded('fa'));
-    final c = faChat();
-    s.chats[c.id] = c;
-    s.openChat(c.id);
-    await shot(
-      tester,
-      NeonAgentApp(state: s),
-      '1.png',
-      after: () async {
-        await tester.tap(find.text('جستجوی وب'));
-        await tester.pumpAndSettle();
-      },
-    );
-  });
+  for (final b in Brightness.values) {
+    final tag = b == Brightness.light ? 'light' : 'dark';
 
-  testWidgets('2 – Persian providers & key pool', (tester) async {
+    testWidgets('$tag – Persian empty chat', (tester) async {
+      late AppState s;
+      await tester.runAsync(() async => s = await seeded('fa'));
+      await shot(tester, NeonAgentApp(state: s), 'empty-$tag.png', brightness: b);
+    });
+
+    testWidgets('$tag – Persian chat with tool cards', (tester) async {
+      late AppState s;
+      await tester.runAsync(() async => s = await seeded('fa'));
+      final c = faChat();
+      s.chats[c.id] = c;
+      s.openChat(c.id);
+      await shot(tester, NeonAgentApp(state: s), 'chat-$tag.png', brightness: b);
+    });
+
+    testWidgets('$tag – Persian confirmation before phone control', (tester) async {
+      late AppState s;
+      await tester.runAsync(() async => s = await seeded('fa'));
+      final c = Chat(
+        title: 'باز کردن تقویم',
+        messages: [
+          ChatMessage(role: 'user', content: 'تقویم را باز کن و ببین فردا چه برنامه‌ای دارم.'),
+          ChatMessage(
+            role: 'assistant',
+            provider: 'Vaaya',
+            content: 'اول برنامهٔ تقویم را باز می‌کنم.',
+            toolCalls: [ToolCallRec(id: 'p1', name: 'phone_open_app', args: '{"name": "تقویم"}', status: ToolStatus.pending)],
+          ),
+        ],
+      );
+      s.chats[c.id] = c;
+      s.openChat(c.id);
+      await shot(
+        tester,
+        NeonAgentApp(state: s),
+        'permission-$tag.png',
+        brightness: b,
+        after: () async {
+          s.gate.ask!(c.messages.last.toolCalls.first);
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+
+    testWidgets('$tag – Persian settings', (tester) async {
+      late AppState s;
+      await tester.runAsync(() async => s = await seeded('fa'));
+      await shot(
+        tester,
+        NeonAgentApp(
+          state: s,
+          home: SettingsPage(state: s),
+        ),
+        'settings-$tag.png',
+        brightness: b,
+      );
+    });
+
+    testWidgets('$tag – drawer', (tester) async {
+      late AppState s;
+      await tester.runAsync(() async => s = await seeded('fa'));
+      for (final c in [enChat(), faChat()]) {
+        s.chats[c.id] = c;
+      }
+      s.openChat(s.chatList.first.id);
+      await shot(
+        tester,
+        NeonAgentApp(state: s),
+        'drawer-$tag.png',
+        brightness: b,
+        after: () async {
+          await tester.tap(
+            find.byTooltip('Open navigation menu').evaluate().isNotEmpty ? find.byTooltip('Open navigation menu') : find.byIcon(Icons.menu),
+          );
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+
+    testWidgets('$tag – English chat with SSH tool card open', (tester) async {
+      late AppState s;
+      await tester.runAsync(() async => s = await seeded('en'));
+      final c = enChat();
+      s.chats[c.id] = c;
+      s.openChat(c.id);
+      await shot(
+        tester,
+        NeonAgentApp(state: s),
+        'en-chat-$tag.png',
+        brightness: b,
+        after: () async {
+          await tester.tap(find.text('SSH command'));
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+  }
+
+  testWidgets('Persian providers & key pool', (tester) async {
     late AppState s;
     await tester.runAsync(() async => s = await seeded('fa'));
     await shot(
@@ -170,52 +264,7 @@ void main() {
         state: s,
         home: ProvidersPage(state: s),
       ),
-      '2.png',
-    );
-  });
-
-  testWidgets('3 – Persian confirmation before phone control', (tester) async {
-    late AppState s;
-    await tester.runAsync(() async => s = await seeded('fa'));
-    final c = Chat(
-      title: 'باز کردن تقویم',
-      messages: [
-        ChatMessage(role: 'user', content: 'تقویم را باز کن و ببین فردا چه برنامه‌ای دارم.'),
-        ChatMessage(
-          role: 'assistant',
-          provider: 'Vaaya',
-          content: 'اول برنامهٔ تقویم را باز می‌کنم.',
-          toolCalls: [ToolCallRec(id: 'p1', name: 'phone_open_app', args: '{"name": "تقویم"}', status: ToolStatus.pending)],
-        ),
-      ],
-    );
-    s.chats[c.id] = c;
-    s.openChat(c.id);
-    await shot(
-      tester,
-      NeonAgentApp(state: s),
-      '3.png',
-      after: () async {
-        s.gate.ask!(c.messages.last.toolCalls.first);
-        await tester.pumpAndSettle();
-      },
-    );
-  });
-
-  testWidgets('en-1 – English chat with SSH tool card', (tester) async {
-    late AppState s;
-    await tester.runAsync(() async => s = await seeded('en'));
-    final c = enChat();
-    s.chats[c.id] = c;
-    s.openChat(c.id);
-    await shot(
-      tester,
-      NeonAgentApp(state: s),
-      'en-1.png',
-      after: () async {
-        await tester.tap(find.text('SSH command'));
-        await tester.pumpAndSettle();
-      },
+      'providers-light.png',
     );
   });
 }

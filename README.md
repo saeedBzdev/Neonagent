@@ -12,7 +12,7 @@
 مدل محلی یا توزیع لینوکس داخل برنامه ندارد؛ به هر API سازگار با OpenAI وصل می‌شود.
 
 <p align="center">
-  <img src="shots/1.png" width="23%"> <img src="shots/2.png" width="23%"> <img src="shots/3.png" width="23%"> <img src="shots/en-1.png" width="23%">
+  <img src="shots/empty-light.png" width="23%"> <img src="shots/chat-dark.png" width="23%"> <img src="shots/permission-light.png" width="23%"> <img src="shots/en-chat-dark.png" width="23%">
 </p>
 
 ### امکانات نسخهٔ ۰.۱
@@ -23,7 +23,7 @@
   کلیدها با `flutter_secure_storage` در Android Keystore نگه داشته می‌شوند و هرگز لاگ نمی‌شوند.
 - **حلقهٔ ایجنت** با tool calling استاندارد OpenAI، سقف مراحل قابل تنظیم، کارت‌های جمع‌شوندهٔ ابزار (ورودی و نتیجه).
 - **مجوز هر ابزار**: همیشه / هر بار بپرس (پیش‌فرض) / هرگز.
-- **ابزارها**: جستجوی وب (DuckDuckGo بدون کلید)، خواندن صفحه، فایل‌ها (پوشهٔ کاری برنامه + انتخاب/ذخیرهٔ فایل با SAF)،
+- **ابزارها**: جستجوی وب (بدون کلید: DuckDuckGo، Mojeek، Startpage، Brave، Bing؛ یا کلید اختیاری Brave Search / Tavily)، خواندن صفحه، فایل‌ها (پوشهٔ کاری برنامه + انتخاب/ذخیرهٔ فایل با SAF)،
   شل (`/system/bin/sh` در sandbox برنامه با timeout)، SSH (میزبان‌های ذخیره‌شده با رمز یا کلید خصوصی، TOFU برای کلید میزبان)،
   کنترل گوشی با AccessibilityService (خواندن صفحه به‌صورت درخت متنی، لمس، کشیدن، تایپ، بازگشت/خانه، باز کردن برنامه با نام)،
   کلیپ‌بورد، تاریخ و ساعت.
@@ -33,8 +33,9 @@
   دستور سیستمی پیش‌فرض هر زبان جداست.
 - **بدون آنالیتیکس و تلهمتری**. تنها اتصال‌های شبکه: سرویس‌دهنده‌های انتخابی، ابزارهای وب و میزبان‌های SSH شما.
 
-### الهام طراحی
-الگوهای تعامل با مطالعهٔ راهنماهای متنی مجموعهٔ [21ar/open-ui](https://github.com/21ar/open-ui) انتخاب شدند (فقط به‌عنوان مرجع؛ هیچ تصویر، ویدیو یا کدی از آن در برنامه نیست). جزئیات و شمارهٔ مراجع در بخش انگلیسی آمده است.
+### طراحی (۰.۱.۴)
+رابطی آرام به سبک برنامه‌های Gemini و Muse: صفحهٔ سفید در حالت روشن و مشکی در حالت تیره (پیش‌فرض: مثل گوشی)، سطح‌های نرم و گرد،
+فاصله‌های دلباز و یک رنگ تأکید ملایم. پاسخ‌ها متن ساده روی صفحه‌اند، پیام شما در حبابی کم‌رنگ، کارت ابزارها جمع‌شده با یک خط وضعیت.
 
 ### ساخت
 ```bash
@@ -76,26 +77,20 @@ No bundled Linux distro and no local models: it talks to any OpenAI-compatible A
   `tool/gen_arb.py`); language switch in Settings (System / فارسی / English) applies instantly and is persisted; default system prompt per language.
 - **No analytics, no telemetry.** Network access only to your chosen providers, the web tools and your SSH hosts.
 
-### Design references
-Interaction patterns were chosen by reading the text guides (`AI.md`, `guides/index.json`, app and entry `DESIGN.md` files) of
-[21ar/open-ui](https://github.com/21ar/open-ui). That repository has no license, so it is used as **design reference only**: no images,
-videos or code from it are in this app; everything below is our own Flutter implementation on the neon theme.
+### Design (0.1.4)
+A calm interface in the spirit of the Gemini and Muse apps: a pure white page in light mode and a pure black page in dark mode
+(following the phone by default), soft neutral surfaces, generous spacing, Vazirmatn throughout, and one quiet teal accent
+used only for actions, selection and focus. Replies are plain text on the page, your messages sit in a soft tinted bubble,
+tool calls are collapsed cards with a one-line hint and a small status, and the composer is a floating pill.
+Colour roles live in `lib/ui/theme.dart` (`Palette.white` / `Palette.black`); motion tokens in `lib/ui/motion.dart`
+(150 / 240 / 340 ms, ease-out, no overshoot). With the system "remove animations" setting every duration becomes zero, the
+typing dots and spinners stop, and the tool card body swaps instantly (`test/motion_test.dart`).
+Screenshots in `shots/` are rendered by `tool/screens/screenshots_test.dart` (light and dark).
 
-| Screen / element | Inspired by (open-ui entry) | What we took |
-|---|---|---|
-| Chat composer | Shots 1973 · Google Gemini input gradient pulse; Shots 1015 · Grok chat menu | Pill input that gains a cyan→purple glow on focus and breathes slowly while focused |
-| Send / stop button | Shots 1452 · Perplexity tab switcher (spring morph); implementation checks "prevent duplicate submissions" | Send morphs into a stop ring (scale + fade, light overshoot); send is disabled when empty or running; haptics on send/stop |
-| Streaming replies | Shots 1954 · Gemini response reveal; Shots 1301 · Honk typing pill | New messages fade and rise ~10 px into place; a "Writing…" pill with a dot wave and the provider name under the streaming reply |
-| Tool-call cards | Shots 2084 · Claude effort row morph/expand; Shots 1564 · Perplexity sheet morph | Header stays anchored while the body grows with a short ease-out; chevron rotates; open card gets an accent border/glow; thin progress line while running |
-| Permission sheet | Shots 1627 · Linear keyboard→bottom-sheet swap; Shots 1634 · Fuse delete-wallet confirmation sheet; Shots 2017 · Grok connected pulse | Keyboard is dismissed and a bottom sheet takes its place; one glow pulse on the tool icon; risk badge; for sensitive tools Allow arms after 0.7 s with a fill sweep; dismissing = deny |
-| Chat list swipe | Shots 0381 · Clear swipe to complete; Shots 0295 · Telegram copy toast | Swipe toward the start edge reveals a red delete action, haptic tick at the threshold, floating toast with Undo; trash button kept as non-gesture alternative |
-| Settings list & language/theme/policy switches | Shots 1452 · Perplexity plan tab switcher | Inset grouped cards; sliding high-contrast pill segmented control (direction-aware for RTL) |
-| Provider/key reorder | Shots 1645 · Things 3 drag to create (card lift) | Dragged card lifts (scale 1.03 + glow), haptic on pick-up and drop |
-| Copy feedback | Shots 0295 · Telegram copy-link toast | Floating toast above the composer |
-
-Motion tokens (`lib/ui/motion.dart`): 150 / 240 / 340 ms, ease-out-cubic, light ease-out-back overshoot for switches. With the
-system "remove animations" setting (reduced motion) all durations become zero, overshoot and travel are removed, the breathing
-glow, dot wave and progress spinners stop, and the tool card body swaps instantly (`test/motion_test.dart` covers this).
+### Web search
+Without a key, `web_search` tries DuckDuckGo, DuckDuckGo lite, Mojeek, Startpage, Brave and Bing in turn, with
+Chrome-on-Android headers; blocked answers (403/429, captcha pages) move on to the next engine. Some networks and VPNs get
+all of them blocked: add a Brave Search API or Tavily key in Settings → Web search and it is used first.
 
 ### Build
 Flutter 3.50.x (Dart 3.14), JDK 17, Android SDK 36/37.

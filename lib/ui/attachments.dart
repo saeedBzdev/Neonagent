@@ -37,7 +37,7 @@ class AttachmentThumb extends StatelessWidget {
       body = GestureDetector(
         onTap: () => openImageViewer(context, full, a.name),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           child: Image.file(
             File(full),
             width: size,
@@ -47,7 +47,7 @@ class AttachmentThumb extends StatelessWidget {
             errorBuilder: (_, _, _) => Container(
               width: size,
               height: size,
-              color: pal.bg,
+              color: pal.surfaceHigh,
               child: Icon(Icons.broken_image_outlined, color: pal.muted),
             ),
           ),
@@ -60,7 +60,7 @@ class AttachmentThumb extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: pal.bg,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: pal.line),
         ),
         child: Row(
@@ -99,12 +99,8 @@ class AttachmentThumb extends StatelessWidget {
               child: Container(
                 width: 22,
                 height: 22,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: pal.card,
-                  border: Border.all(color: pal.line),
-                ),
-                child: Icon(Icons.close, size: 14, color: pal.text),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: pal.inverse),
+                child: Icon(Icons.close, size: 14, color: pal.onInverse),
               ),
             ),
           ),
@@ -207,7 +203,7 @@ class GeneratedImages extends StatelessWidget {
                       errorBuilder: (_, _, _) => Container(
                         height: 60,
                         alignment: Alignment.center,
-                        color: pal.bg,
+                        color: pal.surfaceHigh,
                         child: Text(L.of(context).imageMissing, style: TextStyle(color: pal.muted, fontSize: 12)),
                       ),
                     ),

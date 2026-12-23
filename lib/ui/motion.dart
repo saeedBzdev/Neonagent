@@ -16,8 +16,8 @@ class Motion {
   Duration get base => reduced ? Duration.zero : const Duration(milliseconds: 240);
   Duration get slow => reduced ? Duration.zero : const Duration(milliseconds: 340);
 
-  /// Settles with a small overshoot (spring-like); plain ease when reduced.
-  Curve get spring => reduced ? Curves.linear : Curves.easeOutBack;
+  /// Quick, calm settle without overshoot (ease-out-quart); plain when reduced.
+  Curve get spring => reduced ? Curves.linear : Curves.easeOutQuart;
   Curve get settle => reduced ? Curves.linear : Curves.easeOutCubic;
 
   /// Vertical travel used by entrances (0 when reduced).
@@ -74,8 +74,8 @@ class _EnterFadeState extends State<EnterFade> with SingleTickerProviderStateMix
   }
 }
 
-/// A segmented control whose high-contrast pill slides between options
-/// (direction-aware, so it moves the right way in RTL).
+/// A segmented control: a soft track with a raised segment that slides
+/// between options (direction-aware, so it moves the right way in RTL).
 class PillSwitch<T> extends StatelessWidget {
   final List<(T, String)> options;
   final T value;
@@ -88,16 +88,15 @@ class PillSwitch<T> extends StatelessWidget {
     final pal = context.pal;
     final m = Motion.of(context);
     final idx = options.indexWhere((o) => o.$1 == value).clamp(0, options.length - 1);
-    final h = dense ? 36.0 : 42.0;
+    final h = dense ? 40.0 : 48.0;
     return Semantics(
       container: true,
       child: Container(
         height: h,
-        padding: const EdgeInsets.all(3),
+        padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: pal.card,
+          color: pal.text.withValues(alpha: pal.dark ? .08 : .055),
           borderRadius: BorderRadius.circular(h / 2),
-          border: Border.all(color: pal.line),
         ),
         child: LayoutBuilder(
           builder: (context, c) {
@@ -113,9 +112,11 @@ class PillSwitch<T> extends StatelessWidget {
                   width: w,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: pal.accent,
+                      color: pal.dark ? const Color(0xFF3A3D42) : Colors.white,
                       borderRadius: BorderRadius.circular(h / 2),
-                      boxShadow: [if (!m.reduced) BoxShadow(color: pal.accent.withValues(alpha: .35), blurRadius: 12)],
+                      boxShadow: [
+                        if (!pal.dark) BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 6, offset: const Offset(0, 1)),
+                      ],
                     ),
                   ),
                 ),
@@ -138,9 +139,9 @@ class PillSwitch<T> extends StatelessWidget {
                                 duration: m.fast,
                                 style: TextStyle(
                                   fontFamily: 'Vazirmatn',
-                                  fontSize: dense ? 12.5 : 13.5,
-                                  fontWeight: o.$1 == value ? FontWeight.w700 : FontWeight.w500,
-                                  color: o.$1 == value ? pal.onAccent : pal.muted,
+                                  fontSize: dense ? 13 : 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: o.$1 == value ? pal.text : pal.muted,
                                 ),
                                 child: Text(o.$2, maxLines: 1, overflow: TextOverflow.ellipsis),
                               ),
@@ -167,18 +168,18 @@ void showToast(BuildContext context, IconData icon, String text) {
     ..showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: pal.dark ? const Color(0xFF1B2444) : const Color(0xFF1F2937),
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
+        backgroundColor: pal.inverse,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         duration: const Duration(milliseconds: 1400),
         content: Row(
           children: [
-            Icon(icon, size: 18, color: Neon.cyan),
+            Icon(icon, size: 18, color: pal.onInverse),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 text,
-                style: const TextStyle(color: Colors.white, fontFamily: 'Vazirmatn'),
+                style: TextStyle(color: pal.onInverse, fontFamily: 'Vazirmatn'),
               ),
             ),
           ],

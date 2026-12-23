@@ -95,9 +95,9 @@ STRINGS = {
  'language': ('زبان', 'Language', None),
  'langSystem': ('سیستم', 'System', None),
  'theme': ('پوسته', 'Theme', None),
- 'themeNeon': ('نئون', 'Neon', None),
- 'themeAmoled': ('مشکی', 'AMOLED', None),
+ 'themeSystem': ('سیستم', 'System', None),
  'themeLight': ('روشن', 'Light', None),
+ 'themeDark': ('تیره', 'Dark', None),
  'agent': ('ایجنت', 'Agent', None),
  'providers': ('سرویس‌دهنده‌ها و کلیدها', 'Providers & key pool', None),
  'providersSubtitle': ('{count, plural, =0{هیچ سرویس فعالی نیست} other{{count} سرویس فعال}}', '{count, plural, =0{none active} =1{1 active} other{{count} active}}', {'count': {'type': 'int'}}),
@@ -197,6 +197,21 @@ STRINGS = {
  'saveToPhone': ('ذخیره در گوشی', 'Save to phone', None),
  'saved': ('ذخیره شد', 'Saved', None),
  'imageMissing': ('تصویر پیدا نشد', 'Image not found', None),
+ # 0.1.4: calm redesign
+ 'recentChats': ('گفتگوهای اخیر', 'Recent', None),
+ 'appearance': ('ظاهر', 'Appearance', None),
+ # 0.1.4: web search keys
+ 'webSearch': ('جستجوی وب', 'Web search', None),
+ 'webSearchFree': ('موتورهای رایگان، بدون کلید', 'Free engines, no key', None),
+ 'webSearchUsing': ('اول با کلید {name}', '{name} key first', {'name': {'type': 'String'}}),
+ 'webSearchHint': ('بدون کلید، جستجو به‌ترتیب از DuckDuckGo، Mojeek، Startpage، Brave و Bing امتحان می‌شود. بعضی شبکه‌ها و VPNها همهٔ این موتورها را مسدود می‌کنند؛ با کلید API از Brave Search یا Tavily جستجو پایدار می‌شود. کلید در Android Keystore می‌ماند و فقط برای همان سرویس فرستاده می‌شود.',
+                   'Without a key, search tries DuckDuckGo, Mojeek, Startpage, Brave and Bing in turn. Some networks and VPNs get all of them blocked; a Brave Search or Tavily API key makes search reliable. The key stays in the Android Keystore and is only sent to that service.', None),
+ 'searchApiKeys': ('کلیدهای API جستجو', 'Search API keys', None),
+ 'searchKeyBrave': ('کلید Brave Search API', 'Brave Search API key', None),
+ 'searchKeyTavily': ('کلید Tavily API', 'Tavily API key', None),
+ 'keyNotSet': ('تنظیم نشده', 'Not set', None),
+ 'keySet': ('ذخیره شده', 'Saved', None),
+ 'removeKey': ('حذف کلید', 'Remove key', None),
 }
 
 def build(i, locale):

@@ -71,9 +71,9 @@
   "language": "زبان",
   "langSystem": "سیستم",
   "theme": "پوسته",
-  "themeNeon": "نئون",
-  "themeAmoled": "مشکی",
+  "themeSystem": "سیستم",
   "themeLight": "روشن",
+  "themeDark": "تیره",
   "agent": "ایجنت",
   "providers": "سرویس‌دهنده‌ها و کلیدها",
   "providersSubtitle": "{count, plural, =0{هیچ سرویس فعالی نیست} other{{count} سرویس فعال}}",
@@ -197,5 +197,24 @@
   "imageGenHint": "ابزار «ساخت تصویر» نشانی ‎/images/generations‎ همین سرویس را با همان کلید API صدا می‌زند. ساخت هر تصویر هزینه دارد، پس به‌طور پیش‌فرض هر بار از شما اجازه می‌گیرد.",
   "saveToPhone": "ذخیره در گوشی",
   "saved": "ذخیره شد",
-  "imageMissing": "تصویر پیدا نشد"
+  "imageMissing": "تصویر پیدا نشد",
+  "recentChats": "گفتگوهای اخیر",
+  "appearance": "ظاهر",
+  "webSearch": "جستجوی وب",
+  "webSearchFree": "موتورهای رایگان، بدون کلید",
+  "webSearchUsing": "اول با کلید {name}",
+  "@webSearchUsing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "webSearchHint": "بدون کلید، جستجو به‌ترتیب از DuckDuckGo، Mojeek، Startpage، Brave و Bing امتحان می‌شود. بعضی شبکه‌ها و VPNها همهٔ این موتورها را مسدود می‌کنند؛ با کلید API از Brave Search یا Tavily جستجو پایدار می‌شود. کلید در Android Keystore می‌ماند و فقط برای همان سرویس فرستاده می‌شود.",
+  "searchApiKeys": "کلیدهای API جستجو",
+  "searchKeyBrave": "کلید Brave Search API",
+  "searchKeyTavily": "کلید Tavily API",
+  "keyNotSet": "تنظیم نشده",
+  "keySet": "ذخیره شده",
+  "removeKey": "حذف کلید"
 }

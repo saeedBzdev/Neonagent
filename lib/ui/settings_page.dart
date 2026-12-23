@@ -4,26 +4,28 @@ import '../core/app_state.dart';
 import '../core/llm.dart';
 import '../core/models.dart';
 import '../core/secrets.dart';
+import '../tools/web_tools.dart' show kBraveSearchKeyId, kTavilyKeyId;
 import '../l10n/app_localizations.dart';
 import 'chat_page.dart' show confirm, toolIcon;
 import 'motion.dart';
 import 'theme.dart';
 
+/// Small muted label above a group of settings.
 class SectionTitle extends StatelessWidget {
   final String text;
   const SectionTitle(this.text, {super.key});
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+    padding: const EdgeInsetsDirectional.fromSTEB(32, 28, 24, 10),
     child: Text(
       text,
-      style: TextStyle(color: context.pal.accent, fontWeight: FontWeight.w700, fontSize: 13),
+      style: TextStyle(color: context.pal.muted, fontWeight: FontWeight.w500, fontSize: 13.5),
     ),
   );
 }
 
-/// Inset grouped list: related rows share one rounded card, separated by
-/// hairlines that start after the leading icon.
+/// Grouped list: related rows share one soft rounded surface (no border),
+/// separated by hairlines that start after the leading icon.
 class SettingsGroup extends StatelessWidget {
   final List<Widget> children;
   const SettingsGroup({super.key, required this.children});
@@ -31,14 +33,64 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = context.pal;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Card(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Material(
+        color: pal.surface,
+        borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
-            for (var i = 0; i < children.length; i++) ...[if (i > 0) Divider(height: 1, indent: 56, color: pal.line), children[i]],
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) Divider(height: 1, indent: 56, endIndent: 16, color: pal.dark ? pal.line : pal.bg.withValues(alpha: .9)),
+              children[i],
+            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A labelled segmented choice inside a [SettingsGroup].
+class SettingsChoice<T> extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final List<(T, String)> options;
+  final T value;
+  final ValueChanged<T> onChanged;
+  final bool dense;
+  const SettingsChoice({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.options,
+    required this.value,
+    required this.onChanged,
+    this.dense = false,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: pal.muted, size: 24),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: pal.text),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: dense ? 10 : 12),
+          PillSwitch<T>(options: options, value: value, onChanged: onChanged, dense: dense),
+        ],
       ),
     );
   }
@@ -60,31 +112,32 @@ class SettingsPage extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: Text(l.settings)),
           body: ListView(
-            padding: const EdgeInsets.only(bottom: 32),
+            padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
             children: [
-              SectionTitle(l.language),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: PillSwitch<String>(
-                  options: [('system', l.langSystem), ('fa', 'فارسی'), ('en', 'English')],
-                  value: st.language,
-                  onChanged: (v) {
-                    st.language = v;
-                    state.saveSettings();
-                  },
-                ),
-              ),
-              SectionTitle(l.theme),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: PillSwitch<String>(
-                  options: [('neon', l.themeNeon), ('amoled', l.themeAmoled), ('light', l.themeLight)],
-                  value: st.theme,
-                  onChanged: (v) {
-                    st.theme = v;
-                    state.saveSettings();
-                  },
-                ),
+              SectionTitle(l.appearance),
+              SettingsGroup(
+                children: [
+                  SettingsChoice<String>(
+                    icon: Icons.translate_rounded,
+                    title: l.language,
+                    options: [('system', l.langSystem), ('fa', 'فارسی'), ('en', 'English')],
+                    value: st.language,
+                    onChanged: (v) {
+                      st.language = v;
+                      state.saveSettings();
+                    },
+                  ),
+                  SettingsChoice<String>(
+                    icon: Icons.contrast_rounded,
+                    title: l.theme,
+                    options: [('system', l.themeSystem), ('light', l.themeLight), ('dark', l.themeDark)],
+                    value: st.theme,
+                    onChanged: (v) {
+                      st.theme = v;
+                      state.saveSettings();
+                    },
+                  ),
+                ],
               ),
               SectionTitle(l.agent),
               SettingsGroup(
@@ -102,6 +155,10 @@ class SettingsPage extends StatelessWidget {
                     subtitle: Text(l.toolPermissionsSubtitle),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(PermissionsPage(state: state)),
+                  ),
+                  _WebSearchRow(
+                    state: state,
+                    onTap: () => push(WebSearchPage(state: state)),
                   ),
                   ListTile(
                     leading: const Icon(Icons.image_outlined),
@@ -124,7 +181,7 @@ class SettingsPage extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: const Icon(Icons.edit_outlined),
+                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => _editPrompt(context),
                   ),
                   ListTile(
@@ -171,7 +228,7 @@ class SettingsPage extends StatelessWidget {
               SettingsGroup(
                 children: [
                   ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(l.privacyTitle), subtitle: Text(l.privacyBody)),
-                  ListTile(leading: const Icon(Icons.info_outline), title: const Text('Neon Agent'), subtitle: Text(l.version('0.1.3'))),
+                  ListTile(leading: const Icon(Icons.info_outline), title: const Text('Neon Agent'), subtitle: Text(l.version('0.1.4'))),
                 ],
               ),
             ],
@@ -201,6 +258,144 @@ class SettingsPage extends StatelessWidget {
     // Storing the unchanged default as "custom" would pin it to one language.
     st.systemPrompt = r.trim() == l.defaultSystemPrompt.trim() ? '' : r;
     await state.saveSettings();
+  }
+}
+
+// --------------------------------------------------------------------------- web search keys
+
+/// Which search API keys are saved, read from secure storage.
+Future<List<String>> savedSearchKeys(AppState state) async => [
+  for (final (id, name) in const [(kBraveSearchKeyId, 'Brave'), (kTavilyKeyId, 'Tavily')])
+    if (((await state.secrets.read(id)) ?? '').trim().isNotEmpty) name,
+];
+
+class _WebSearchRow extends StatelessWidget {
+  final AppState state;
+  final VoidCallback onTap;
+  const _WebSearchRow({required this.state, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return FutureBuilder<List<String>>(
+      future: savedSearchKeys(state),
+      builder: (context, snap) {
+        final keys = snap.data ?? const <String>[];
+        return ListTile(
+          leading: const Icon(Icons.travel_explore),
+          title: Text(l.webSearch),
+          subtitle: Text(keys.isEmpty ? l.webSearchFree : l.webSearchUsing(keys.first)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: onTap,
+        );
+      },
+    );
+  }
+}
+
+/// Optional Brave Search / Tavily API keys for web_search, kept in secure
+/// storage. With a key the tool asks that API first, then the free engines.
+class WebSearchPage extends StatefulWidget {
+  final AppState state;
+  const WebSearchPage({super.key, required this.state});
+  @override
+  State<WebSearchPage> createState() => _WebSearchPageState();
+}
+
+class _WebSearchPageState extends State<WebSearchPage> {
+  List<String> _saved = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final v = await savedSearchKeys(widget.state);
+    if (mounted) setState(() => _saved = v);
+  }
+
+  Future<void> _edit(String id, String name, String docs) async {
+    final l = L.of(context);
+    final has = _saved.contains(name);
+    final c = TextEditingController();
+    final r = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(name == 'Brave' ? l.searchKeyBrave : l.searchKeyTavily),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: c,
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                textDirection: TextDirection.ltr,
+                decoration: InputDecoration(labelText: l.apiKey, helperText: has ? l.apiKeySaved : l.apiKeyHelp, helperMaxLines: 2),
+              ),
+              const SizedBox(height: 12),
+              SelectableText(l.getKeyAt(docs), style: TextStyle(color: context.pal.muted, fontSize: 12.5)),
+            ],
+          ),
+        ),
+        actions: [
+          if (has)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'remove'),
+              child: Text(l.removeKey, style: TextStyle(color: context.pal.error)),
+            ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: Text(l.save)),
+        ],
+      ),
+    );
+    // Not disposed here: the dialog's exit animation still shows the field.
+    final v = c.text.trim();
+    if (r == 'remove') {
+      await widget.state.secrets.delete(id);
+    } else if (r == 'save' && v.isNotEmpty) {
+      await widget.state.secrets.write(id, v);
+    } else {
+      return;
+    }
+    await _load();
+    widget.state.saveSettings(); // refreshes the Settings row
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final pal = context.pal;
+    Widget row(String id, String name, String title, String docs) => ListTile(
+      leading: const Icon(Icons.key_rounded),
+      title: Text(title),
+      subtitle: Text(_saved.contains(name) ? l.keySet : l.keyNotSet),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => _edit(id, name, docs),
+    );
+    return Scaffold(
+      appBar: AppBar(title: Text(l.webSearch)),
+      body: ListView(
+        padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(32, 4, 24, 4),
+            child: Text(l.webSearchHint, style: TextStyle(color: pal.muted, fontSize: 13.5, height: 1.7)),
+          ),
+          SectionTitle(l.searchApiKeys),
+          SettingsGroup(
+            children: [
+              row(kBraveSearchKeyId, 'Brave', l.searchKeyBrave, 'https://api-dashboard.search.brave.com'),
+              row(kTavilyKeyId, 'Tavily', l.searchKeyTavily, 'https://app.tavily.com'),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -259,7 +454,7 @@ class _ImageGenPageState extends State<ImageGenPage> {
         return Scaffold(
           appBar: AppBar(title: Text(l.imageGen)),
           body: ListView(
-            padding: const EdgeInsets.only(bottom: 32),
+            padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -336,9 +531,9 @@ class ProvidersPage extends StatelessWidget {
                   ),
                 )
               : ReorderableListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
                   header: Padding(
-                    padding: const EdgeInsets.fromLTRB(6, 4, 6, 10),
+                    padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 16),
                     child: Text(l.poolHint, style: TextStyle(color: pal.muted, fontSize: 13, height: 1.6)),
                   ),
                   itemCount: state.providers.length,
@@ -352,11 +547,12 @@ class ProvidersPage extends StatelessWidget {
                         scale: 1 + .03 * t,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
-                                color: Neon.cyan.withValues(alpha: .25 * t),
-                                blurRadius: 24 * t,
+                                color: Colors.black.withValues(alpha: (pal.dark ? .5 : .12) * t),
+                                blurRadius: 20 * t,
+                                offset: Offset(0, 6 * t),
                               ),
                             ],
                           ),
@@ -436,28 +632,30 @@ class ProviderTile extends StatelessWidget {
     final s = state.pool.statusOf(provider.id);
     final cooling = s.cooldownUntil != null && s.cooldownUntil!.isAfter(DateTime.now());
     final (color, label) = switch (s.health) {
-      ProviderHealth.ok => (Neon.green, l.statusOk),
-      ProviderHealth.rateLimited => (Neon.orange, l.statusRateLimited),
-      ProviderHealth.error => (Neon.red, l.statusError),
+      ProviderHealth.ok => (pal.success, l.statusOk),
+      ProviderHealth.rateLimited => (pal.warning, l.statusRateLimited),
+      ProviderHealth.error => (pal.error, l.statusError),
       ProviderHealth.unknown => (pal.muted, l.statusUnknown),
     };
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
         onTap: () => editProvider(context, state, provider),
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 4, 10),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 6, 14),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 14,
-                backgroundColor: pal.accent.withValues(alpha: .15),
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: pal.bg),
                 child: Text(
                   '${index + 1}',
-                  style: TextStyle(color: pal.accent, fontWeight: FontWeight.w700, fontSize: 13),
+                  style: TextStyle(color: pal.muted, fontWeight: FontWeight.w500, fontSize: 13),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,7 +664,7 @@ class ProviderTile extends StatelessWidget {
                       provider.name.isEmpty ? provider.baseUrl : provider.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: pal.text, fontWeight: FontWeight.w700),
+                      style: TextStyle(color: pal.text, fontWeight: FontWeight.w500, fontSize: 15.5),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -474,9 +672,9 @@ class ProviderTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textDirection: TextDirection.ltr,
-                      style: TextStyle(color: pal.muted, fontSize: 12),
+                      style: TextStyle(color: pal.muted, fontSize: 12.5),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Row(
                       children: [
                         Container(
@@ -486,14 +684,18 @@ class ProviderTile extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Flexible(
-                          child: Text(label, maxLines: 2, style: TextStyle(color: color, fontSize: 12)),
+                          child: Text(
+                            label,
+                            maxLines: 2,
+                            style: TextStyle(color: s.health == ProviderHealth.unknown ? pal.muted : pal.text, fontSize: 12.5),
+                          ),
                         ),
                       ],
                     ),
                     if (cooling)
                       Padding(
                         padding: const EdgeInsetsDirectional.only(start: 14, top: 2),
-                        child: Text(l.coolingDown, maxLines: 2, style: TextStyle(color: color.withValues(alpha: .8), fontSize: 11.5)),
+                        child: Text(l.coolingDown, maxLines: 2, style: TextStyle(color: pal.muted, fontSize: 12)),
                       ),
                     if (s.lastError != null && s.health != ProviderHealth.ok)
                       Padding(
@@ -502,7 +704,7 @@ class ProviderTile extends StatelessWidget {
                           s.lastError!,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: pal.muted, fontSize: 11),
+                          style: TextStyle(color: pal.muted, fontSize: 12),
                         ),
                       ),
                   ],
@@ -605,7 +807,10 @@ Future<void> editProvider(BuildContext context, AppState state, ProviderConfig p
                     if (testMsg != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
-                        child: Text(testMsg!, style: TextStyle(color: testMsg == l.testOk ? Neon.green : Neon.red, fontSize: 13)),
+                        child: Text(
+                          testMsg!,
+                          style: TextStyle(color: testMsg == l.testOk ? context.pal.success : context.pal.error, fontSize: 13),
+                        ),
                       ),
                   ],
                 ),
@@ -615,7 +820,7 @@ Future<void> editProvider(BuildContext context, AppState state, ProviderConfig p
               if (!isNew)
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, 'delete'),
-                  child: Text(l.delete, style: const TextStyle(color: Neon.red)),
+                  child: Text(l.delete, style: TextStyle(color: context.pal.error)),
                 ),
               TextButton(onPressed: testing ? null : test, child: Text(l.test)),
               TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
@@ -659,53 +864,28 @@ class PermissionsPage extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: Text(l.toolPermissions)),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+            padding: EdgeInsets.only(top: 4, bottom: 32 + MediaQuery.paddingOf(context).bottom),
             children: [
               Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(l.permissionsHint, style: TextStyle(color: pal.muted, fontSize: 13, height: 1.6)),
+                padding: const EdgeInsetsDirectional.fromSTEB(32, 4, 24, 18),
+                child: Text(l.permissionsHint, style: TextStyle(color: pal.muted, fontSize: 13.5, height: 1.7)),
               ),
-              for (final t in kToolNames)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(toolIcon(t), size: 18, color: pal.accent),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  l.toolLabel(t),
-                                  style: TextStyle(color: pal.text, fontWeight: FontWeight.w600),
-                                ),
-                              ),
-                              Text(
-                                t,
-                                textDirection: TextDirection.ltr,
-                                style: TextStyle(color: pal.muted, fontSize: 11, fontFamily: 'monospace'),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          PillSwitch<ToolPolicy>(
-                            dense: true,
-                            options: [(ToolPolicy.allow, l.policyAllow), (ToolPolicy.ask, l.policyAsk), (ToolPolicy.deny, l.policyDeny)],
-                            value: state.settings.policyFor(t),
-                            onChanged: (v) {
-                              state.settings.policies[t] = v;
-                              state.saveSettings();
-                            },
-                          ),
-                        ],
-                      ),
+              SettingsGroup(
+                children: [
+                  for (final t in kToolNames)
+                    SettingsChoice<ToolPolicy>(
+                      icon: toolIcon(t),
+                      title: l.toolLabel(t),
+                      dense: true,
+                      options: [(ToolPolicy.allow, l.policyAllow), (ToolPolicy.ask, l.policyAsk), (ToolPolicy.deny, l.policyDeny)],
+                      value: state.settings.policyFor(t),
+                      onChanged: (v) {
+                        state.settings.policies[t] = v;
+                        state.saveSettings();
+                      },
                     ),
-                  ),
-                ),
+                ],
+              ),
             ],
           ),
         );
@@ -863,7 +1043,7 @@ class SshHostsPage extends StatelessWidget {
             if (!isNew)
               TextButton(
                 onPressed: () => Navigator.pop(ctx, 'delete'),
-                child: Text(l.delete, style: const TextStyle(color: Neon.red)),
+                child: Text(l.delete, style: TextStyle(color: context.pal.error)),
               ),
             TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
             FilledButton(onPressed: () => Navigator.pop(ctx, 'save'), child: Text(l.save)),
@@ -950,7 +1130,7 @@ class _PhoneControlPageState extends State<PhoneControlPage> with WidgetsBinding
             child: ListTile(
               leading: Icon(
                 enabled == true ? Icons.check_circle : Icons.accessibility_new,
-                color: enabled == true ? Neon.green : Neon.orange,
+                color: enabled == true ? pal.success : pal.warning,
               ),
               title: Text(enabled == true ? l.a11yOn : l.a11yOff),
               subtitle: Text(l.a11yExplain),

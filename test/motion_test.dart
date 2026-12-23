@@ -8,7 +8,7 @@ import 'package:neonagent/ui/permission_sheet.dart';
 import 'package:neonagent/ui/theme.dart';
 
 Widget host(Widget child, {String lang = 'en'}) => MaterialApp(
-  theme: buildTheme('neon'),
+  theme: buildTheme(Brightness.light),
   locale: Locale(lang),
   supportedLocales: L.supportedLocales,
   localizationsDelegates: const [L.delegate, ...GlobalMaterialLocalizations.delegates],

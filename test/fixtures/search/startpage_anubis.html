@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script id="anubis_version" type="application/json">"v1.26.4"
+</script><script id="anubis_challenge" type="application/json">{"rules":{"algorithm":"fast","difficulty":4},"challenge":{"issuedAt":"2026-12-23T15:40:55.691715841Z","metadata":{"User-Agent":"Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36","X-Real-Ip":"203.0.113.7"},"id":"01a2a390-0a0b-7ae0-8048-344901215838","method":"fast","randomData":"93d1272b6637a666ec598376afe9132dae84c73892b30d151bbb74381473c5050dd97e6e043e60a5b6bf2d038e27ac1ed7ccf8cc8f5c1cb3da3554da02456a09","policyRuleHash":"ac980f49c4d35fab","difficulty":4,"spent":false}}
+</script><script id="anubis_base_prefix" type="application/json">""
+</script><script id="anubis_public_url" type="application/json">""
+</script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: #ffffff;
+        color: #202c46;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      .sp-wrap {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      .sp-logo {
+        animation: sp-pulse 1.6s linear infinite;
+      }
+      @keyframes sp-pulse {
+        0%   { opacity: 1; }
+        50%  { opacity: 0.3; }
+        100% { opacity: 1; }
+      }
+      .sp-message {
+        margin-top: 24px;
+        font-size: 1.1rem;
+      }
+      #progress {
+        display: none;
+        width: min(20rem, 90%);
+        height: 0.5rem;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 24px;
+        background: #e5e7eb;
+      }
+      .bar-inner {
+        height: 100%;
+        width: 0;
+        transition: width 0.25s ease-in;
+        background: linear-gradient(90deg, #6677fb, #29ddcc);
+      }
+      .sp-body,
+      .sp-body * {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        clip: rect(0 0 0 0) !important;
+        clip-path: inset(50%) !important;
+        white-space: nowrap !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+      .sp-only-dark { display: none; }
+      @media (prefers-color-scheme: dark) {
+        html, body { background: #171B25; }
+        html, body { color: #f0f0f0; }
+        a { color: rgb(166, 175, 255); }
+        #progress { background: #2a2f3d; }
+        #progress .bar-inner { background: rgb(166, 175, 255); background-color: rgb(166, 175, 255); background-image: none; }
+        .sp-only-light { display: none; }
+        .sp-only-dark { display: inline-block; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sp-wrap">
+      <a href="https://www.startpage.com">
+      <svg class="sp-logo sp-only-light" fill="none" height="47" viewBox="0 0 240 53" width="213" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <linearGradient id="sp-lg" gradientUnits="userSpaceOnUse" x1="12.3364" x2="115.476" y1="41.9584" y2="53.3451">
+          <stop offset="0" stop-color="#6677fb"></stop>
+          <stop offset="1" stop-color="#29ddcc"></stop>
+        </linearGradient>
+        <clipPath id="sp-clip"><path d="m0 0h240v53h-240z"></path></clipPath>
+        <g clip-path="url(#sp-clip)" clip-rule="evenodd" fill-rule="evenodd">
+          <path d="m1.08052 47.4405c.58192-.8236 1.53793-1.359 2.82647-1.5649 36.32841-5.8889 73.15551-5.9301 109.48401-.1647.997.1647 1.621.453 1.953.7824.291.2883.416.6589.333 1.1943-.083.453-.291.7412-.624.9059-.415.206-1.08.2883-2.078.1648-35.9956-4.324-72.2409-2.9239-107.73791 4.2004-.33253.0412-.66505.0824-.95601.0824h-.29096c-

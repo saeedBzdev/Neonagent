@@ -126,6 +126,8 @@ class _ChatPageState extends State<ChatPage> {
     s.send(t, defaultPrompt: L.of(context).defaultSystemPrompt, attachments: files);
   }
 
+  void _openSettings() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsPage(state: s)));
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -133,28 +135,34 @@ class _ChatPageState extends State<ChatPage> {
       listenable: s,
       builder: (context, _) {
         final chat = s.current;
+        final empty = chat == null || chat.messages.isEmpty;
+        final pal = context.pal;
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              chat?.title.isNotEmpty == true ? chat!.title : l.appTitle,
+              !empty && chat.title.isNotEmpty ? chat.title : l.appTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+              style: TextStyle(fontWeight: FontWeight.w500, fontSize: 17, color: pal.text),
             ),
             actions: [
-              IconButton(tooltip: l.newChat, icon: const Icon(Icons.add_comment_outlined), onPressed: () => s.openChat(null)),
-              IconButton(
-                tooltip: l.settings,
-                icon: const Icon(Icons.tune),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsPage(state: s))),
-              ),
+              if (!empty)
+                IconButton(
+                  tooltip: l.newChat,
+                  icon: const Icon(Icons.add_comment_outlined),
+                  onPressed: () {
+                    Haptics.tap();
+                    s.openChat(null);
+                  },
+                ),
+              const SizedBox(width: 4),
             ],
           ),
-          drawer: _ChatDrawer(state: s),
+          drawer: _ChatDrawer(state: s, onOpenSettings: _openSettings),
           body: Column(
             children: [
               Expanded(
-                child: chat == null || chat.messages.isEmpty
+                child: empty
                     ? _Welcome(
                         state: s,
                         onPick: (t) {
@@ -162,37 +170,49 @@ class _ChatPageState extends State<ChatPage> {
                           _send();
                         },
                       )
-                    : ListView.builder(
-                        controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
-                        itemCount: chat.messages.length,
-                        itemBuilder: (context, i) {
-                          final m = chat.messages[i];
-                          final isLast = i == chat.messages.length - 1;
-                          return EnterFade(
-                            key: ValueKey(m.id),
-                            child: m.role == 'user'
-                                ? _UserBubble(msg: m, workspace: s.workspaceDir)
-                                : _AssistantBlock(
-                                    msg: m,
-                                    workspace: s.workspaceDir,
-                                    streaming: isLast && s.isRunning,
-                                    canRegenerate: isLast && !s.isRunning,
-                                    onRegenerate: () => s.regenerate(defaultPrompt: l.defaultSystemPrompt),
-                                  ),
+                    : LayoutBuilder(
+                        builder: (context, box) {
+                          final side = ((box.maxWidth - kContentWidth) / 2).clamp(20.0, double.infinity);
+                          return ListView.builder(
+                            controller: _scroll,
+                            padding: EdgeInsets.fromLTRB(side, 4, side, 24),
+                            itemCount: chat.messages.length,
+                            itemBuilder: (context, i) {
+                              final m = chat.messages[i];
+                              final isLast = i == chat.messages.length - 1;
+                              final prevUser = i > 0 && chat.messages[i - 1].role == 'user';
+                              return EnterFade(
+                                key: ValueKey(m.id),
+                                child: m.role == 'user'
+                                    ? _UserBubble(msg: m, workspace: s.workspaceDir, first: i == 0)
+                                    : _AssistantBlock(
+                                        msg: m,
+                                        workspace: s.workspaceDir,
+                                        afterUser: prevUser,
+                                        streaming: isLast && s.isRunning,
+                                        canRegenerate: isLast && !s.isRunning,
+                                        onRegenerate: () => s.regenerate(defaultPrompt: l.defaultSystemPrompt),
+                                      ),
+                              );
+                            },
                           );
                         },
                       ),
               ),
-              Composer(
-                controller: _input,
-                running: s.isRunning,
-                onSend: _send,
-                onStop: s.stop,
-                onAttach: _attach,
-                attachments: _pending,
-                onRemoveAttachment: _removeAttachment,
-                workspace: s.workspaceDir,
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: kContentWidth + 24),
+                  child: Composer(
+                    controller: _input,
+                    running: s.isRunning,
+                    onSend: _send,
+                    onStop: s.stop,
+                    onAttach: _attach,
+                    attachments: _pending,
+                    onRemoveAttachment: _removeAttachment,
+                    workspace: s.workspaceDir,
+                  ),
+                ),
               ),
             ],
           ),
@@ -202,11 +222,15 @@ class _ChatPageState extends State<ChatPage> {
   }
 }
 
+/// Reading width for the conversation on tablets and landscape phones.
+const double kContentWidth = 720;
+
 // --------------------------------------------------------------------------- drawer
 
 class _ChatDrawer extends StatelessWidget {
   final AppState state;
-  const _ChatDrawer({required this.state});
+  final VoidCallback onOpenSettings;
+  const _ChatDrawer({required this.state, required this.onOpenSettings});
 
   @override
   Widget build(BuildContext context) {
@@ -214,100 +238,200 @@ class _ChatDrawer extends StatelessWidget {
     final pal = context.pal;
     final list = state.chatList;
     return Drawer(
+      width: (MediaQuery.sizeOf(context).width * .84).clamp(0, 340),
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 18, 16, 14),
+              child: Text(
+                l.appTitle,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: pal.text),
+              ),
+            ),
+            _DrawerAction(
+              icon: Icons.add_comment_outlined,
+              label: l.newChat,
+              filled: true,
+              onTap: () {
+                Haptics.tap();
+                state.openChat(null);
+                Navigator.pop(context);
+              },
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(28, 22, 16, 6),
+              child: Text(
+                l.recentChats,
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: pal.muted),
+              ),
+            ),
+            Expanded(
+              child: list.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(28, 8, 16, 8),
+                      child: Text(l.noChats, style: TextStyle(color: pal.muted, fontSize: 14)),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      itemCount: list.length,
+                      itemBuilder: (context, i) => _ChatRow(state: state, chat: list[i]),
+                    ),
+            ),
+            Divider(height: 1, indent: 24, endIndent: 24, color: pal.line),
+            const SizedBox(height: 8),
+            _DrawerAction(
+              icon: Icons.settings_outlined,
+              label: l.settings,
+              onTap: () {
+                Navigator.pop(context);
+                onOpenSettings();
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DrawerAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool filled;
+  const _DrawerAction({required this.icon, required this.label, required this.onTap, this.filled = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Material(
+        color: filled ? (pal.dark ? pal.surfaceHigh : pal.surface) : Colors.transparent,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 52,
+            child: Row(
+              children: [
+                const SizedBox(width: 16),
+                Icon(icon, size: 22, color: pal.text),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: pal.text),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One chat in the drawer: its title on a pill row, tinted when open.
+/// Swipe toward the start edge deletes it (with undo); long-press or the
+/// trash button on the open chat asks first, as the non-gesture path.
+class _ChatRow extends StatelessWidget {
+  final AppState state;
+  final Chat chat;
+  const _ChatRow({required this.state, required this.chat});
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final l = L.of(context);
+    final ok = await confirm(context, l.deleteChatQ, l.delete);
+    if (ok) await state.deleteChat(chat.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final pal = context.pal;
+    final c = chat;
+    final sel = c.id == state.currentId;
+    final running = state.running.containsKey(c.id);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
+      child: Dismissible(
+        key: ValueKey('chat-${c.id}'),
+        direction: DismissDirection.endToStart,
+        dismissThresholds: const {DismissDirection.endToStart: .35},
+        movementDuration: Motion.of(context).base,
+        onUpdate: (d) {
+          if (d.reached && !d.previousReached) Haptics.threshold();
+        },
+        background: Container(
+          alignment: AlignmentDirectional.centerEnd,
+          padding: const EdgeInsetsDirectional.only(end: 22),
+          decoration: ShapeDecoration(color: pal.error, shape: const StadiumBorder()),
+          child: Icon(Icons.delete_outline, color: pal.bg),
+        ),
+        onDismissed: (_) {
+          final messenger = ScaffoldMessenger.of(context);
+          state.deleteChat(c.id);
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(l.chatDeleted),
+                action: SnackBarAction(label: l.undo, onPressed: () => state.restoreChat(c)),
+              ),
+            );
+        },
+        child: Material(
+          color: sel ? pal.accentSoft : Colors.transparent,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              Haptics.tap();
+              state.openChat(c.id);
+              Navigator.pop(context);
+            },
+            onLongPress: () => _confirmDelete(context),
+            child: SizedBox(
+              height: 48,
               child: Row(
                 children: [
-                  Icon(Icons.bolt, color: pal.accent),
-                  const SizedBox(width: 8),
-                  Text(
-                    l.appTitle,
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: pal.text),
+                  const SizedBox(width: 16),
+                  if (running) ...[
+                    SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: Motion.of(context).reduced
+                          ? Icon(Icons.autorenew, size: 14, color: pal.accent)
+                          : CircularProgressIndicator(strokeWidth: 1.6, color: pal.accent),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Text(
+                      c.title.isEmpty ? l.untitled : c.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15, fontWeight: sel ? FontWeight.w500 : FontWeight.w400, color: pal.text),
+                    ),
                   ),
+                  if (sel)
+                    IconButton(
+                      tooltip: l.delete,
+                      icon: Icon(Icons.delete_outline, size: 20, color: pal.muted),
+                      onPressed: () => _confirmDelete(context),
+                    )
+                  else
+                    const SizedBox(width: 16),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: FilledButton.icon(
-                onPressed: () {
-                  state.openChat(null);
-                  Navigator.pop(context);
-                },
-                icon: const Icon(Icons.add),
-                label: Text(l.newChat),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: list.isEmpty
-                  ? Center(
-                      child: Text(l.noChats, style: TextStyle(color: pal.muted)),
-                    )
-                  : ListView.builder(
-                      itemCount: list.length,
-                      itemBuilder: (context, i) {
-                        final c = list[i];
-                        final sel = c.id == state.currentId;
-                        // Swipe toward the start edge to delete (with undo); the trash button stays
-                        // as the non-gesture alternative.
-                        return Dismissible(
-                          key: ValueKey('chat-${c.id}'),
-                          direction: DismissDirection.endToStart,
-                          dismissThresholds: const {DismissDirection.endToStart: .35},
-                          movementDuration: Motion.of(context).base,
-                          onUpdate: (d) {
-                            if (d.reached && !d.previousReached) Haptics.threshold();
-                          },
-                          background: Container(
-                            alignment: AlignmentDirectional.centerEnd,
-                            padding: const EdgeInsetsDirectional.only(end: 22),
-                            color: Neon.red.withValues(alpha: .85),
-                            child: const Icon(Icons.delete_outline, color: Colors.white),
-                          ),
-                          onDismissed: (_) {
-                            final messenger = ScaffoldMessenger.of(context);
-                            state.deleteChat(c.id);
-                            messenger
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                SnackBar(
-                                  behavior: SnackBarBehavior.floating,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                  content: Text(l.chatDeleted),
-                                  action: SnackBarAction(label: l.undo, onPressed: () => state.restoreChat(c)),
-                                ),
-                              );
-                          },
-                          child: ListTile(
-                            selected: sel,
-                            selectedTileColor: pal.accent.withValues(alpha: .10),
-                            leading: Icon(state.running.containsKey(c.id) ? Icons.autorenew : Icons.chat_bubble_outline, size: 20),
-                            title: Text(c.title.isEmpty ? l.untitled : c.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            subtitle: Text(l.messagesCount(c.messages.length), style: TextStyle(color: pal.muted, fontSize: 12)),
-                            trailing: IconButton(
-                              tooltip: l.delete,
-                              icon: const Icon(Icons.delete_outline, size: 20),
-                              onPressed: () async {
-                                final ok = await confirm(context, l.deleteChatQ, l.delete);
-                                if (ok) await state.deleteChat(c.id);
-                              },
-                            ),
-                            onTap: () {
-                              Haptics.tap();
-                              state.openChat(c.id);
-                              Navigator.pop(context);
-                            },
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -331,6 +455,8 @@ Future<bool> confirm(BuildContext context, String q, String yes) async {
 
 // --------------------------------------------------------------------------- welcome
 
+/// Empty chat: a quiet centred greeting and a few suggestion chips (or, before
+/// any provider exists, one clear way to add one).
 class _Welcome extends StatelessWidget {
   final AppState state;
   final void Function(String) onPick;
@@ -341,131 +467,187 @@ class _Welcome extends StatelessWidget {
     final l = L.of(context);
     final pal = context.pal;
     final noProvider = state.providers.where((p) => p.enabled).isEmpty;
-    final ideas = [l.idea1, l.idea2, l.idea3, l.idea4];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 32, 20, 20),
-      children: [
-        Center(
-          child: Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(colors: [Neon.cyan, Neon.purple]),
-              boxShadow: [BoxShadow(color: Neon.cyan.withValues(alpha: .35), blurRadius: 28)],
-            ),
-            child: const Icon(Icons.bolt, size: 40, color: Color(0xFF041018)),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          l.welcomeTitle,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: pal.text),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          l.welcomeBody,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: pal.muted, height: 1.6),
-        ),
-        const SizedBox(height: 22),
-        if (noProvider)
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.key, color: Neon.orange),
-              title: Text(l.noProviderTitle),
-              subtitle: Text(l.noProviderBody),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProvidersPage(state: state))),
-            ),
-          )
-        else
-          for (final t in ideas)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Card(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => onPick(t),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      children: [
-                        Icon(Icons.auto_awesome, size: 18, color: pal.accent),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(t, style: TextStyle(color: pal.text)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-      ],
-    );
-  }
-}
-
-// --------------------------------------------------------------------------- bubbles
-
-class _UserBubble extends StatelessWidget {
-  final ChatMessage msg;
-  final String workspace;
-  const _UserBubble({required this.msg, required this.workspace});
-  @override
-  Widget build(BuildContext context) {
-    final pal = context.pal;
-    final dir = Directionality.of(context);
-    return Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: Container(
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .82),
-        margin: const EdgeInsets.only(top: 10, bottom: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: pal.userBubble,
-          borderRadius: const BorderRadiusDirectional.only(
-            topStart: Radius.circular(18),
-            topEnd: Radius.circular(18),
-            bottomStart: Radius.circular(18),
-            bottomEnd: Radius.circular(4),
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            if (msg.attachments.isNotEmpty)
-              Padding(
-                padding: EdgeInsets.only(bottom: msg.content.isEmpty ? 0 : 8),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+    final ideas = [
+      (Icons.newspaper_outlined, l.idea1),
+      (Icons.edit_note_rounded, l.idea2),
+      (Icons.dns_outlined, l.idea3),
+      (Icons.schedule_rounded, l.idea4),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16, bottom: 40),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (final a in msg.attachments) AttachmentThumb(attachment: a, workspace: workspace, size: a.isImage ? 112 : 48),
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: pal.accentSoft),
+                      child: Icon(Icons.auto_awesome, size: 24, color: pal.accent),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      l.welcomeTitle,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w500, color: pal.text, height: 1.4),
+                    ),
+                    const SizedBox(height: 10),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 300),
+                      child: Text(
+                        l.welcomeBody,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: pal.muted, fontSize: 14, height: 1.7),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    if (noProvider)
+                      Material(
+                        color: pal.surface,
+                        borderRadius: BorderRadius.circular(20),
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 12),
+                          leading: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: pal.accentSoft),
+                            child: Icon(Icons.key_rounded, color: pal.accent, size: 20),
+                          ),
+                          title: Text(l.noProviderTitle),
+                          subtitle: Text(l.noProviderBody),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProvidersPage(state: state))),
+                        ),
+                      )
+                    else
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [for (final (icon, t) in ideas) _SuggestionChip(icon: icon, label: t, onTap: () => onPick(t))],
+                      ),
                   ],
                 ),
               ),
-            if (msg.content.isNotEmpty)
-              SelectableText(
-                msg.content,
-                textDirection: dirOf(msg.content, dir),
-                style: TextStyle(color: pal.text, height: 1.6),
-              ),
-          ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
+class _SuggestionChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _SuggestionChip({required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return Material(
+      color: pal.surface,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          Haptics.tap();
+          onTap();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 16, 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: pal.accent),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(label, style: TextStyle(color: pal.text, fontSize: 14, height: 1.5)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// --------------------------------------------------------------------------- messages
+
+class _UserBubble extends StatelessWidget {
+  final ChatMessage msg;
+  final String workspace;
+  final bool first;
+  const _UserBubble({required this.msg, required this.workspace, this.first = false});
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    final dir = Directionality.of(context);
+    final maxW = MediaQuery.sizeOf(context).width.clamp(0, kContentWidth) * .8;
+    return Padding(
+      padding: EdgeInsets.only(top: first ? 12 : 28, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          // Attachments sit above the bubble, like photos in a messenger.
+          if (msg.attachments.isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: msg.content.isEmpty ? 0 : 8),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxW),
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final a in msg.attachments) AttachmentThumb(attachment: a, workspace: workspace, size: a.isImage ? 120 : 52),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (msg.content.isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Container(
+                constraints: BoxConstraints(maxWidth: maxW),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(color: pal.userBubble, borderRadius: BorderRadius.circular(22)),
+                child: SelectableText(
+                  msg.content,
+                  textDirection: dirOf(msg.content, dir),
+                  style: TextStyle(color: pal.text, fontSize: 15.5, height: 1.65),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An assistant turn: plain text on the canvas (no bubble), calm tool cards,
+/// and a small row of actions once it has finished.
 class _AssistantBlock extends StatelessWidget {
   final ChatMessage msg;
   final String workspace;
   final bool streaming;
   final bool canRegenerate;
+  final bool afterUser;
   final VoidCallback onRegenerate;
   const _AssistantBlock({
     required this.msg,
@@ -473,6 +655,7 @@ class _AssistantBlock extends StatelessWidget {
     required this.streaming,
     required this.canRegenerate,
     required this.onRegenerate,
+    this.afterUser = false,
   });
 
   @override
@@ -481,19 +664,17 @@ class _AssistantBlock extends StatelessWidget {
     final pal = context.pal;
     final dir = Directionality.of(context);
     final empty = msg.content.isEmpty && msg.toolCalls.isEmpty && msg.error == null;
+    final working = streaming && msg.error == null && !msg.toolCalls.any((t) => t.status == ToolStatus.running);
     return Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 2),
+      padding: EdgeInsets.only(top: afterUser ? 18 : 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (msg.reasoning.isNotEmpty) _Reasoning(text: msg.reasoning),
-          if (streaming && msg.error == null && !msg.toolCalls.any((t) => t.status == ToolStatus.running))
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Padding(
-                padding: EdgeInsets.only(top: empty ? 0 : 6),
-                child: _TypingPill(label: msg.provider == null ? l.writing : '${msg.provider} · ${l.writing}'),
-              ),
+          for (final t in msg.toolCalls)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ToolCard(call: t, workspace: workspace),
             ),
           if (msg.content.isNotEmpty)
             Directionality(
@@ -502,41 +683,59 @@ class _AssistantBlock extends StatelessWidget {
                 child: MarkdownBody(data: msg.content, styleSheet: markdownStyle(pal)),
               ),
             ),
-          for (final t in msg.toolCalls)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: ToolCard(call: t, workspace: workspace),
+          if (working)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: EdgeInsets.only(top: empty ? 4 : 10),
+                child: _TypingDots(label: msg.provider == null ? l.writing : '${msg.provider} · ${l.writing}'),
+              ),
             ),
           if (msg.error != null) _ErrorBox(error: msg.error!),
           if (!streaming && (msg.content.isNotEmpty || msg.error != null))
-            Row(
-              children: [
-                if (msg.content.isNotEmpty)
-                  IconButton(
-                    tooltip: l.copy,
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(Icons.copy_rounded, size: 18, color: pal.muted),
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: msg.content));
-                      Haptics.tap();
-                      showToast(context, Icons.check_circle_outline, l.copied);
-                    },
-                  ),
-                if (canRegenerate)
-                  IconButton(
-                    tooltip: l.regenerate,
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(Icons.refresh_rounded, size: 20, color: pal.muted),
-                    onPressed: onRegenerate,
-                  ),
-                const Spacer(),
-                if (msg.provider != null) Text(msg.provider!, style: TextStyle(color: pal.muted, fontSize: 11)),
-              ],
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  if (msg.content.isNotEmpty)
+                    _SmallAction(
+                      tooltip: l.copy,
+                      icon: Icons.content_copy_rounded,
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: msg.content));
+                        Haptics.tap();
+                        showToast(context, Icons.check_circle_outline, l.copied);
+                      },
+                    ),
+                  if (canRegenerate) _SmallAction(tooltip: l.regenerate, icon: Icons.refresh_rounded, onTap: onRegenerate),
+                  const Spacer(),
+                  if (msg.provider != null)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 4),
+                      child: Text(msg.provider!, style: TextStyle(color: pal.muted, fontSize: 12)),
+                    ),
+                ],
+              ),
             ),
         ],
       ),
     );
   }
+}
+
+class _SmallAction extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+  const _SmallAction({required this.tooltip, required this.icon, required this.onTap});
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    // Keeps a 48 dp target while the glyph stays small.
+    style: IconButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: context.pal.muted),
+    icon: Icon(icon, size: 18),
+    onPressed: onTap,
+  );
 }
 
 class _ErrorBox extends StatelessWidget {
@@ -545,6 +744,7 @@ class _ErrorBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
+    final pal = context.pal;
     final text = switch (error) {
       _ when error.startsWith('no-vision') => '${l.noVision}\n\n${error.substring('no-vision'.length).trim()}'.trim(),
       'stopped' => l.stopped,
@@ -553,22 +753,37 @@ class _ErrorBox extends StatelessWidget {
       _ => '${l.errorPrefix}\n$error',
     };
     final soft = error == 'stopped';
-    final c = soft ? context.pal.muted : Neon.red;
+    if (soft) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Row(
+          children: [
+            Icon(Icons.stop_circle_outlined, color: pal.muted, size: 16),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(text, style: TextStyle(color: pal.muted, fontSize: 13)),
+            ),
+          ],
+        ),
+      );
+    }
     return Container(
       margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color: c.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.withValues(alpha: .35)),
+        color: pal.error.withValues(alpha: pal.dark ? .12 : .07),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(soft ? Icons.stop_circle_outlined : Icons.error_outline, color: c, size: 18),
-          const SizedBox(width: 8),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.error_outline_rounded, color: pal.error, size: 18),
+          ),
+          const SizedBox(width: 10),
           Expanded(
-            child: Text(text, style: TextStyle(color: c, fontSize: 13, height: 1.5)),
+            child: Text(text, style: TextStyle(color: pal.text, fontSize: 14, height: 1.6)),
           ),
         ],
       ),
@@ -588,54 +803,60 @@ class _ReasoningState extends State<_Reasoning> {
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InkWell(
-          onTap: () => setState(() => open = !open),
-          borderRadius: BorderRadius.circular(8),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.psychology_outlined, size: 16, color: pal.muted),
-                const SizedBox(width: 6),
-                Text(L.of(context).thinking, style: TextStyle(color: pal.muted, fontSize: 13)),
-                Icon(open ? Icons.expand_less : Icons.expand_more, size: 16, color: pal.muted),
-              ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: () => setState(() => open = !open),
+            borderRadius: BorderRadius.circular(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(4, 6, 10, 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.psychology_outlined, size: 18, color: pal.muted),
+                    const SizedBox(width: 8),
+                    Text(L.of(context).thinking, style: TextStyle(color: pal.muted, fontSize: 13.5)),
+                    const SizedBox(width: 2),
+                    Icon(open ? Icons.expand_less : Icons.expand_more, size: 18, color: pal.muted),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
-        if (open)
-          Container(
-            margin: const EdgeInsets.only(bottom: 6),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              border: BorderDirectional(start: BorderSide(color: pal.line, width: 2)),
+          if (open)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(16)),
+              child: Text(
+                widget.text,
+                textDirection: dirOf(widget.text, Directionality.of(context)),
+                style: TextStyle(color: pal.muted, fontSize: 13.5, height: 1.7),
+              ),
             ),
-            child: Text(
-              widget.text,
-              textDirection: dirOf(widget.text, Directionality.of(context)),
-              style: TextStyle(color: pal.muted, fontSize: 13, height: 1.6),
-            ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-/// "Writing…" pill shown under a streaming reply: three dots wave in
-/// sequence (static when reduced motion is on).
-class _TypingPill extends StatefulWidget {
+/// "Writing…" under a streaming reply: three small dots that wave in
+/// sequence (static when reduced motion is on), no container.
+class _TypingDots extends StatefulWidget {
   final String label;
-  const _TypingPill({required this.label});
+  const _TypingDots({required this.label});
   @override
-  State<_TypingPill> createState() => _TypingPillState();
+  State<_TypingDots> createState() => _TypingDotsState();
 }
 
-class _TypingPillState extends State<_TypingPill> with SingleTickerProviderStateMixin {
-  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
 
   @override
   void didChangeDependencies() {
@@ -656,54 +877,43 @@ class _TypingPillState extends State<_TypingPill> with SingleTickerProviderState
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: pal.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: pal.accent.withValues(alpha: .25)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedBuilder(
-            animation: c,
-            builder: (_, _) => Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < 3; i++)
-                  Builder(
-                    builder: (_) {
-                      final t = ((c.value - i * .18) % 1.0);
-                      final up = t < .5 ? Curves.easeOut.transform(t * 2) : Curves.easeIn.transform((1 - t) * 2);
-                      return Transform.translate(
-                        offset: Offset(0, -3 * up),
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: pal.accent.withValues(alpha: .45 + .55 * up),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-              ],
-            ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedBuilder(
+          animation: c,
+          builder: (_, _) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Builder(
+                  builder: (_) {
+                    final t = ((c.value - i * .18) % 1.0);
+                    final up = t < .5 ? Curves.easeOut.transform(t * 2) : Curves.easeIn.transform((1 - t) * 2);
+                    return Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: pal.accent.withValues(alpha: .35 + .65 * up),
+                      ),
+                    );
+                  },
+                ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              widget.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: pal.muted, fontSize: 12),
-            ),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            widget.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: pal.muted, fontSize: 13),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -732,9 +942,27 @@ String prettyJson(String raw) {
   }
 }
 
-/// Collapsible tool-call card. The header row keeps its place while the body
-/// grows/shrinks with a light spring (instant with reduced motion); a thin
-/// progress line runs along the bottom while the tool is working.
+/// One short line describing what a tool call is about: the first plain
+/// value of its arguments (a query, a path, a command), squashed to one line.
+String? toolArgPreview(String raw) {
+  try {
+    final j = jsonDecode(raw.trim().isEmpty ? '{}' : raw);
+    if (j is! Map) return null;
+    for (final v in j.values) {
+      if (v is String || v is num) {
+        final t = '$v'.replaceAll(RegExp(r'\s+'), ' ').trim();
+        if (t.isEmpty) continue;
+        return t.length > 80 ? '${t.substring(0, 80)}…' : t;
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+/// Collapsed-by-default tool card: a soft surface with the tool, a one-line
+/// hint of what it was asked, and a small status. Tapping reveals the input
+/// and result; the header keeps its place while the body grows (instant with
+/// reduced motion).
 class ToolCard extends StatefulWidget {
   final ToolCallRec call;
   final bool initiallyOpen;
@@ -755,24 +983,32 @@ class _ToolCardState extends State<ToolCard> {
     final pal = context.pal;
     final m = Motion.of(context);
     final c = widget.call;
-    final (color, icon) = switch (c.status) {
-      ToolStatus.pending => (pal.muted, Icons.hourglass_empty),
-      ToolStatus.running => (Neon.yellow, Icons.autorenew),
-      ToolStatus.done => (Neon.green, Icons.check_circle_outline),
-      ToolStatus.denied => (Neon.orange, Icons.block),
-      ToolStatus.error => (Neon.red, Icons.error_outline),
-    };
-    return AnimatedContainer(
-      duration: m.base,
-      curve: m.settle,
-      decoration: BoxDecoration(
-        color: pal.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: open ? pal.accent.withValues(alpha: .45) : pal.line),
-        boxShadow: [if (open && !m.reduced) BoxShadow(color: pal.accent.withValues(alpha: .10), blurRadius: 16)],
+    final failed = c.status == ToolStatus.error;
+    final preview = toolArgPreview(c.args);
+    final Widget statusMark = switch (c.status) {
+      ToolStatus.running when !m.reduced => SizedBox(
+        width: 14,
+        height: 14,
+        child: CircularProgressIndicator(strokeWidth: 1.8, color: pal.accent),
       ),
+      ToolStatus.running => Icon(Icons.autorenew, size: 16, color: pal.accent),
+      ToolStatus.pending => Icon(Icons.schedule_rounded, size: 16, color: pal.muted),
+      ToolStatus.done => Icon(Icons.check_rounded, size: 16, color: pal.success),
+      ToolStatus.denied => Icon(Icons.block_rounded, size: 15, color: pal.muted),
+      ToolStatus.error => Icon(Icons.error_outline_rounded, size: 16, color: pal.error),
+    };
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _codeSection(context, l.arguments, prettyJson(c.args), json: true),
+        if (c.result != null) _codeSection(context, l.result, c.result!),
+        const SizedBox(height: 6),
+      ],
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(18)),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -784,45 +1020,58 @@ class _ToolCardState extends State<ToolCard> {
                   Haptics.tap();
                   setState(() => open = !open);
                 },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(color: pal.accent.withValues(alpha: .12), borderRadius: BorderRadius.circular(9)),
-                        child: Icon(toolIcon(c.name), size: 16, color: pal.accent),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          l.toolLabel(c.name),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: pal.text, fontWeight: FontWeight.w600, fontSize: 14),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 52),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 8, 9),
+                    child: Row(
+                      children: [
+                        Icon(toolIcon(c.name), size: 20, color: failed ? pal.error : pal.muted),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                l.toolLabel(c.name),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: pal.text, fontWeight: FontWeight.w500, fontSize: 14.5, height: 1.4),
+                              ),
+                              if (preview != null && !open)
+                                Text(
+                                  preview,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textDirection: dirOf(preview, TextDirection.ltr),
+                                  style: TextStyle(color: pal.muted, fontSize: 12.5, height: 1.45),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                      AnimatedSwitcher(
-                        duration: m.fast,
-                        child: Row(
-                          key: ValueKey(c.status),
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(icon, size: 15, color: color),
-                            const SizedBox(width: 4),
-                            Text(l.toolStatus(c.status.name), style: TextStyle(color: color, fontSize: 12)),
-                          ],
+                        const SizedBox(width: 8),
+                        AnimatedSwitcher(
+                          duration: m.fast,
+                          child: Row(
+                            key: ValueKey(c.status),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              statusMark,
+                              const SizedBox(width: 5),
+                              Text(l.toolStatus(c.status.name), style: TextStyle(color: failed ? pal.error : pal.muted, fontSize: 12.5)),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      AnimatedRotation(
-                        turns: open ? .5 : 0,
-                        duration: m.base,
-                        curve: m.settle,
-                        child: Icon(Icons.expand_more, size: 20, color: pal.muted),
-                      ),
-                    ],
+                        const SizedBox(width: 2),
+                        AnimatedRotation(
+                          turns: open ? .5 : 0,
+                          duration: m.base,
+                          curve: m.settle,
+                          child: Icon(Icons.expand_more_rounded, size: 20, color: pal.muted),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -831,38 +1080,13 @@ class _ToolCardState extends State<ToolCard> {
               GeneratedImages(paths: imagePathsIn(c.result), workspace: widget.workspace!),
             // AnimatedSize asserts with a zero duration, so reduced motion swaps the body directly.
             if (m.reduced)
-              open
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Divider(height: 1, color: pal.line),
-                        _codeSection(context, l.arguments, prettyJson(c.args), json: true),
-                        if (c.result != null) _codeSection(context, l.result, c.result!),
-                      ],
-                    )
-                  : const SizedBox(width: double.infinity)
+              open ? body : const SizedBox(width: double.infinity)
             else
               AnimatedSize(
                 duration: m.slow,
                 curve: Curves.easeOutCubic,
                 alignment: AlignmentDirectional.topCenter,
-                child: open
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Divider(height: 1, color: pal.line),
-                          _codeSection(context, l.arguments, prettyJson(c.args), json: true),
-                          if (c.result != null) _codeSection(context, l.result, c.result!),
-                        ],
-                      )
-                    : const SizedBox(width: double.infinity),
-              ),
-            if (c.status == ToolStatus.running)
-              SizedBox(
-                height: 2,
-                child: m.reduced
-                    ? ColoredBox(color: Neon.yellow.withValues(alpha: .6))
-                    : LinearProgressIndicator(minHeight: 2, color: Neon.yellow, backgroundColor: Colors.transparent),
+                child: open ? body : const SizedBox(width: double.infinity),
               ),
           ],
         ),
@@ -873,16 +1097,19 @@ class _ToolCardState extends State<ToolCard> {
   Widget _codeSection(BuildContext context, String title, String body, {bool json = false}) {
     final pal = context.pal;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: TextStyle(color: pal.muted, fontSize: 12)),
-          const SizedBox(height: 4),
+          Text(
+            title,
+            style: TextStyle(color: pal.muted, fontSize: 12.5, fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 6),
           Container(
             constraints: const BoxConstraints(maxHeight: 260),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: pal.bg, borderRadius: BorderRadius.circular(10)),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: pal.bg, borderRadius: BorderRadius.circular(12)),
             child: SingleChildScrollView(
               child: SelectableText(
                 body,
@@ -891,9 +1118,9 @@ class _ToolCardState extends State<ToolCard> {
                 style: TextStyle(
                   fontFamily: 'monospace',
                   fontFamilyFallback: const ['Vazirmatn'],
-                  fontSize: 12,
+                  fontSize: 12.5,
                   color: pal.text,
-                  height: 1.45,
+                  height: 1.5,
                 ),
               ),
             ),

@@ -6,12 +6,12 @@ import 'attachments.dart';
 import 'motion.dart';
 import 'theme.dart';
 
-/// Chat composer: a pill input that lights up with a soft cyan→purple glow
-/// while focused (breathing slowly unless reduced motion is on), and a
-/// send button that morphs into a stop button while the agent runs.
+/// Chat composer: a floating pill on the canvas (soft filled surface, no
+/// border or glow) with an attach button, a growing text field and a send
+/// button that becomes a stop button while the agent runs.
 /// Send is disabled for empty input and while running (no double submits).
-/// An attach button opens the picker; picked files show as removable
-/// thumbnails/chips above the input, and a message may be files only.
+/// Picked files show as removable thumbnails/chips above the input, and a
+/// message may be files only.
 class Composer extends StatefulWidget {
   final TextEditingController controller;
   final bool running;
@@ -35,9 +35,8 @@ class Composer extends StatefulWidget {
   State<Composer> createState() => _ComposerState();
 }
 
-class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin {
+class _ComposerState extends State<Composer> {
   final _focus = FocusNode();
-  late final AnimationController _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
   bool _hasText = false;
 
   @override
@@ -45,30 +44,27 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
     super.initState();
     _hasText = widget.controller.text.trim().isNotEmpty;
     widget.controller.addListener(_onText);
-    _focus.addListener(_onFocus);
+  }
+
+  @override
+  void didUpdateWidget(Composer old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_onText);
+      widget.controller.addListener(_onText);
+    }
   }
 
   @override
   void dispose() {
     widget.controller.removeListener(_onText);
     _focus.dispose();
-    _breath.dispose();
     super.dispose();
   }
 
   void _onText() {
     final h = widget.controller.text.trim().isNotEmpty;
     if (h != _hasText) setState(() => _hasText = h);
-  }
-
-  void _onFocus() {
-    if (_focus.hasFocus && !Motion.of(context).reduced) {
-      _breath.repeat(reverse: true);
-    } else {
-      _breath.stop();
-      _breath.value = 0;
-    }
-    setState(() {});
   }
 
   bool get _canSend => _hasText || widget.attachments.isNotEmpty;
@@ -84,49 +80,36 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
     final l = L.of(context);
     final pal = context.pal;
     final m = Motion.of(context);
-    final focused = _focus.hasFocus;
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-        child: AnimatedBuilder(
-          animation: _breath,
-          builder: (context, child) {
-            final b = Curves.easeInOut.transform(_breath.value);
-            return AnimatedContainer(
-              duration: m.base,
-              curve: m.settle,
-              padding: const EdgeInsets.all(1.4),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
-                gradient: focused ? const LinearGradient(colors: [Neon.cyan, Neon.purple]) : LinearGradient(colors: [pal.line, pal.line]),
-                boxShadow: [
-                  if (focused)
-                    BoxShadow(
-                      color: Neon.cyan.withValues(alpha: .16 + .14 * b),
-                      blurRadius: 16 + 10 * b,
-                      spreadRadius: .5,
-                    ),
-                ],
-              ),
-              child: child,
-            );
-          },
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+        child: AnimatedSize(
+          duration: m.reduced ? const Duration(milliseconds: 1) : m.base,
+          curve: m.settle,
+          alignment: Alignment.bottomCenter,
           child: Container(
-            decoration: BoxDecoration(color: pal.card, borderRadius: BorderRadius.circular(27)),
-            padding: EdgeInsetsDirectional.fromSTEB(widget.onAttach == null ? 16 : 4, 4, 5, 4),
+            decoration: BoxDecoration(
+              color: pal.surface,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: [
+                // Light only: a soft, offset shadow lifts the pill off the white page.
+                if (!pal.dark) BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 16, offset: const Offset(0, 4)),
+              ],
+            ),
+            padding: EdgeInsetsDirectional.fromSTEB(widget.onAttach == null ? 18 : 4, 4, 4, 4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (widget.attachments.isNotEmpty)
                   SizedBox(
-                    height: 76,
+                    height: 78,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsetsDirectional.only(start: 8, top: 6, end: 8),
+                      padding: const EdgeInsetsDirectional.only(start: 10, top: 8, end: 10),
                       itemCount: widget.attachments.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 6),
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
                       itemBuilder: (context, i) {
                         final a = widget.attachments[i];
                         return AttachmentThumb(
@@ -143,13 +126,11 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     if (widget.onAttach != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 2),
-                        child: IconButton(
-                          tooltip: l.attach,
-                          onPressed: widget.running ? null : widget.onAttach,
-                          icon: Icon(Icons.add_photo_alternate_outlined, color: pal.muted),
-                        ),
+                      IconButton(
+                        tooltip: l.attach,
+                        onPressed: widget.running ? null : widget.onAttach,
+                        style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+                        icon: Icon(Icons.add_rounded, color: pal.text, size: 26),
                       ),
                     Expanded(
                       child: TextField(
@@ -158,31 +139,30 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                         minLines: 1,
                         maxLines: 6,
                         textInputAction: TextInputAction.newline,
-                        style: TextStyle(color: pal.text, fontSize: 15, height: 1.5),
+                        style: TextStyle(color: pal.text, fontSize: 16, height: 1.5),
                         decoration: InputDecoration(
                           hintText: l.inputHint,
+                          hintStyle: TextStyle(color: pal.muted, fontSize: 16),
                           filled: false,
+                          isCollapsed: true,
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 1),
-                      child: _SendStopButton(
-                        running: widget.running,
-                        enabled: _canSend,
-                        sendLabel: l.send,
-                        stopLabel: l.stop,
-                        onSend: _send,
-                        onStop: () {
-                          Haptics.stop();
-                          widget.onStop();
-                        },
-                      ),
+                    _SendStopButton(
+                      running: widget.running,
+                      enabled: _canSend,
+                      sendLabel: l.send,
+                      stopLabel: l.stop,
+                      onSend: _send,
+                      onStop: () {
+                        Haptics.stop();
+                        widget.onStop();
+                      },
                     ),
                   ],
                 ),
@@ -224,26 +204,26 @@ class _SendStopButton extends StatelessWidget {
             onTap: onStop,
             radius: 26,
             child: SizedBox(
-              width: 44,
-              height: 44,
+              width: 48,
+              height: 48,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: pal.text),
+                  ),
                   if (!m.reduced)
-                    SizedBox(width: 40, height: 40, child: CircularProgressIndicator(strokeWidth: 2, color: pal.accent))
-                  else
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: pal.accent, width: 2),
-                      ),
+                    SizedBox(
+                      width: 46,
+                      height: 46,
+                      child: CircularProgressIndicator(strokeWidth: 1.6, color: pal.muted.withValues(alpha: .6)),
                     ),
                   Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(color: pal.text, borderRadius: BorderRadius.circular(3)),
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(color: pal.bg, borderRadius: BorderRadius.circular(2.5)),
                   ),
                 ],
               ),
@@ -259,20 +239,22 @@ class _SendStopButton extends StatelessWidget {
           button: true,
           enabled: enabled,
           label: sendLabel,
-          child: AnimatedContainer(
-            duration: m.fast,
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: enabled ? const LinearGradient(colors: [Neon.cyan, Neon.purple]) : null,
-              color: enabled ? null : pal.line,
-            ),
-            child: InkResponse(
-              onTap: enabled ? onSend : null,
-              radius: 26,
-              // Upward arrow: direction-neutral, so it reads the same in RTL and LTR.
-              child: Icon(Icons.arrow_upward_rounded, size: 22, color: enabled ? pal.onAccent : pal.muted),
+          child: InkResponse(
+            onTap: enabled ? onSend : null,
+            radius: 26,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: m.fast,
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: enabled ? pal.text : pal.surfaceHigh),
+                  // Upward arrow: direction-neutral, so it reads the same in RTL and LTR.
+                  child: Icon(Icons.arrow_upward_rounded, size: 22, color: enabled ? pal.bg : pal.muted),
+                ),
+              ),
             ),
           ),
         ),
@@ -280,11 +262,11 @@ class _SendStopButton extends StatelessWidget {
     }
     return AnimatedSwitcher(
       duration: m.base,
-      switchInCurve: m.spring,
+      switchInCurve: m.settle,
       switchOutCurve: Curves.easeIn,
       transitionBuilder: (c, a) => FadeTransition(
         opacity: a,
-        child: ScaleTransition(scale: Tween(begin: .6, end: 1.0).animate(a), child: c),
+        child: ScaleTransition(scale: Tween(begin: .85, end: 1.0).animate(a), child: c),
       ),
       child: child,
     );

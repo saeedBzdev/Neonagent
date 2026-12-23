@@ -347,23 +347,23 @@ abstract class L {
   /// **'پوسته'**
   String get theme;
 
-  /// No description provided for @themeNeon.
+  /// No description provided for @themeSystem.
   ///
   /// In fa, this message translates to:
-  /// **'نئون'**
-  String get themeNeon;
-
-  /// No description provided for @themeAmoled.
-  ///
-  /// In fa, this message translates to:
-  /// **'مشکی'**
-  String get themeAmoled;
+  /// **'سیستم'**
+  String get themeSystem;
 
   /// No description provided for @themeLight.
   ///
   /// In fa, this message translates to:
   /// **'روشن'**
   String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In fa, this message translates to:
+  /// **'تیره'**
+  String get themeDark;
 
   /// No description provided for @agent.
   ///
@@ -898,6 +898,78 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'تصویر پیدا نشد'**
   String get imageMissing;
+
+  /// No description provided for @recentChats.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگوهای اخیر'**
+  String get recentChats;
+
+  /// No description provided for @appearance.
+  ///
+  /// In fa, this message translates to:
+  /// **'ظاهر'**
+  String get appearance;
+
+  /// No description provided for @webSearch.
+  ///
+  /// In fa, this message translates to:
+  /// **'جستجوی وب'**
+  String get webSearch;
+
+  /// No description provided for @webSearchFree.
+  ///
+  /// In fa, this message translates to:
+  /// **'موتورهای رایگان، بدون کلید'**
+  String get webSearchFree;
+
+  /// No description provided for @webSearchUsing.
+  ///
+  /// In fa, this message translates to:
+  /// **'اول با کلید {name}'**
+  String webSearchUsing(String name);
+
+  /// No description provided for @webSearchHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'بدون کلید، جستجو به‌ترتیب از DuckDuckGo، Mojeek، Startpage، Brave و Bing امتحان می‌شود. بعضی شبکه‌ها و VPNها همهٔ این موتورها را مسدود می‌کنند؛ با کلید API از Brave Search یا Tavily جستجو پایدار می‌شود. کلید در Android Keystore می‌ماند و فقط برای همان سرویس فرستاده می‌شود.'**
+  String get webSearchHint;
+
+  /// No description provided for @searchApiKeys.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلیدهای API جستجو'**
+  String get searchApiKeys;
+
+  /// No description provided for @searchKeyBrave.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلید Brave Search API'**
+  String get searchKeyBrave;
+
+  /// No description provided for @searchKeyTavily.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلید Tavily API'**
+  String get searchKeyTavily;
+
+  /// No description provided for @keyNotSet.
+  ///
+  /// In fa, this message translates to:
+  /// **'تنظیم نشده'**
+  String get keyNotSet;
+
+  /// No description provided for @keySet.
+  ///
+  /// In fa, this message translates to:
+  /// **'ذخیره شده'**
+  String get keySet;
+
+  /// No description provided for @removeKey.
+  ///
+  /// In fa, this message translates to:
+  /// **'حذف کلید'**
+  String get removeKey;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

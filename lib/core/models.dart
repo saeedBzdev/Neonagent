@@ -394,9 +394,18 @@ bool isDenied(String pkg, List<String> deny) {
   return deny.any((d) => d.trim().isNotEmpty && p.contains(d.trim().toLowerCase()));
 }
 
+/// Settings saved by 0.1.0–0.1.3 used neon | amoled | light (neon was the
+/// default). The old default now follows the system; AMOLED was already
+/// black, which is what Dark is now.
+String normalizeThemeSetting(String? v) => switch (v) {
+  'light' => 'light',
+  'dark' || 'amoled' => 'dark',
+  _ => 'system',
+};
+
 class AppSettings {
   String language; // system | fa | en
-  String theme; // neon | amoled | light
+  String theme; // system | light | dark
   int maxSteps;
   String systemPrompt; // empty = per-language default
   Map<String, ToolPolicy> policies;
@@ -408,7 +417,7 @@ class AppSettings {
 
   AppSettings({
     this.language = 'system',
-    this.theme = 'neon',
+    this.theme = 'system',
     this.maxSteps = 8,
     this.systemPrompt = '',
     Map<String, ToolPolicy>? policies,
@@ -437,7 +446,7 @@ class AppSettings {
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
     language: j['language'] as String? ?? 'system',
-    theme: j['theme'] as String? ?? 'neon',
+    theme: normalizeThemeSetting(j['theme'] as String?),
     maxSteps: j['maxSteps'] as int? ?? 8,
     systemPrompt: j['systemPrompt'] as String? ?? '',
     policies: {

@@ -178,13 +178,13 @@ class LFa extends L {
   String get theme => 'پوسته';
 
   @override
-  String get themeNeon => 'نئون';
-
-  @override
-  String get themeAmoled => 'مشکی';
+  String get themeSystem => 'سیستم';
 
   @override
   String get themeLight => 'روشن';
+
+  @override
+  String get themeDark => 'تیره';
 
   @override
   String get agent => 'ایجنت';
@@ -472,4 +472,43 @@ class LFa extends L {
 
   @override
   String get imageMissing => 'تصویر پیدا نشد';
+
+  @override
+  String get recentChats => 'گفتگوهای اخیر';
+
+  @override
+  String get appearance => 'ظاهر';
+
+  @override
+  String get webSearch => 'جستجوی وب';
+
+  @override
+  String get webSearchFree => 'موتورهای رایگان، بدون کلید';
+
+  @override
+  String webSearchUsing(String name) {
+    return 'اول با کلید $name';
+  }
+
+  @override
+  String get webSearchHint =>
+      'بدون کلید، جستجو به‌ترتیب از DuckDuckGo، Mojeek، Startpage، Brave و Bing امتحان می‌شود. بعضی شبکه‌ها و VPNها همهٔ این موتورها را مسدود می‌کنند؛ با کلید API از Brave Search یا Tavily جستجو پایدار می‌شود. کلید در Android Keystore می‌ماند و فقط برای همان سرویس فرستاده می‌شود.';
+
+  @override
+  String get searchApiKeys => 'کلیدهای API جستجو';
+
+  @override
+  String get searchKeyBrave => 'کلید Brave Search API';
+
+  @override
+  String get searchKeyTavily => 'کلید Tavily API';
+
+  @override
+  String get keyNotSet => 'تنظیم نشده';
+
+  @override
+  String get keySet => 'ذخیره شده';
+
+  @override
+  String get removeKey => 'حذف کلید';
 }

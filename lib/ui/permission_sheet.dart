@@ -37,8 +37,6 @@ Future<PermissionAnswer> askPermission(BuildContext context, ToolCallRec call) a
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    backgroundColor: context.pal.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (_) => PermissionSheet(call: call, highRisk: high),
   );
   return r ?? PermissionAnswer.deny;
@@ -81,59 +79,52 @@ class _PermissionSheetState extends State<PermissionSheet> {
     final pal = context.pal;
     final m = Motion.of(context);
     final c = widget.call;
-    final risk = widget.highRisk ? Neon.orange : Neon.green;
+    final tone = widget.highRisk ? pal.warning : pal.accent;
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(24, 0, 24, 16 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
-            child: _GlowIcon(icon: toolIcon(c.name), color: widget.highRisk ? Neon.orange : pal.accent),
+            child: _ToolMark(icon: toolIcon(c.name), color: tone),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Text(
             l.confirmTitle(l.toolLabel(c.name)),
             textAlign: TextAlign.center,
-            style: TextStyle(color: pal.text, fontSize: 19, fontWeight: FontWeight.w800),
+            style: TextStyle(color: pal.text, fontSize: 20, fontWeight: FontWeight.w500, height: 1.45),
           ),
           const SizedBox(height: 8),
-          Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: risk.withValues(alpha: .12),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: risk.withValues(alpha: .4)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                widget.highRisk ? Icons.warning_amber_rounded : Icons.visibility_outlined,
+                size: 16,
+                color: widget.highRisk ? pal.warning : pal.muted,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(widget.highRisk ? Icons.warning_amber_rounded : Icons.visibility_outlined, size: 14, color: risk),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(widget.highRisk ? l.riskHigh : l.riskNormal, style: TextStyle(color: risk, fontSize: 12)),
-                  ),
-                ],
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  widget.highRisk ? l.riskHigh : l.riskNormal,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: widget.highRisk ? pal.warning : pal.muted, fontSize: 13.5, height: 1.5),
+                ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 24),
           Row(
             children: [
               Expanded(
                 child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(50),
-                    side: BorderSide(color: pal.line),
-                    foregroundColor: pal.text,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: () {
                     Haptics.tap();
                     Navigator.pop(context, PermissionAnswer.deny);
                   },
-                  child: Text(l.deny, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  child: Text(l.deny),
                 ),
               ),
               const SizedBox(width: 12),
@@ -142,7 +133,6 @@ class _PermissionSheetState extends State<PermissionSheet> {
                   label: l.allowOnce,
                   armed: armed,
                   delay: m.reduced ? Duration.zero : armDelay,
-                  color: widget.highRisk ? Neon.orange : pal.accent,
                   onPressed: () {
                     Haptics.send();
                     Navigator.pop(context, PermissionAnswer.once);
@@ -151,19 +141,16 @@ class _PermissionSheetState extends State<PermissionSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           TextButton(
-            style: TextButton.styleFrom(
-              minimumSize: const Size.fromHeight(44),
-              foregroundColor: widget.highRisk ? Neon.orange : pal.accent,
-            ),
+            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: pal.accent),
             onPressed: armed
                 ? () {
                     Haptics.send();
                     Navigator.pop(context, PermissionAnswer.always);
                   }
                 : null,
-            child: Text(l.allowAlways, style: const TextStyle(fontWeight: FontWeight.w600)),
+            child: Text(l.allowAlways),
           ),
         ],
       ),
@@ -171,91 +158,98 @@ class _PermissionSheetState extends State<PermissionSheet> {
   }
 }
 
-/// Filled button that shows its arming progress as a fill sweeping across it.
+/// Filled pill. While a sensitive tool's Allow is arming it sits in its
+/// quiet disabled look and a thin line fills along its bottom edge; once
+/// armed it turns into the solid accent button.
 class _ArmingButton extends StatelessWidget {
   final String label;
   final bool armed;
   final Duration delay;
-  final Color color;
   final VoidCallback onPressed;
-  const _ArmingButton({required this.label, required this.armed, required this.delay, required this.color, required this.onPressed});
+  const _ArmingButton({required this.label, required this.armed, required this.delay, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
+    final pal = context.pal;
+    final m = Motion.of(context);
     return Semantics(
       button: true,
       enabled: armed,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Stack(
-          children: [
-            Positioned.fill(child: Container(color: color.withValues(alpha: .25))),
-            Positioned.fill(
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: armed ? 1 : 0, end: 1),
-                duration: armed ? Duration.zero : delay,
-                builder: (context, v, _) => FractionallySizedBox(
-                  alignment: AlignmentDirectional.centerStart,
-                  widthFactor: armed ? 1 : v,
-                  child: Container(color: color),
+        borderRadius: BorderRadius.circular(26),
+        child: AnimatedContainer(
+          duration: m.fast,
+          height: 52,
+          color: armed ? pal.accent : pal.surfaceHigh,
+          child: Stack(
+            children: [
+              if (!armed)
+                PositionedDirectional(
+                  start: 0,
+                  end: 0,
+                  bottom: 0,
+                  height: 3,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: delay,
+                    builder: (context, v, _) => FractionallySizedBox(
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: v,
+                      child: ColoredBox(color: pal.accent),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                onTap: armed ? onPressed : null,
-                child: SizedBox(
-                  height: 50,
-                  child: Center(
-                    child: Text(
-                      label,
-                      style: const TextStyle(color: Color(0xFF041018), fontWeight: FontWeight.w800, fontFamily: 'Vazirmatn', fontSize: 15),
+              Positioned.fill(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: armed ? onPressed : null,
+                    child: Center(
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          color: armed ? pal.onAccent : pal.muted,
+                          fontWeight: FontWeight.w500,
+                          fontFamily: 'Vazirmatn',
+                          fontSize: 15,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Tool icon with one soft glow pulse on appear (static when reduced motion).
-class _GlowIcon extends StatelessWidget {
+/// The tool's icon on a soft tinted disc; it settles in once (scale + fade),
+/// static when reduced motion is on.
+class _ToolMark extends StatelessWidget {
   final IconData icon;
   final Color color;
-  const _GlowIcon({required this.icon, required this.color});
+  const _ToolMark({required this.icon, required this.color});
 
   @override
   Widget build(BuildContext context) {
     final m = Motion.of(context);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: m.reduced ? 1 : 0, end: 1),
-      duration: m.reduced ? Duration.zero : const Duration(milliseconds: 900),
-      curve: Curves.easeOutCubic,
-      builder: (context, v, _) {
-        final pulse = m.reduced ? 0.0 : (1 - (2 * v - 1).abs()); // 0 → 1 → 0
-        return Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color.withValues(alpha: .14),
-            border: Border.all(color: color.withValues(alpha: .5)),
-            boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: .18 + .25 * pulse),
-                blurRadius: 18 + 18 * pulse,
-                spreadRadius: 2 * pulse,
-              ),
-            ],
-          ),
-          child: Icon(icon, color: color, size: 30),
-        );
-      },
+      duration: m.reduced ? Duration.zero : const Duration(milliseconds: 420),
+      curve: Curves.easeOutQuart,
+      builder: (context, v, child) => Opacity(
+        opacity: v,
+        child: Transform.scale(scale: .9 + .1 * v, child: child),
+      ),
+      child: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: .12)),
+        child: Icon(icon, color: color, size: 26),
+      ),
     );
   }
 }

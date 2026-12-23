@@ -10,7 +10,7 @@ import 'package:neonagent/ui/composer.dart';
 import 'package:neonagent/ui/theme.dart';
 
 Widget host(Widget child, {String lang = 'fa'}) => MaterialApp(
-  theme: buildTheme('neon'),
+  theme: buildTheme(Brightness.light),
   locale: Locale(lang),
   supportedLocales: L.supportedLocales,
   localizationsDelegates: const [L.delegate, ...GlobalMaterialLocalizations.delegates],

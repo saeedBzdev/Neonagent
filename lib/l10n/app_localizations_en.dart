@@ -178,13 +178,13 @@ class LEn extends L {
   String get theme => 'Theme';
 
   @override
-  String get themeNeon => 'Neon';
-
-  @override
-  String get themeAmoled => 'AMOLED';
+  String get themeSystem => 'System';
 
   @override
   String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
 
   @override
   String get agent => 'Agent';
@@ -470,4 +470,43 @@ class LEn extends L {
 
   @override
   String get imageMissing => 'Image not found';
+
+  @override
+  String get recentChats => 'Recent';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get webSearch => 'Web search';
+
+  @override
+  String get webSearchFree => 'Free engines, no key';
+
+  @override
+  String webSearchUsing(String name) {
+    return '$name key first';
+  }
+
+  @override
+  String get webSearchHint =>
+      'Without a key, search tries DuckDuckGo, Mojeek, Startpage, Brave and Bing in turn. Some networks and VPNs get all of them blocked; a Brave Search or Tavily API key makes search reliable. The key stays in the Android Keystore and is only sent to that service.';
+
+  @override
+  String get searchApiKeys => 'Search API keys';
+
+  @override
+  String get searchKeyBrave => 'Brave Search API key';
+
+  @override
+  String get searchKeyTavily => 'Tavily API key';
+
+  @override
+  String get keyNotSet => 'Not set';
+
+  @override
+  String get keySet => 'Saved';
+
+  @override
+  String get removeKey => 'Remove key';
 }

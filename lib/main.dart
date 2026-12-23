@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/app_state.dart';
@@ -9,6 +10,8 @@ import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Draw behind the status and navigation bars; screens pad themselves with SafeArea.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final state = AppState(secrets: SecureSecretStore());
   await state.init(await const NativeBridge().filesDir());
   runApp(NeonAgentApp(state: state));
@@ -39,7 +42,12 @@ class NeonAgentApp extends StatelessWidget {
         return MaterialApp(
           title: 'Neon Agent',
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(state.settings.theme),
+          // Default 'system': white when the phone is light, black when it is dark.
+          theme: buildTheme(Brightness.light),
+          darkTheme: buildTheme(Brightness.dark),
+          themeMode: themeModeOf(state.settings.theme),
+          builder: (context, child) =>
+              AnnotatedRegion<SystemUiOverlayStyle>(value: overlayStyleFor(context.pal), child: child ?? const SizedBox.shrink()),
           locale: lang == 'system' ? null : Locale(lang),
           supportedLocales: kSupportedLocales,
           localizationsDelegates: const [L.delegate, ...GlobalMaterialLocalizations.delegates],

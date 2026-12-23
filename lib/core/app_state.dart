@@ -94,7 +94,7 @@ class AppState extends ChangeNotifier {
   }
 
   List<AgentTool> buildTools() => [
-    WebSearchTool(client: httpClient),
+    WebSearchTool(client: httpClient, keyFor: secrets.read),
     FetchUrlTool(client: httpClient),
     if (imageGenConfig() != null)
       GenerateImageTool(config: imageGenConfig, keyFor: (id) => secrets.read(apiKeyId(id)), root: () => workspaceDir, client: httpClient),
