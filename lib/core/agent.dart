@@ -1,0 +1,103 @@
+import 'dart:async';
+
+import '../tools/tool.dart';
+import 'llm.dart';
+import 'models.dart';
+import 'permissions.dart';
+
+/// The agent loop: ask the model, run the tool calls it makes (through the
+/// permission gate), feed results back, repeat until it answers in plain
+/// text or [maxSteps] model calls are used.
+class Agent {
+  final ProviderPool pool;
+  final List<AgentTool> Function() tools;
+  final PermissionGate gate;
+
+  Agent({required this.pool, required this.tools, required this.gate});
+
+  Future<void> run({
+    required Chat chat,
+    required String systemPrompt,
+    required int maxSteps,
+    required CancelToken cancel,
+    required void Function() onUpdate,
+  }) async {
+    final toolList = tools();
+    final byName = {for (final t in toolList) t.name: t};
+    final schemas = [for (final t in toolList) t.schema];
+    for (var step = 0; step < maxSteps; step++) {
+      final msg = ChatMessage(role: 'assistant');
+      chat.messages.add(msg);
+      onUpdate();
+      TurnResult r;
+      try {
+        r = await pool.complete(
+          messages: toWire(systemPrompt, chat.messages.sublist(0, chat.messages.length - 1)),
+          tools: schemas,
+          cancel: cancel,
+          onDelta: (acc, provider) {
+            msg.content = acc.content.toString();
+            msg.reasoning = acc.reasoning.toString();
+            msg.provider = provider;
+            onUpdate();
+          },
+        );
+      } on CancelledException {
+        msg.error = 'stopped';
+        onUpdate();
+        return;
+      } on ProviderError catch (e) {
+        msg.error = e.message;
+        onUpdate();
+        return;
+      } catch (e) {
+        msg.error = e.toString();
+        onUpdate();
+        return;
+      }
+      msg.content = r.content;
+      msg.reasoning = r.reasoning;
+      msg.provider = r.providerName;
+      msg.toolCalls.addAll(r.toolCalls);
+      onUpdate();
+      if (r.toolCalls.isEmpty) return;
+
+      for (final call in msg.toolCalls) {
+        if (cancel.isCancelled) {
+          call.status = ToolStatus.denied;
+          call.result = 'cancelled by user';
+          continue;
+        }
+        final tool = byName[call.name];
+        if (tool == null) {
+          call.status = ToolStatus.error;
+          call.result = 'error: unknown tool ${call.name}';
+          continue;
+        }
+        final d = await gate.check(call);
+        if (d != GateDecision.allowed) {
+          call.status = ToolStatus.denied;
+          call.result = d == GateDecision.deniedByPolicy ? 'denied: the user disabled this tool' : 'denied: the user declined this action';
+          onUpdate();
+          continue;
+        }
+        call.status = ToolStatus.running;
+        onUpdate();
+        try {
+          call.result = await tool.run(call.argMap, cancel);
+          call.status = ToolStatus.done;
+        } on ToolFailure catch (e) {
+          call.result = 'error: ${e.message}';
+          call.status = ToolStatus.error;
+        } catch (e) {
+          call.result = cancel.isCancelled ? 'cancelled by user' : 'error: $e';
+          call.status = ToolStatus.error;
+        }
+        onUpdate();
+      }
+      if (cancel.isCancelled) return;
+    }
+    chat.messages.add(ChatMessage(role: 'assistant', error: 'max-steps'));
+    onUpdate();
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "@@locale": "fa",
+  "appTitle": "نئون ایجنت",
+  "newChat": "گفتگوی جدید",
+  "settings": "تنظیمات",
+  "noChats": "هنوز گفتگویی نیست",
+  "untitled": "بی‌عنوان",
+  "messagesCount": "{count, plural, =0{بدون پیام} other{{count} پیام}}",
+  "@messagesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "delete": "حذف",
+  "deleteChatQ": "این گفتگو حذف شود؟",
+  "cancel": "انصراف",
+  "save": "ذخیره",
+  "add": "افزودن",
+  "open": "باز کردن",
+  "forget": "فراموش کن",
+  "welcomeTitle": "سلام! چه کاری انجام بدهم؟",
+  "welcomeBody": "جستجو در وب، کار با فایل‌ها، شل، SSH و کنترل گوشی — هر اقدام حساس اول از شما اجازه می‌گیرد.",
+  "idea1": "خلاصهٔ خبرهای امروز فناوری را پیدا کن",
+  "idea2": "یک فایل یادداشت با فهرست خرید این هفته بساز",
+  "idea3": "فضای آزاد و وضعیت سرورم را با SSH بررسی کن",
+  "idea4": "الان ساعت و تاریخ چند است؟",
+  "noProviderTitle": "هنوز سرویس‌دهنده‌ای اضافه نشده",
+  "noProviderBody": "یک سرویس سازگار با OpenAI و کلید API آن را اضافه کنید.",
+  "inputHint": "پیام خود را بنویسید…",
+  "send": "ارسال",
+  "stop": "توقف",
+  "copy": "کپی",
+  "copied": "کپی شد",
+  "regenerate": "تولید دوباره",
+  "thinking": "فرایند فکر",
+  "stopped": "متوقف شد.",
+  "maxStepsReached": "به سقف مراحل رسید. برای ادامه، «ادامه بده» بنویسید یا سقف را در تنظیمات بالا ببرید.",
+  "errorPrefix": "خطا در دریافت پاسخ:",
+  "arguments": "ورودی",
+  "result": "نتیجه",
+  "toolLabel": "{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_read_screen{خواندن صفحهٔ گوشی} phone_tap{لمس صفحه} phone_swipe{کشیدن روی صفحه} phone_type{تایپ در فیلد} phone_key{دکمهٔ سیستم} phone_open_app{باز کردن برنامه} other{{name}}}",
+  "@toolLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "toolStatus": "{status, select, pending{در انتظار} running{در حال اجرا} done{انجام شد} denied{رد شد} error{خطا} other{{status}}}",
+  "@toolStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmTitle": "اجازهٔ «{tool}»؟",
+  "@confirmTitle": {
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmBody": "ایجنت می‌خواهد این کار را با ورودی زیر انجام دهد:",
+  "allowOnce": "اجازه",
+  "deny": "رد",
+  "language": "زبان",
+  "langSystem": "سیستم",
+  "theme": "پوسته",
+  "themeNeon": "نئون",
+  "themeAmoled": "مشکی",
+  "themeLight": "روشن",
+  "agent": "ایجنت",
+  "providers": "سرویس‌دهنده‌ها و کلیدها",
+  "providersSubtitle": "{count, plural, =0{هیچ سرویس فعالی نیست} other{{count} سرویس فعال}}",
+  "@providersSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toolPermissions": "مجوز ابزارها",
+  "toolPermissionsSubtitle": "همیشه / هر بار بپرس / هرگز",
+  "systemPrompt": "دستور سیستمی",
+  "systemPromptDefault": "پیش‌فرض (متناسب با زبان)",
+  "defaultSystemPrompt": "تو «نئون ایجنت» هستی، دستیار شخصی هوشمند روی گوشی اندروید کاربر. همیشه به فارسی روان و مؤدبانه پاسخ بده، مگر کاربر زبان دیگری بخواهد. پاسخ‌ها کوتاه، دقیق و کاربردی باشند و از مارک‌داون استفاده کن. برای اطلاعات به‌روز از ابزار جستجوی وب و خواندن صفحه استفاده کن و منبع را ذکر کن. پیش از هر کار پرخطر (شل، SSH، کنترل گوشی، نوشتن فایل) هدفش را کوتاه توضیح بده. هرگز رمز عبور، کد تأیید یا اطلاعات بانکی را وارد یا درخواست نکن. اگر چیزی را نمی‌دانی، صادقانه بگو.",
+  "resetDefault": "بازگشت به پیش‌فرض",
+  "maxSteps": "سقف مراحل ایجنت",
+  "connections": "اتصال‌ها",
+  "sshHosts": "میزبان‌های SSH",
+  "sshHostsSubtitle": "{count, plural, =0{هیچ میزبانی ذخیره نشده} other{{count} میزبان}}",
+  "@sshHostsSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneControl": "کنترل گوشی",
+  "phoneControlSubtitle": "سرویس دسترس‌پذیری و فهرست برنامه‌های ممنوع",
+  "about": "درباره",
+  "privacyTitle": "بدون آنالیتیکس و ردیابی",
+  "privacyBody": "برنامه فقط به سرویس‌دهنده‌های انتخابی شما، ابزارهای وب و میزبان‌های SSH شما وصل می‌شود. کلیدها در Android Keystore نگه داشته می‌شوند.",
+  "version": "نسخهٔ {v}",
+  "@version": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "addProvider": "افزودن سرویس",
+  "editProvider": "ویرایش سرویس",
+  "providersEmpty": "هنوز سرویسی اضافه نشده.\nیکی از پیش‌تنظیم‌های رایگان DeepSeek V4.1 Flash یا یک سرویس دلخواه سازگار با OpenAI اضافه کنید.",
+  "poolHint": "به ترتیب اولویت امتحان می‌شوند. اگر سرویسی خطای ۴۲۹، ۵xx، خطای کلید یا خطای شبکه بدهد، خودکار سراغ بعدی می‌رود. برای جابه‌جایی بکشید.",
+  "presetsTitle": "پیش‌تنظیم‌های رایگان DeepSeek V4.1 Flash",
+  "customProvider": "سرویس دلخواه",
+  "customProviderSubtitle": "هر API سازگار با OpenAI",
+  "providerName": "نام",
+  "baseUrl": "آدرس پایه (Base URL)",
+  "baseUrlHelp": "مثلاً https://example.com/v1",
+  "modelId": "شناسهٔ مدل",
+  "apiKey": "کلید API",
+  "apiKeyHelp": "در Android Keystore ذخیره می‌شود و هرگز نمایش داده نمی‌شود.",
+  "apiKeySaved": "کلید ذخیره شده است. برای تغییر، کلید جدید را وارد کنید.",
+  "apiKeyOptional": "اختیاری: بدون کلید با محدودیت سرعت کمتر کار می‌کند.",
+  "getKeyAt": "دریافت کلید: {url}",
+  "@getKeyAt": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "test": "آزمایش",
+  "testOk": "اتصال برقرار است ✓",
+  "testFailed": "ناموفق",
+  "deleteProviderQ": "این سرویس و کلیدش حذف شود؟",
+  "statusOk": "سالم",
+  "statusRateLimited": "محدودیت سرعت (۴۲۹)",
+  "statusError": "خطا",
+  "statusUnknown": "هنوز استفاده نشده",
+  "coolingDown": "موقتاً کنار گذاشته شده",
+  "permissionsHint": "برای هر ابزار انتخاب کنید: همیشه مجاز، هر بار بپرس (پیش‌فرض) یا هرگز. ابزار «هرگز» اصلاً به مدل معرفی نمی‌شود.",
+  "policyAllow": "همیشه",
+  "policyAsk": "بپرس",
+  "policyDeny": "هرگز",
+  "addHost": "افزودن میزبان",
+  "editHost": "ویرایش میزبان",
+  "sshEmpty": "هنوز میزبانی ذخیره نشده",
+  "hostLabel": "نام نمایشی",
+  "hostAddress": "آدرس میزبان",
+  "username": "نام کاربری",
+  "port": "پورت",
+  "authPassword": "رمز عبور",
+  "authKey": "کلید خصوصی",
+  "password": "رمز عبور",
+  "privateKey": "کلید خصوصی (PEM)",
+  "keyPassphrase": "عبارت عبور کلید (اختیاری)",
+  "secretSaved": "ذخیره شده؛ برای تغییر مقدار جدید وارد کنید.",
+  "hostKey": "کلید میزبان",
+  "a11yOn": "سرویس دسترس‌پذیری روشن است",
+  "a11yOff": "سرویس دسترس‌پذیری خاموش است",
+  "a11yExplain": "برای خواندن صفحه و لمس، «Neon Agent» را در تنظیمات دسترس‌پذیری روشن کنید.",
+  "phoneSafety": "• هر اقدام کنترل گوشی به‌طور پیش‌فرض اول از شما تأیید می‌گیرد.\n• تایپ در فیلدهای رمز عبور همیشه رد می‌شود.\n• برنامه‌های فهرست ممنوع (بانک، کیف پول، احراز هویت دومرحله‌ای، ایمیل) خوانده یا کنترل نمی‌شوند.",
+  "denyList": "فهرست برنامه‌های ممنوع",
+  "denyListHint": "هر برنامه‌ای که نام بسته‌اش شامل یکی از این عبارت‌ها باشد ممنوع است.",
+  "denyAddHint": "مثلاً com.example.bank",
+  "writing": "در حال نوشتن…",
+  "chatDeleted": "گفتگو حذف شد",
+  "undo": "بازگردانی",
+  "riskHigh": "حساس: می‌تواند روی گوشی یا سرور شما تغییر ایجاد کند",
+  "riskNormal": "فقط خواندنی یا کم‌خطر"
+}

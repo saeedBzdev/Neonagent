@@ -1,0 +1,117 @@
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+
+import '../core/llm.dart';
+import '../core/native.dart';
+import 'tool.dart';
+
+/// Resolves [rel] inside [root]; refuses anything that escapes it.
+String safeJoin(String root, String rel) {
+  final r = p.normalize(p.absolute(root));
+  final full = p.normalize(p.join(r, rel.replaceFirst(RegExp(r'^/+'), '')));
+  if (full != r && !p.isWithin(r, full)) throw ToolFailure('path outside workspace');
+  return full;
+}
+
+class FileListTool extends AgentTool {
+  final String Function() root;
+  FileListTool(this.root);
+  @override
+  String get name => 'file_list';
+  @override
+  String get description => 'List files in the app workspace folder (path relative to the workspace).';
+  @override
+  Map<String, dynamic> get parameters => obj({'path': str('folder, default "."')});
+  @override
+  Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
+    final d = Directory(safeJoin(root(), argStr(args, 'path', def: '.')));
+    if (!await d.exists()) throw ToolFailure('no such folder');
+    final items = await d.list().toList();
+    items.sort((a, b) => a.path.compareTo(b.path));
+    if (items.isEmpty) return '(empty)';
+    return [
+      for (final e in items.take(500)) e is Directory ? '${p.basename(e.path)}/' : '${p.basename(e.path)}  ${(e as File).lengthSync()} B',
+    ].join('\n');
+  }
+}
+
+class FileReadTool extends AgentTool {
+  final String Function() root;
+  FileReadTool(this.root);
+  @override
+  String get name => 'file_read';
+  @override
+  String get description => 'Read a text file from the app workspace.';
+  @override
+  Map<String, dynamic> get parameters => obj({'path': str('file path relative to workspace')}, ['path']);
+  @override
+  Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
+    final f = File(safeJoin(root(), argStr(args, 'path')));
+    if (!await f.exists()) throw ToolFailure('no such file');
+    if (await f.length() > 2 << 20) throw ToolFailure('file larger than 2 MB');
+    return clip(await f.readAsString());
+  }
+}
+
+class FileWriteTool extends AgentTool {
+  final String Function() root;
+  FileWriteTool(this.root);
+  @override
+  String get name => 'file_write';
+  @override
+  String get description => 'Write (or append to) a text file in the app workspace. Creates folders as needed.';
+  @override
+  Map<String, dynamic> get parameters => obj(
+    {
+      'path': str('file path relative to workspace'),
+      'content': str('text to write'),
+      'append': {'type': 'boolean', 'description': 'append instead of overwrite'},
+    },
+    ['path', 'content'],
+  );
+  @override
+  Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
+    final f = File(safeJoin(root(), argStr(args, 'path')));
+    await f.parent.create(recursive: true);
+    final c = argStr(args, 'content');
+    await f.writeAsString(c, mode: args['append'] == true ? FileMode.append : FileMode.write);
+    return 'wrote ${c.length} chars to ${p.relative(f.path, from: root())}';
+  }
+}
+
+/// Opens the system picker so the USER chooses a file; returns its text.
+class PickFileTool extends AgentTool {
+  final NativeBridge native;
+  PickFileTool(this.native);
+  @override
+  String get name => 'pick_file';
+  @override
+  String get description => 'Ask the user to pick a file from their phone (system picker) and return its text content.';
+  @override
+  Map<String, dynamic> get parameters => obj({});
+  @override
+  Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
+    final r = await native.pickFile();
+    if (r == null) return 'user cancelled the picker';
+    if (r['error'] != null) throw ToolFailure(r['error'].toString());
+    return clip('file: ${r['name']} (${r['size']} bytes)\n\n${r['text'] ?? '(binary file, not shown)'}');
+  }
+}
+
+/// Opens the system "save as" dialog so the USER chooses where to save.
+class SaveFileTool extends AgentTool {
+  final NativeBridge native;
+  SaveFileTool(this.native);
+  @override
+  String get name => 'save_file';
+  @override
+  String get description => 'Save text to a file the user chooses on their phone (system save dialog).';
+  @override
+  Map<String, dynamic> get parameters => obj({'name': str('suggested file name'), 'content': str('text')}, ['name', 'content']);
+  @override
+  Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
+    final uri = await native.saveFile(argStr(args, 'name'), argStr(args, 'content'));
+    return uri == null ? 'user cancelled' : 'saved to $uri';
+  }
+}

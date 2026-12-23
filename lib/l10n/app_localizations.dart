@@ -1,0 +1,837 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_fa.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of L
+/// returned by `L.of(context)`.
+///
+/// Applications need to include `L.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: L.localizationsDelegates,
+///   supportedLocales: L.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the L.supportedLocales
+/// property.
+abstract class L {
+  L(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static L of(BuildContext context) {
+    return Localizations.of<L>(context, L)!;
+  }
+
+  static const LocalizationsDelegate<L> delegate = _LDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('fa')];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'نئون ایجنت'**
+  String get appTitle;
+
+  /// No description provided for @newChat.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگوی جدید'**
+  String get newChat;
+
+  /// No description provided for @settings.
+  ///
+  /// In fa, this message translates to:
+  /// **'تنظیمات'**
+  String get settings;
+
+  /// No description provided for @noChats.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز گفتگویی نیست'**
+  String get noChats;
+
+  /// No description provided for @untitled.
+  ///
+  /// In fa, this message translates to:
+  /// **'بی‌عنوان'**
+  String get untitled;
+
+  /// No description provided for @messagesCount.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, =0{بدون پیام} other{{count} پیام}}'**
+  String messagesCount(int count);
+
+  /// No description provided for @delete.
+  ///
+  /// In fa, this message translates to:
+  /// **'حذف'**
+  String get delete;
+
+  /// No description provided for @deleteChatQ.
+  ///
+  /// In fa, this message translates to:
+  /// **'این گفتگو حذف شود؟'**
+  String get deleteChatQ;
+
+  /// No description provided for @cancel.
+  ///
+  /// In fa, this message translates to:
+  /// **'انصراف'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In fa, this message translates to:
+  /// **'ذخیره'**
+  String get save;
+
+  /// No description provided for @add.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن'**
+  String get add;
+
+  /// No description provided for @open.
+  ///
+  /// In fa, this message translates to:
+  /// **'باز کردن'**
+  String get open;
+
+  /// No description provided for @forget.
+  ///
+  /// In fa, this message translates to:
+  /// **'فراموش کن'**
+  String get forget;
+
+  /// No description provided for @welcomeTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'سلام! چه کاری انجام بدهم؟'**
+  String get welcomeTitle;
+
+  /// No description provided for @welcomeBody.
+  ///
+  /// In fa, this message translates to:
+  /// **'جستجو در وب، کار با فایل‌ها، شل، SSH و کنترل گوشی — هر اقدام حساس اول از شما اجازه می‌گیرد.'**
+  String get welcomeBody;
+
+  /// No description provided for @idea1.
+  ///
+  /// In fa, this message translates to:
+  /// **'خلاصهٔ خبرهای امروز فناوری را پیدا کن'**
+  String get idea1;
+
+  /// No description provided for @idea2.
+  ///
+  /// In fa, this message translates to:
+  /// **'یک فایل یادداشت با فهرست خرید این هفته بساز'**
+  String get idea2;
+
+  /// No description provided for @idea3.
+  ///
+  /// In fa, this message translates to:
+  /// **'فضای آزاد و وضعیت سرورم را با SSH بررسی کن'**
+  String get idea3;
+
+  /// No description provided for @idea4.
+  ///
+  /// In fa, this message translates to:
+  /// **'الان ساعت و تاریخ چند است؟'**
+  String get idea4;
+
+  /// No description provided for @noProviderTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز سرویس‌دهنده‌ای اضافه نشده'**
+  String get noProviderTitle;
+
+  /// No description provided for @noProviderBody.
+  ///
+  /// In fa, this message translates to:
+  /// **'یک سرویس سازگار با OpenAI و کلید API آن را اضافه کنید.'**
+  String get noProviderBody;
+
+  /// No description provided for @inputHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیام خود را بنویسید…'**
+  String get inputHint;
+
+  /// No description provided for @send.
+  ///
+  /// In fa, this message translates to:
+  /// **'ارسال'**
+  String get send;
+
+  /// No description provided for @stop.
+  ///
+  /// In fa, this message translates to:
+  /// **'توقف'**
+  String get stop;
+
+  /// No description provided for @copy.
+  ///
+  /// In fa, this message translates to:
+  /// **'کپی'**
+  String get copy;
+
+  /// No description provided for @copied.
+  ///
+  /// In fa, this message translates to:
+  /// **'کپی شد'**
+  String get copied;
+
+  /// No description provided for @regenerate.
+  ///
+  /// In fa, this message translates to:
+  /// **'تولید دوباره'**
+  String get regenerate;
+
+  /// No description provided for @thinking.
+  ///
+  /// In fa, this message translates to:
+  /// **'فرایند فکر'**
+  String get thinking;
+
+  /// No description provided for @stopped.
+  ///
+  /// In fa, this message translates to:
+  /// **'متوقف شد.'**
+  String get stopped;
+
+  /// No description provided for @maxStepsReached.
+  ///
+  /// In fa, this message translates to:
+  /// **'به سقف مراحل رسید. برای ادامه، «ادامه بده» بنویسید یا سقف را در تنظیمات بالا ببرید.'**
+  String get maxStepsReached;
+
+  /// No description provided for @errorPrefix.
+  ///
+  /// In fa, this message translates to:
+  /// **'خطا در دریافت پاسخ:'**
+  String get errorPrefix;
+
+  /// No description provided for @arguments.
+  ///
+  /// In fa, this message translates to:
+  /// **'ورودی'**
+  String get arguments;
+
+  /// No description provided for @result.
+  ///
+  /// In fa, this message translates to:
+  /// **'نتیجه'**
+  String get result;
+
+  /// No description provided for @toolLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_read_screen{خواندن صفحهٔ گوشی} phone_tap{لمس صفحه} phone_swipe{کشیدن روی صفحه} phone_type{تایپ در فیلد} phone_key{دکمهٔ سیستم} phone_open_app{باز کردن برنامه} other{{name}}}'**
+  String toolLabel(String name);
+
+  /// No description provided for @toolStatus.
+  ///
+  /// In fa, this message translates to:
+  /// **'{status, select, pending{در انتظار} running{در حال اجرا} done{انجام شد} denied{رد شد} error{خطا} other{{status}}}'**
+  String toolStatus(String status);
+
+  /// No description provided for @confirmTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'اجازهٔ «{tool}»؟'**
+  String confirmTitle(String tool);
+
+  /// No description provided for @confirmBody.
+  ///
+  /// In fa, this message translates to:
+  /// **'ایجنت می‌خواهد این کار را با ورودی زیر انجام دهد:'**
+  String get confirmBody;
+
+  /// No description provided for @allowOnce.
+  ///
+  /// In fa, this message translates to:
+  /// **'اجازه'**
+  String get allowOnce;
+
+  /// No description provided for @deny.
+  ///
+  /// In fa, this message translates to:
+  /// **'رد'**
+  String get deny;
+
+  /// No description provided for @language.
+  ///
+  /// In fa, this message translates to:
+  /// **'زبان'**
+  String get language;
+
+  /// No description provided for @langSystem.
+  ///
+  /// In fa, this message translates to:
+  /// **'سیستم'**
+  String get langSystem;
+
+  /// No description provided for @theme.
+  ///
+  /// In fa, this message translates to:
+  /// **'پوسته'**
+  String get theme;
+
+  /// No description provided for @themeNeon.
+  ///
+  /// In fa, this message translates to:
+  /// **'نئون'**
+  String get themeNeon;
+
+  /// No description provided for @themeAmoled.
+  ///
+  /// In fa, this message translates to:
+  /// **'مشکی'**
+  String get themeAmoled;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In fa, this message translates to:
+  /// **'روشن'**
+  String get themeLight;
+
+  /// No description provided for @agent.
+  ///
+  /// In fa, this message translates to:
+  /// **'ایجنت'**
+  String get agent;
+
+  /// No description provided for @providers.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرویس‌دهنده‌ها و کلیدها'**
+  String get providers;
+
+  /// No description provided for @providersSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, =0{هیچ سرویس فعالی نیست} other{{count} سرویس فعال}}'**
+  String providersSubtitle(int count);
+
+  /// No description provided for @toolPermissions.
+  ///
+  /// In fa, this message translates to:
+  /// **'مجوز ابزارها'**
+  String get toolPermissions;
+
+  /// No description provided for @toolPermissionsSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'همیشه / هر بار بپرس / هرگز'**
+  String get toolPermissionsSubtitle;
+
+  /// No description provided for @systemPrompt.
+  ///
+  /// In fa, this message translates to:
+  /// **'دستور سیستمی'**
+  String get systemPrompt;
+
+  /// No description provided for @systemPromptDefault.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیش‌فرض (متناسب با زبان)'**
+  String get systemPromptDefault;
+
+  /// No description provided for @defaultSystemPrompt.
+  ///
+  /// In fa, this message translates to:
+  /// **'تو «نئون ایجنت» هستی، دستیار شخصی هوشمند روی گوشی اندروید کاربر. همیشه به فارسی روان و مؤدبانه پاسخ بده، مگر کاربر زبان دیگری بخواهد. پاسخ‌ها کوتاه، دقیق و کاربردی باشند و از مارک‌داون استفاده کن. برای اطلاعات به‌روز از ابزار جستجوی وب و خواندن صفحه استفاده کن و منبع را ذکر کن. پیش از هر کار پرخطر (شل، SSH، کنترل گوشی، نوشتن فایل) هدفش را کوتاه توضیح بده. هرگز رمز عبور، کد تأیید یا اطلاعات بانکی را وارد یا درخواست نکن. اگر چیزی را نمی‌دانی، صادقانه بگو.'**
+  String get defaultSystemPrompt;
+
+  /// No description provided for @resetDefault.
+  ///
+  /// In fa, this message translates to:
+  /// **'بازگشت به پیش‌فرض'**
+  String get resetDefault;
+
+  /// No description provided for @maxSteps.
+  ///
+  /// In fa, this message translates to:
+  /// **'سقف مراحل ایجنت'**
+  String get maxSteps;
+
+  /// No description provided for @connections.
+  ///
+  /// In fa, this message translates to:
+  /// **'اتصال‌ها'**
+  String get connections;
+
+  /// No description provided for @sshHosts.
+  ///
+  /// In fa, this message translates to:
+  /// **'میزبان‌های SSH'**
+  String get sshHosts;
+
+  /// No description provided for @sshHostsSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, =0{هیچ میزبانی ذخیره نشده} other{{count} میزبان}}'**
+  String sshHostsSubtitle(int count);
+
+  /// No description provided for @phoneControl.
+  ///
+  /// In fa, this message translates to:
+  /// **'کنترل گوشی'**
+  String get phoneControl;
+
+  /// No description provided for @phoneControlSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرویس دسترس‌پذیری و فهرست برنامه‌های ممنوع'**
+  String get phoneControlSubtitle;
+
+  /// No description provided for @about.
+  ///
+  /// In fa, this message translates to:
+  /// **'درباره'**
+  String get about;
+
+  /// No description provided for @privacyTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'بدون آنالیتیکس و ردیابی'**
+  String get privacyTitle;
+
+  /// No description provided for @privacyBody.
+  ///
+  /// In fa, this message translates to:
+  /// **'برنامه فقط به سرویس‌دهنده‌های انتخابی شما، ابزارهای وب و میزبان‌های SSH شما وصل می‌شود. کلیدها در Android Keystore نگه داشته می‌شوند.'**
+  String get privacyBody;
+
+  /// No description provided for @version.
+  ///
+  /// In fa, this message translates to:
+  /// **'نسخهٔ {v}'**
+  String version(String v);
+
+  /// No description provided for @addProvider.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن سرویس'**
+  String get addProvider;
+
+  /// No description provided for @editProvider.
+  ///
+  /// In fa, this message translates to:
+  /// **'ویرایش سرویس'**
+  String get editProvider;
+
+  /// No description provided for @providersEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز سرویسی اضافه نشده.\nیکی از پیش‌تنظیم‌های رایگان DeepSeek V4.1 Flash یا یک سرویس دلخواه سازگار با OpenAI اضافه کنید.'**
+  String get providersEmpty;
+
+  /// No description provided for @poolHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'به ترتیب اولویت امتحان می‌شوند. اگر سرویسی خطای ۴۲۹، ۵xx، خطای کلید یا خطای شبکه بدهد، خودکار سراغ بعدی می‌رود. برای جابه‌جایی بکشید.'**
+  String get poolHint;
+
+  /// No description provided for @presetsTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیش‌تنظیم‌های رایگان DeepSeek V4.1 Flash'**
+  String get presetsTitle;
+
+  /// No description provided for @customProvider.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرویس دلخواه'**
+  String get customProvider;
+
+  /// No description provided for @customProviderSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'هر API سازگار با OpenAI'**
+  String get customProviderSubtitle;
+
+  /// No description provided for @providerName.
+  ///
+  /// In fa, this message translates to:
+  /// **'نام'**
+  String get providerName;
+
+  /// No description provided for @baseUrl.
+  ///
+  /// In fa, this message translates to:
+  /// **'آدرس پایه (Base URL)'**
+  String get baseUrl;
+
+  /// No description provided for @baseUrlHelp.
+  ///
+  /// In fa, this message translates to:
+  /// **'مثلاً https://example.com/v1'**
+  String get baseUrlHelp;
+
+  /// No description provided for @modelId.
+  ///
+  /// In fa, this message translates to:
+  /// **'شناسهٔ مدل'**
+  String get modelId;
+
+  /// No description provided for @apiKey.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلید API'**
+  String get apiKey;
+
+  /// No description provided for @apiKeyHelp.
+  ///
+  /// In fa, this message translates to:
+  /// **'در Android Keystore ذخیره می‌شود و هرگز نمایش داده نمی‌شود.'**
+  String get apiKeyHelp;
+
+  /// No description provided for @apiKeySaved.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلید ذخیره شده است. برای تغییر، کلید جدید را وارد کنید.'**
+  String get apiKeySaved;
+
+  /// No description provided for @apiKeyOptional.
+  ///
+  /// In fa, this message translates to:
+  /// **'اختیاری: بدون کلید با محدودیت سرعت کمتر کار می‌کند.'**
+  String get apiKeyOptional;
+
+  /// No description provided for @getKeyAt.
+  ///
+  /// In fa, this message translates to:
+  /// **'دریافت کلید: {url}'**
+  String getKeyAt(String url);
+
+  /// No description provided for @test.
+  ///
+  /// In fa, this message translates to:
+  /// **'آزمایش'**
+  String get test;
+
+  /// No description provided for @testOk.
+  ///
+  /// In fa, this message translates to:
+  /// **'اتصال برقرار است ✓'**
+  String get testOk;
+
+  /// No description provided for @testFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'ناموفق'**
+  String get testFailed;
+
+  /// No description provided for @deleteProviderQ.
+  ///
+  /// In fa, this message translates to:
+  /// **'این سرویس و کلیدش حذف شود؟'**
+  String get deleteProviderQ;
+
+  /// No description provided for @statusOk.
+  ///
+  /// In fa, this message translates to:
+  /// **'سالم'**
+  String get statusOk;
+
+  /// No description provided for @statusRateLimited.
+  ///
+  /// In fa, this message translates to:
+  /// **'محدودیت سرعت (۴۲۹)'**
+  String get statusRateLimited;
+
+  /// No description provided for @statusError.
+  ///
+  /// In fa, this message translates to:
+  /// **'خطا'**
+  String get statusError;
+
+  /// No description provided for @statusUnknown.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز استفاده نشده'**
+  String get statusUnknown;
+
+  /// No description provided for @coolingDown.
+  ///
+  /// In fa, this message translates to:
+  /// **'موقتاً کنار گذاشته شده'**
+  String get coolingDown;
+
+  /// No description provided for @permissionsHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای هر ابزار انتخاب کنید: همیشه مجاز، هر بار بپرس (پیش‌فرض) یا هرگز. ابزار «هرگز» اصلاً به مدل معرفی نمی‌شود.'**
+  String get permissionsHint;
+
+  /// No description provided for @policyAllow.
+  ///
+  /// In fa, this message translates to:
+  /// **'همیشه'**
+  String get policyAllow;
+
+  /// No description provided for @policyAsk.
+  ///
+  /// In fa, this message translates to:
+  /// **'بپرس'**
+  String get policyAsk;
+
+  /// No description provided for @policyDeny.
+  ///
+  /// In fa, this message translates to:
+  /// **'هرگز'**
+  String get policyDeny;
+
+  /// No description provided for @addHost.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن میزبان'**
+  String get addHost;
+
+  /// No description provided for @editHost.
+  ///
+  /// In fa, this message translates to:
+  /// **'ویرایش میزبان'**
+  String get editHost;
+
+  /// No description provided for @sshEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز میزبانی ذخیره نشده'**
+  String get sshEmpty;
+
+  /// No description provided for @hostLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'نام نمایشی'**
+  String get hostLabel;
+
+  /// No description provided for @hostAddress.
+  ///
+  /// In fa, this message translates to:
+  /// **'آدرس میزبان'**
+  String get hostAddress;
+
+  /// No description provided for @username.
+  ///
+  /// In fa, this message translates to:
+  /// **'نام کاربری'**
+  String get username;
+
+  /// No description provided for @port.
+  ///
+  /// In fa, this message translates to:
+  /// **'پورت'**
+  String get port;
+
+  /// No description provided for @authPassword.
+  ///
+  /// In fa, this message translates to:
+  /// **'رمز عبور'**
+  String get authPassword;
+
+  /// No description provided for @authKey.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلید خصوصی'**
+  String get authKey;
+
+  /// No description provided for @password.
+  ///
+  /// In fa, this message translates to:
+  /// **'رمز عبور'**
+  String get password;
+
+  /// No description provided for @privateKey.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلید خصوصی (PEM)'**
+  String get privateKey;
+
+  /// No description provided for @keyPassphrase.
+  ///
+  /// In fa, this message translates to:
+  /// **'عبارت عبور کلید (اختیاری)'**
+  String get keyPassphrase;
+
+  /// No description provided for @secretSaved.
+  ///
+  /// In fa, this message translates to:
+  /// **'ذخیره شده؛ برای تغییر مقدار جدید وارد کنید.'**
+  String get secretSaved;
+
+  /// No description provided for @hostKey.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلید میزبان'**
+  String get hostKey;
+
+  /// No description provided for @a11yOn.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرویس دسترس‌پذیری روشن است'**
+  String get a11yOn;
+
+  /// No description provided for @a11yOff.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرویس دسترس‌پذیری خاموش است'**
+  String get a11yOff;
+
+  /// No description provided for @a11yExplain.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای خواندن صفحه و لمس، «Neon Agent» را در تنظیمات دسترس‌پذیری روشن کنید.'**
+  String get a11yExplain;
+
+  /// No description provided for @phoneSafety.
+  ///
+  /// In fa, this message translates to:
+  /// **'• هر اقدام کنترل گوشی به‌طور پیش‌فرض اول از شما تأیید می‌گیرد.\n• تایپ در فیلدهای رمز عبور همیشه رد می‌شود.\n• برنامه‌های فهرست ممنوع (بانک، کیف پول، احراز هویت دومرحله‌ای، ایمیل) خوانده یا کنترل نمی‌شوند.'**
+  String get phoneSafety;
+
+  /// No description provided for @denyList.
+  ///
+  /// In fa, this message translates to:
+  /// **'فهرست برنامه‌های ممنوع'**
+  String get denyList;
+
+  /// No description provided for @denyListHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'هر برنامه‌ای که نام بسته‌اش شامل یکی از این عبارت‌ها باشد ممنوع است.'**
+  String get denyListHint;
+
+  /// No description provided for @denyAddHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'مثلاً com.example.bank'**
+  String get denyAddHint;
+
+  /// No description provided for @writing.
+  ///
+  /// In fa, this message translates to:
+  /// **'در حال نوشتن…'**
+  String get writing;
+
+  /// No description provided for @chatDeleted.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگو حذف شد'**
+  String get chatDeleted;
+
+  /// No description provided for @undo.
+  ///
+  /// In fa, this message translates to:
+  /// **'بازگردانی'**
+  String get undo;
+
+  /// No description provided for @riskHigh.
+  ///
+  /// In fa, this message translates to:
+  /// **'حساس: می‌تواند روی گوشی یا سرور شما تغییر ایجاد کند'**
+  String get riskHigh;
+
+  /// No description provided for @riskNormal.
+  ///
+  /// In fa, this message translates to:
+  /// **'فقط خواندنی یا کم‌خطر'**
+  String get riskNormal;
+}
+
+class _LDelegate extends LocalizationsDelegate<L> {
+  const _LDelegate();
+
+  @override
+  Future<L> load(Locale locale) {
+    return SynchronousFuture<L>(lookupL(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) => <String>['en', 'fa'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_LDelegate old) => false;
+}
+
+L lookupL(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return LEn();
+    case 'fa':
+      return LFa();
+  }
+
+  throw FlutterError(
+    'L.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

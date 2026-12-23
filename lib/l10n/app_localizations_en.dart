@@ -1,0 +1,421 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class LEn extends L {
+  LEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Neon Agent';
+
+  @override
+  String get newChat => 'New chat';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get noChats => 'No chats yet';
+
+  @override
+  String get untitled => 'Untitled';
+
+  @override
+  String messagesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count messages', one: '1 message', zero: 'no messages');
+    return '$_temp0';
+  }
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get deleteChatQ => 'Delete this chat?';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get add => 'Add';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get forget => 'Forget';
+
+  @override
+  String get welcomeTitle => 'Hi! What can I do for you?';
+
+  @override
+  String get welcomeBody => 'Web search, files, shell, SSH and phone control — every sensitive action asks you first.';
+
+  @override
+  String get idea1 => 'Find a summary of today\'s tech news';
+
+  @override
+  String get idea2 => 'Create a notes file with this week\'s shopping list';
+
+  @override
+  String get idea3 => 'Check free disk space on my server over SSH';
+
+  @override
+  String get idea4 => 'What is the date and time right now?';
+
+  @override
+  String get noProviderTitle => 'No provider added yet';
+
+  @override
+  String get noProviderBody => 'Add an OpenAI-compatible endpoint and its API key.';
+
+  @override
+  String get inputHint => 'Type a message…';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get stop => 'Stop';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get regenerate => 'Regenerate';
+
+  @override
+  String get thinking => 'Thinking';
+
+  @override
+  String get stopped => 'Stopped.';
+
+  @override
+  String get maxStepsReached => 'Reached the step limit. Type \"continue\" or raise the limit in Settings.';
+
+  @override
+  String get errorPrefix => 'Could not get a reply:';
+
+  @override
+  String get arguments => 'Arguments';
+
+  @override
+  String get result => 'Result';
+
+  @override
+  String toolLabel(String name) {
+    String _temp0 = intl.Intl.selectLogic(name, {
+      'web_search': 'Web search',
+      'fetch_url': 'Read web page',
+      'file_list': 'List files',
+      'file_read': 'Read file',
+      'file_write': 'Write file',
+      'pick_file': 'Pick a phone file',
+      'save_file': 'Save to phone',
+      'shell': 'Shell command',
+      'ssh_run': 'SSH command',
+      'clipboard_read': 'Read clipboard',
+      'clipboard_write': 'Write clipboard',
+      'datetime': 'Date & time',
+      'phone_read_screen': 'Read phone screen',
+      'phone_tap': 'Tap screen',
+      'phone_swipe': 'Swipe',
+      'phone_type': 'Type text',
+      'phone_key': 'System key',
+      'phone_open_app': 'Open app',
+      'other': '$name',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String toolStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'pending': 'pending',
+      'running': 'running',
+      'done': 'done',
+      'denied': 'denied',
+      'error': 'error',
+      'other': '$status',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String confirmTitle(String tool) {
+    return 'Allow “$tool”?';
+  }
+
+  @override
+  String get confirmBody => 'The agent wants to run this with:';
+
+  @override
+  String get allowOnce => 'Allow';
+
+  @override
+  String get deny => 'Deny';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get langSystem => 'System';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get themeNeon => 'Neon';
+
+  @override
+  String get themeAmoled => 'AMOLED';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get agent => 'Agent';
+
+  @override
+  String get providers => 'Providers & key pool';
+
+  @override
+  String providersSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count active', one: '1 active', zero: 'none active');
+    return '$_temp0';
+  }
+
+  @override
+  String get toolPermissions => 'Tool permissions';
+
+  @override
+  String get toolPermissionsSubtitle => 'Always / ask every time / never';
+
+  @override
+  String get systemPrompt => 'System prompt';
+
+  @override
+  String get systemPromptDefault => 'Default (matches the language)';
+
+  @override
+  String get defaultSystemPrompt =>
+      'You are Neon Agent, a personal AI assistant running on the user\'s Android phone. Answer in clear, friendly English unless the user writes in another language. Keep answers short, accurate and practical, and use Markdown. Use the web search and page tools for anything current and cite the source. Before any risky action (shell, SSH, phone control, writing files) briefly say what it is for. Never type or ask for passwords, one-time codes or banking details. If you don\'t know something, say so.';
+
+  @override
+  String get resetDefault => 'Reset to default';
+
+  @override
+  String get maxSteps => 'Max agent steps';
+
+  @override
+  String get connections => 'Connections';
+
+  @override
+  String get sshHosts => 'SSH hosts';
+
+  @override
+  String sshHostsSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hosts', one: '1 host', zero: 'none saved');
+    return '$_temp0';
+  }
+
+  @override
+  String get phoneControl => 'Phone control';
+
+  @override
+  String get phoneControlSubtitle => 'Accessibility service and app deny list';
+
+  @override
+  String get about => 'About';
+
+  @override
+  String get privacyTitle => 'No analytics, no tracking';
+
+  @override
+  String get privacyBody =>
+      'The app only connects to your chosen providers, the web tools and your SSH hosts. Keys are kept in the Android Keystore.';
+
+  @override
+  String version(String v) {
+    return 'Version $v';
+  }
+
+  @override
+  String get addProvider => 'Add provider';
+
+  @override
+  String get editProvider => 'Edit provider';
+
+  @override
+  String get providersEmpty => 'No providers yet.\nAdd one of the free DeepSeek V4.1 Flash presets or any OpenAI-compatible endpoint.';
+
+  @override
+  String get poolHint =>
+      'Tried in priority order. On 429, 5xx, a bad key or a network error the next one is used automatically. Drag to reorder.';
+
+  @override
+  String get presetsTitle => 'Free DeepSeek V4.1 Flash presets';
+
+  @override
+  String get customProvider => 'Custom endpoint';
+
+  @override
+  String get customProviderSubtitle => 'Any OpenAI-compatible API';
+
+  @override
+  String get providerName => 'Name';
+
+  @override
+  String get baseUrl => 'Base URL';
+
+  @override
+  String get baseUrlHelp => 'e.g. https://example.com/v1';
+
+  @override
+  String get modelId => 'Model ID';
+
+  @override
+  String get apiKey => 'API key';
+
+  @override
+  String get apiKeyHelp => 'Stored in the Android Keystore and never shown again.';
+
+  @override
+  String get apiKeySaved => 'A key is saved. Type a new one to replace it.';
+
+  @override
+  String get apiKeyOptional => 'Optional: works anonymously at a lower rate limit.';
+
+  @override
+  String getKeyAt(String url) {
+    return 'Get a key: $url';
+  }
+
+  @override
+  String get test => 'Test';
+
+  @override
+  String get testOk => 'Connection works ✓';
+
+  @override
+  String get testFailed => 'Failed';
+
+  @override
+  String get deleteProviderQ => 'Delete this provider and its key?';
+
+  @override
+  String get statusOk => 'OK';
+
+  @override
+  String get statusRateLimited => 'Rate limited (429)';
+
+  @override
+  String get statusError => 'Error';
+
+  @override
+  String get statusUnknown => 'Not used yet';
+
+  @override
+  String get coolingDown => 'cooling down';
+
+  @override
+  String get permissionsHint =>
+      'For each tool choose: always allow, ask every time (default) or never. A \"never\" tool is not offered to the model at all.';
+
+  @override
+  String get policyAllow => 'Always';
+
+  @override
+  String get policyAsk => 'Ask';
+
+  @override
+  String get policyDeny => 'Never';
+
+  @override
+  String get addHost => 'Add host';
+
+  @override
+  String get editHost => 'Edit host';
+
+  @override
+  String get sshEmpty => 'No hosts saved yet';
+
+  @override
+  String get hostLabel => 'Label';
+
+  @override
+  String get hostAddress => 'Host';
+
+  @override
+  String get username => 'Username';
+
+  @override
+  String get port => 'Port';
+
+  @override
+  String get authPassword => 'Password';
+
+  @override
+  String get authKey => 'Private key';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get privateKey => 'Private key (PEM)';
+
+  @override
+  String get keyPassphrase => 'Key passphrase (optional)';
+
+  @override
+  String get secretSaved => 'Saved; type a new value to replace it.';
+
+  @override
+  String get hostKey => 'Host key';
+
+  @override
+  String get a11yOn => 'Accessibility service is on';
+
+  @override
+  String get a11yOff => 'Accessibility service is off';
+
+  @override
+  String get a11yExplain => 'To read the screen and tap, enable “Neon Agent” in Accessibility settings.';
+
+  @override
+  String get phoneSafety =>
+      '• Every phone-control action asks you first by default.\n• Typing into password fields is always refused.\n• Apps on the deny list (bank, wallet, 2FA, email) are never read or controlled.';
+
+  @override
+  String get denyList => 'App deny list';
+
+  @override
+  String get denyListHint => 'Any app whose package name contains one of these is blocked.';
+
+  @override
+  String get denyAddHint => 'e.g. com.example.bank';
+
+  @override
+  String get writing => 'Writing…';
+
+  @override
+  String get chatDeleted => 'Chat deleted';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get riskHigh => 'Sensitive: can change things on your phone or servers';
+
+  @override
+  String get riskNormal => 'Read-only or low risk';
+}

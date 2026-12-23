@@ -1,0 +1,221 @@
+// Regenerates shots/1.png, 2.png, 3.png (Persian) and shots/en-1.png (English):
+//   flutter test tool/screens/screenshots_test.dart --update-goldens
+// All data is fictional. DejaVu Sans Mono (tool/screens/fonts) is loaded only
+// here so code blocks render in golden tests; the APK uses the system monospace.
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:neonagent/core/app_state.dart';
+import 'package:neonagent/core/llm.dart';
+import 'package:neonagent/core/models.dart';
+import 'package:neonagent/core/secrets.dart';
+import 'package:neonagent/main.dart';
+import 'package:neonagent/ui/settings_page.dart';
+
+Future<void> loadFonts() async {
+  Future<void> load(String family, List<String> files) async {
+    final l = FontLoader(family);
+    for (final f in files) {
+      l.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
+    }
+    await l.load();
+  }
+
+  final vz = [
+    for (final w in ['Regular', 'Medium', 'Bold']) 'assets/fonts/Vazirmatn-$w.ttf',
+  ];
+  await load('Vazirmatn', vz);
+  await load('Roboto', vz);
+  await load('monospace', ['tool/screens/fonts/DejaVuSansMono.ttf']);
+  final root = Platform.environment['FLUTTER_ROOT'] ?? '/workspace/work/tools/flutter';
+  await load('MaterialIcons', ['$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf']);
+}
+
+Future<AppState> seeded(String lang) async {
+  final s = AppState(secrets: MemorySecretStore());
+  await s.init(Directory.systemTemp.createTempSync('na_shot').path);
+  s.settings.language = lang;
+  s.providers.addAll([
+    ProviderConfig(id: 'p1', name: 'Inferaft', baseUrl: kPresets[0].baseUrl, model: kPresets[0].model, presetId: 'inferaft'),
+    ProviderConfig(id: 'p2', name: 'Vaaya', baseUrl: kPresets[2].baseUrl, model: kPresets[2].model, presetId: 'vaaya'),
+    ProviderConfig(id: 'p3', name: 'OrcaRouter', baseUrl: kPresets[3].baseUrl, model: kPresets[3].model, presetId: 'orcarouter'),
+    ProviderConfig(
+      id: 'p4',
+      name: 'OVH AI Endpoints',
+      baseUrl: kPresets[4].baseUrl,
+      model: kPresets[4].model,
+      presetId: 'ovh',
+      enabled: false,
+    ),
+  ]);
+  s.pool.statusOf('p1')
+    ..health = ProviderHealth.rateLimited
+    ..lastError = 'HTTP 429: daily token limit reached'
+    ..cooldownUntil = DateTime.now().add(const Duration(minutes: 1));
+  s.pool.statusOf('p2').health = ProviderHealth.ok;
+  return s;
+}
+
+Chat faChat() => Chat(
+  title: 'خبرهای فناوری امروز',
+  messages: [
+    ChatMessage(role: 'user', content: 'خلاصهٔ مهم‌ترین خبرهای فناوری امروز را پیدا کن و در یک فایل ذخیره کن.'),
+    ChatMessage(
+      role: 'assistant',
+      provider: 'Vaaya',
+      toolCalls: [
+        ToolCallRec(
+          id: 'c1',
+          name: 'web_search',
+          args: '{"query": "tech news today", "max_results": 5}',
+          status: ToolStatus.done,
+          result:
+              '1. Example Times — New open-source phone OS released\n   https://news.example.com/os\n'
+              '2. Sample Daily — Solar battery record\n   https://daily.example.org/solar',
+        ),
+      ],
+    ),
+    ChatMessage(
+      role: 'assistant',
+      provider: 'Vaaya',
+      toolCalls: [
+        ToolCallRec(
+          id: 'c2',
+          name: 'file_write',
+          args: '{"path": "notes/tech-news.md", "content": "# خبرهای امروز\\n..."}',
+          status: ToolStatus.done,
+          result: 'wrote 412 chars to notes/tech-news.md',
+        ),
+      ],
+    ),
+    ChatMessage(
+      role: 'assistant',
+      provider: 'Vaaya',
+      content:
+          '## خلاصهٔ امروز\n\n'
+          '- **سیستم‌عامل متن‌باز تازه** برای گوشی‌ها منتشر شد و روی مدل‌های قدیمی‌تر هم اجرا می‌شود.\n'
+          '- رکورد تازه‌ای در **ذخیره‌سازی انرژی خورشیدی** ثبت شد.\n'
+          '- نسخهٔ جدید یک زبان برنامه‌نویسی با `async` سریع‌تر آمد.\n\n'
+          'خلاصه را در فایل `notes/tech-news.md` ذخیره کردم.',
+    ),
+  ],
+);
+
+Chat enChat() => Chat(
+  title: 'Server check',
+  messages: [
+    ChatMessage(role: 'user', content: 'How much free disk space is left on my home server?'),
+    ChatMessage(
+      role: 'assistant',
+      provider: 'Inferaft',
+      toolCalls: [
+        ToolCallRec(
+          id: 'e1',
+          name: 'ssh_run',
+          args: '{"host": "home-nas", "command": "df -h /"}',
+          status: ToolStatus.done,
+          result: 'exit: 0\nstdout:\nFilesystem  Size  Used Avail Use% Mounted on\n/dev/sda1   916G  604G  266G  70% /',
+        ),
+      ],
+    ),
+    ChatMessage(
+      role: 'assistant',
+      provider: 'Inferaft',
+      content:
+          'Your **home-nas** root disk has **266 GB free** out of 916 GB (70% used).\n\n'
+          '| Size | Used | Free |\n|---|---|---|\n| 916G | 604G | 266G |\n\nWant me to list the largest folders?',
+    ),
+  ],
+);
+
+void main() {
+  setUpAll(loadFonts);
+
+  Future<void> shot(WidgetTester tester, Widget app, String file, {Future<void> Function()? after}) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+    if (after != null) await after();
+    expect(tester.takeException(), isNull);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('../../shots/$file'));
+  }
+
+  testWidgets('1 – Persian chat with tool cards', (tester) async {
+    late AppState s;
+    await tester.runAsync(() async => s = await seeded('fa'));
+    final c = faChat();
+    s.chats[c.id] = c;
+    s.openChat(c.id);
+    await shot(
+      tester,
+      NeonAgentApp(state: s),
+      '1.png',
+      after: () async {
+        await tester.tap(find.text('جستجوی وب'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('2 – Persian providers & key pool', (tester) async {
+    late AppState s;
+    await tester.runAsync(() async => s = await seeded('fa'));
+    await shot(
+      tester,
+      NeonAgentApp(
+        state: s,
+        home: ProvidersPage(state: s),
+      ),
+      '2.png',
+    );
+  });
+
+  testWidgets('3 – Persian confirmation before phone control', (tester) async {
+    late AppState s;
+    await tester.runAsync(() async => s = await seeded('fa'));
+    final c = Chat(
+      title: 'باز کردن تقویم',
+      messages: [
+        ChatMessage(role: 'user', content: 'تقویم را باز کن و ببین فردا چه برنامه‌ای دارم.'),
+        ChatMessage(
+          role: 'assistant',
+          provider: 'Vaaya',
+          content: 'اول برنامهٔ تقویم را باز می‌کنم.',
+          toolCalls: [ToolCallRec(id: 'p1', name: 'phone_open_app', args: '{"name": "تقویم"}', status: ToolStatus.pending)],
+        ),
+      ],
+    );
+    s.chats[c.id] = c;
+    s.openChat(c.id);
+    await shot(
+      tester,
+      NeonAgentApp(state: s),
+      '3.png',
+      after: () async {
+        s.gate.ask!(c.messages.last.toolCalls.first);
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('en-1 – English chat with SSH tool card', (tester) async {
+    late AppState s;
+    await tester.runAsync(() async => s = await seeded('en'));
+    final c = enChat();
+    s.chats[c.id] = c;
+    s.openChat(c.id);
+    await shot(
+      tester,
+      NeonAgentApp(state: s),
+      'en-1.png',
+      after: () async {
+        await tester.tap(find.text('SSH command'));
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+}

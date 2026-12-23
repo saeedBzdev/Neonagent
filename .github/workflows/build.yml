@@ -1,0 +1,156 @@
+# Neon Agent: analyze, test, build a release arm64 APK, upload it with its .sha256.
+# Signing: repo secrets NEONAGENT_KEYSTORE_BASE64 / NEONAGENT_KEYSTORE_PASSWORD /
+# NEONAGENT_KEY_ALIAS / NEONAGENT_KEY_PASSWORD. If any is missing the APK is signed
+# with the DEBUG key instead, and the run says so (warning + job summary).
+# Toolchain: Flutter 3.50.3 (Dart 3.14), JDK 17, compileSdk 37, Gradle 9.5 / AGP 9.3.1.
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FLUTTER_VERSION: '3.50.3'
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Signing secrets present?
+        id: sign
+        env:
+          KS: ${{ secrets.NEONAGENT_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.NEONAGENT_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NEONAGENT_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.NEONAGENT_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$KS" ] || missing="$missing NEONAGENT_KEYSTORE_BASE64"
+          [ -n "$KS_PASS" ] || missing="$missing NEONAGENT_KEYSTORE_PASSWORD"
+          [ -n "$KEY_ALIAS" ] || missing="$missing NEONAGENT_KEY_ALIAS"
+          [ -n "$KEY_PASS" ] || missing="$missing NEONAGENT_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::warning::Missing secrets:$missing — this APK is signed with the DEBUG key (not for distribution)."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK packages
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-37" "build-tools;36.0.0" > /dev/null \
+            || echo "::warning::sdkmanager could not preinstall platform 37; AGP will download it"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Version from pubspec
+        id: ver
+        run: |
+          v=$(grep -E '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([0-9.]+)\+([0-9]+).*/\1/')
+          c=$(grep -E '^version:' pubspec.yaml | sed -E 's/version:[[:space:]]*([0-9.]+)\+([0-9]+).*/\2/')
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "code=$c" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v$v" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match pubspec version v$v"
+            exit 1
+          fi
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+      - name: Write keystore + key.properties
+        if: steps.sign.outputs.release == 'true'
+        env:
+          KS: ${{ secrets.NEONAGENT_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.NEONAGENT_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NEONAGENT_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.NEONAGENT_KEY_PASSWORD }}
+        run: |
+          echo "$KS" | base64 --decode > android/app/neonagent-release.jks
+          {
+            echo "storePassword=$KS_PASS"
+            echo "keyPassword=$KEY_PASS"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=neonagent-release.jks"
+          } > android/app/key.properties
+          keytool -list -v -keystore android/app/neonagent-release.jks -storepass "$KS_PASS" -alias "$KEY_ALIAS" \
+            | grep -E '^\s*SHA256:' | head -1 | sed -E 's/.*SHA256:[[:space:]]*//; s/://g' | tr 'A-F' 'a-f' > /tmp/expected_cert.txt
+          [ -s /tmp/expected_cert.txt ] || { echo "::error::Could not read the keystore (wrong password/alias?)"; exit 1; }
+
+      - name: Build release APK (arm64)
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Verify signature, rename, checksum
+        id: apk
+        run: |
+          v=${{ steps.ver.outputs.version }}
+          if [ "${{ steps.sign.outputs.release }}" = "true" ]; then out=NeonAgent-v$v-arm64.apk; else out=NeonAgent-v$v-arm64-DEBUG-SIGNED.apk; fi
+          cp build/app/outputs/flutter-apk/app-release.apk "$out"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$out" | tee /tmp/certs.txt
+          got=$(grep -m1 'certificate SHA-256 digest' /tmp/certs.txt | awk '{print $NF}')
+          if [ "${{ steps.sign.outputs.release }}" = "true" ]; then
+            want=$(cat /tmp/expected_cert.txt)
+            if [ "$got" != "$want" ]; then
+              echo "::error::APK is not signed with the Neon Agent release key (got $got, want $want)"
+              exit 1
+            fi
+          fi
+          "$BT/aapt2" dump badging "$out" | grep -E "^package" | tee /tmp/badging.txt
+          grep -q "name='com.saeedbz.neonagent'" /tmp/badging.txt
+          grep -q "versionName='$v'" /tmp/badging.txt
+          size=$(stat -c %s "$out")
+          if [ "$size" -gt 80000000 ]; then
+            echo "::error::APK is $size bytes — native libraries were not stripped"
+            unzip -l "$out" | grep '\.so$'
+            exit 1
+          fi
+          sha256sum "$out" | tee "$out.sha256"
+          echo "file=$out" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Neon Agent v$v (arm64)"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| File | \`$out\` |"
+            echo "| Size | $size bytes ($(( size / 1024 / 1024 )) MB) |"
+            echo "| SHA-256 | \`$(cut -d' ' -f1 "$out.sha256")\` |"
+            echo "| Signing cert SHA-256 | \`$got\` |"
+            if [ "${{ steps.sign.outputs.release }}" = "true" ]; then
+              echo "| Signed with | release key (NEONAGENT_* secrets) |"
+            else
+              echo "| Signed with | **DEBUG key** — secrets missing, not for distribution |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -f android/app/neonagent-release.jks android/app/key.properties
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NeonAgent-v${{ steps.ver.outputs.version }}-arm64
+          path: |
+            ${{ steps.apk.outputs.file }}
+            ${{ steps.apk.outputs.file }}.sha256
+          if-no-files-found: error

@@ -1,0 +1,40 @@
+name: neonagent
+description: "Neon Agent - lightweight personal Android AI agent"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  material_ui: ^1.14.0
+  intl: any
+  http: ^1.7.0
+  flutter_secure_storage: ^11.2.0
+  dartssh2: ^4.5.0
+  hive_ce: ^2.26.2
+  html: ^0.15.8
+  path: ^1.9.0
+  flutter_markdown_plus: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Vazirmatn-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Vazirmatn-Bold.ttf
+          weight: 700

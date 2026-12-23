@@ -1,0 +1,297 @@
+import 'dart:convert';
+import 'dart:math';
+
+String newId() {
+  final r = Random.secure();
+  final t = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+  return '$t${List.generate(6, (_) => r.nextInt(36).toRadixString(36)).join()}';
+}
+
+enum ToolStatus { pending, running, done, denied, error }
+
+/// One tool call requested by the model, plus what happened to it.
+class ToolCallRec {
+  final String id;
+  final String name;
+  String args; // raw JSON string as sent by the model
+  ToolStatus status;
+  String? result;
+
+  ToolCallRec({required this.id, required this.name, this.args = '', this.status = ToolStatus.pending, this.result});
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'args': args, 'status': status.name, 'result': result};
+
+  factory ToolCallRec.fromJson(Map<String, dynamic> j) => ToolCallRec(
+    id: j['id'] as String,
+    name: j['name'] as String,
+    args: j['args'] as String? ?? '',
+    status: ToolStatus.values.firstWhere((s) => s.name == j['status'], orElse: () => ToolStatus.error),
+    result: j['result'] as String?,
+  );
+
+  /// Parsed arguments; an empty map if the model sent invalid JSON.
+  Map<String, dynamic> get argMap {
+    try {
+      final v = jsonDecode(args.trim().isEmpty ? '{}' : args);
+      return v is Map<String, dynamic> ? v : <String, dynamic>{};
+    } catch (_) {
+      return <String, dynamic>{};
+    }
+  }
+}
+
+class ChatMessage {
+  final String id;
+  final String role; // user | assistant
+  String content;
+  String reasoning;
+  final List<ToolCallRec> toolCalls;
+  String? error;
+  String? provider; // which provider answered
+  final DateTime at;
+
+  ChatMessage({
+    String? id,
+    required this.role,
+    this.content = '',
+    this.reasoning = '',
+    List<ToolCallRec>? toolCalls,
+    this.error,
+    this.provider,
+    DateTime? at,
+  }) : id = id ?? newId(),
+       toolCalls = toolCalls ?? [],
+       at = at ?? DateTime.now();
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'role': role,
+    'content': content,
+    if (reasoning.isNotEmpty) 'reasoning': reasoning,
+    if (toolCalls.isNotEmpty) 'toolCalls': toolCalls.map((t) => t.toJson()).toList(),
+    if (error != null) 'error': error,
+    if (provider != null) 'provider': provider,
+    'at': at.millisecondsSinceEpoch,
+  };
+
+  factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
+    id: j['id'] as String?,
+    role: j['role'] as String,
+    content: j['content'] as String? ?? '',
+    reasoning: j['reasoning'] as String? ?? '',
+    toolCalls: [for (final t in (j['toolCalls'] as List? ?? [])) ToolCallRec.fromJson(Map<String, dynamic>.from(t as Map))],
+    error: j['error'] as String?,
+    provider: j['provider'] as String?,
+    at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int? ?? 0),
+  );
+}
+
+class Chat {
+  final String id;
+  String title;
+  final DateTime createdAt;
+  DateTime updatedAt;
+  final List<ChatMessage> messages;
+
+  Chat({String? id, this.title = '', DateTime? createdAt, DateTime? updatedAt, List<ChatMessage>? messages})
+    : id = id ?? newId(),
+      createdAt = createdAt ?? DateTime.now(),
+      updatedAt = updatedAt ?? DateTime.now(),
+      messages = messages ?? [];
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'createdAt': createdAt.millisecondsSinceEpoch,
+    'updatedAt': updatedAt.millisecondsSinceEpoch,
+    'messages': messages.map((m) => m.toJson()).toList(),
+  };
+
+  factory Chat.fromJson(Map<String, dynamic> j) => Chat(
+    id: j['id'] as String,
+    title: j['title'] as String? ?? '',
+    createdAt: DateTime.fromMillisecondsSinceEpoch(j['createdAt'] as int? ?? 0),
+    updatedAt: DateTime.fromMillisecondsSinceEpoch(j['updatedAt'] as int? ?? 0),
+    messages: [for (final m in (j['messages'] as List? ?? [])) ChatMessage.fromJson(Map<String, dynamic>.from(m as Map))],
+  );
+}
+
+/// An OpenAI-compatible endpoint. The API key is NOT part of this object:
+/// it lives in secure storage under [ProviderConfig.id].
+class ProviderConfig {
+  final String id;
+  String name;
+  String baseUrl;
+  String model;
+  bool enabled;
+  String? presetId;
+
+  ProviderConfig({String? id, required this.name, required this.baseUrl, required this.model, this.enabled = true, this.presetId})
+    : id = id ?? newId();
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'baseUrl': baseUrl, 'model': model, 'enabled': enabled, 'presetId': presetId};
+
+  factory ProviderConfig.fromJson(Map<String, dynamic> j) => ProviderConfig(
+    id: j['id'] as String,
+    name: j['name'] as String? ?? '',
+    baseUrl: j['baseUrl'] as String? ?? '',
+    model: j['model'] as String? ?? '',
+    enabled: j['enabled'] as bool? ?? true,
+    presetId: j['presetId'] as String?,
+  );
+
+  /// `<base>/chat/completions`, tolerant of a trailing slash or a pasted full path.
+  Uri get chatUri {
+    var b = baseUrl.trim();
+    while (b.endsWith('/')) {
+      b = b.substring(0, b.length - 1);
+    }
+    if (b.endsWith('/chat/completions')) return Uri.parse(b);
+    return Uri.parse('$b/chat/completions');
+  }
+}
+
+class ProviderPreset {
+  final String id, name, baseUrl, model, docs;
+  final bool keyOptional;
+  const ProviderPreset(this.id, this.name, this.baseUrl, this.model, this.docs, {this.keyOptional = false});
+}
+
+/// Free DeepSeek V4.1 Flash hosts. Base URLs checked 2026-12-23 against each
+/// provider's free-llm.com page / own docs; all stay editable in the app.
+const kPresets = <ProviderPreset>[
+  ProviderPreset('inferaft', 'Inferaft', 'https://inferaft.com/v1', 'deepseek-v4.1-flash', 'https://inferaft.com/'),
+  ProviderPreset(
+    'fortytwo',
+    'Fortytwo',
+    'https://api.fortytwo.network/v1',
+    'deepseek/deepseek-v4.1-flash-1017:free',
+    'https://docs.fortytwo.network',
+  ),
+  ProviderPreset('vaaya', 'Vaaya', 'https://vaaya.ai/api/llm/v1', 'deepseek/deepseek-v4.1-flash:free', 'https://vaaya.ai/free-llm-api'),
+  ProviderPreset(
+    'orcarouter',
+    'OrcaRouter',
+    'https://api.orcarouter.ai/v1',
+    'deepseek/deepseek-v4.1-flash-1214-free',
+    'https://www.orcarouter.ai/',
+  ),
+  ProviderPreset(
+    'ovh',
+    'OVH AI Endpoints',
+    'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1',
+    'DeepSeek-V4.1-Flash-1017',
+    'https://endpoints.ai.cloud.ovh.net/',
+    keyOptional: true,
+  ),
+];
+
+enum ToolPolicy { allow, ask, deny }
+
+class SshHost {
+  final String id;
+  String label;
+  String host;
+  int port;
+  String user;
+  bool useKey; // private key instead of password (secret in secure storage)
+  String? hostKeyFingerprint; // trust on first use
+
+  SshHost({
+    String? id,
+    required this.label,
+    required this.host,
+    this.port = 22,
+    required this.user,
+    this.useKey = false,
+    this.hostKeyFingerprint,
+  }) : id = id ?? newId();
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'label': label,
+    'host': host,
+    'port': port,
+    'user': user,
+    'useKey': useKey,
+    'fp': hostKeyFingerprint,
+  };
+
+  factory SshHost.fromJson(Map<String, dynamic> j) => SshHost(
+    id: j['id'] as String,
+    label: j['label'] as String? ?? '',
+    host: j['host'] as String? ?? '',
+    port: j['port'] as int? ?? 22,
+    user: j['user'] as String? ?? '',
+    useKey: j['useKey'] as bool? ?? false,
+    hostKeyFingerprint: j['fp'] as String?,
+  );
+}
+
+/// Package names (or parts of them) phone control refuses to touch.
+/// Bank, wallet, 2FA/authenticator and email apps only. User-editable.
+const kDefaultDenyList = <String>[
+  'bank',
+  'wallet',
+  'authenticator',
+  'authy',
+  'otp',
+  '2fa',
+  'aegis',
+  'mail',
+  'com.google.android.gm',
+  'com.microsoft.office.outlook',
+  'io.metamask',
+  'com.wallet.crypto.trustapp',
+  'com.coinbase.android',
+  'com.binance.dev',
+  'com.paypal.android.p2pmobile',
+];
+
+bool isDenied(String pkg, List<String> deny) {
+  final p = pkg.toLowerCase();
+  if (p.isEmpty) return false;
+  return deny.any((d) => d.trim().isNotEmpty && p.contains(d.trim().toLowerCase()));
+}
+
+class AppSettings {
+  String language; // system | fa | en
+  String theme; // neon | amoled | light
+  int maxSteps;
+  String systemPrompt; // empty = per-language default
+  Map<String, ToolPolicy> policies;
+  List<String> denyList;
+
+  AppSettings({
+    this.language = 'system',
+    this.theme = 'neon',
+    this.maxSteps = 8,
+    this.systemPrompt = '',
+    Map<String, ToolPolicy>? policies,
+    List<String>? denyList,
+  }) : policies = policies ?? {},
+       denyList = denyList ?? List.of(kDefaultDenyList);
+
+  ToolPolicy policyFor(String tool) => policies[tool] ?? ToolPolicy.ask;
+
+  Map<String, dynamic> toJson() => {
+    'language': language,
+    'theme': theme,
+    'maxSteps': maxSteps,
+    'systemPrompt': systemPrompt,
+    'policies': policies.map((k, v) => MapEntry(k, v.name)),
+    'denyList': denyList,
+  };
+
+  factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
+    language: j['language'] as String? ?? 'system',
+    theme: j['theme'] as String? ?? 'neon',
+    maxSteps: j['maxSteps'] as int? ?? 8,
+    systemPrompt: j['systemPrompt'] as String? ?? '',
+    policies: {
+      for (final e in (j['policies'] as Map? ?? {}).entries)
+        e.key as String: ToolPolicy.values.firstWhere((p) => p.name == e.value, orElse: () => ToolPolicy.ask),
+    },
+    denyList: (j['denyList'] as List?)?.cast<String>(),
+  );
+}

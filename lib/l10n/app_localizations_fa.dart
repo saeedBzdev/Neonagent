@@ -1,0 +1,422 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Persian (`fa`).
+class LFa extends L {
+  LFa([String locale = 'fa']) : super(locale);
+
+  @override
+  String get appTitle => 'نئون ایجنت';
+
+  @override
+  String get newChat => 'گفتگوی جدید';
+
+  @override
+  String get settings => 'تنظیمات';
+
+  @override
+  String get noChats => 'هنوز گفتگویی نیست';
+
+  @override
+  String get untitled => 'بی‌عنوان';
+
+  @override
+  String messagesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count پیام', zero: 'بدون پیام');
+    return '$_temp0';
+  }
+
+  @override
+  String get delete => 'حذف';
+
+  @override
+  String get deleteChatQ => 'این گفتگو حذف شود؟';
+
+  @override
+  String get cancel => 'انصراف';
+
+  @override
+  String get save => 'ذخیره';
+
+  @override
+  String get add => 'افزودن';
+
+  @override
+  String get open => 'باز کردن';
+
+  @override
+  String get forget => 'فراموش کن';
+
+  @override
+  String get welcomeTitle => 'سلام! چه کاری انجام بدهم؟';
+
+  @override
+  String get welcomeBody => 'جستجو در وب، کار با فایل‌ها، شل، SSH و کنترل گوشی — هر اقدام حساس اول از شما اجازه می‌گیرد.';
+
+  @override
+  String get idea1 => 'خلاصهٔ خبرهای امروز فناوری را پیدا کن';
+
+  @override
+  String get idea2 => 'یک فایل یادداشت با فهرست خرید این هفته بساز';
+
+  @override
+  String get idea3 => 'فضای آزاد و وضعیت سرورم را با SSH بررسی کن';
+
+  @override
+  String get idea4 => 'الان ساعت و تاریخ چند است؟';
+
+  @override
+  String get noProviderTitle => 'هنوز سرویس‌دهنده‌ای اضافه نشده';
+
+  @override
+  String get noProviderBody => 'یک سرویس سازگار با OpenAI و کلید API آن را اضافه کنید.';
+
+  @override
+  String get inputHint => 'پیام خود را بنویسید…';
+
+  @override
+  String get send => 'ارسال';
+
+  @override
+  String get stop => 'توقف';
+
+  @override
+  String get copy => 'کپی';
+
+  @override
+  String get copied => 'کپی شد';
+
+  @override
+  String get regenerate => 'تولید دوباره';
+
+  @override
+  String get thinking => 'فرایند فکر';
+
+  @override
+  String get stopped => 'متوقف شد.';
+
+  @override
+  String get maxStepsReached => 'به سقف مراحل رسید. برای ادامه، «ادامه بده» بنویسید یا سقف را در تنظیمات بالا ببرید.';
+
+  @override
+  String get errorPrefix => 'خطا در دریافت پاسخ:';
+
+  @override
+  String get arguments => 'ورودی';
+
+  @override
+  String get result => 'نتیجه';
+
+  @override
+  String toolLabel(String name) {
+    String _temp0 = intl.Intl.selectLogic(name, {
+      'web_search': 'جستجوی وب',
+      'fetch_url': 'خواندن صفحهٔ وب',
+      'file_list': 'فهرست فایل‌ها',
+      'file_read': 'خواندن فایل',
+      'file_write': 'نوشتن فایل',
+      'pick_file': 'انتخاب فایل از گوشی',
+      'save_file': 'ذخیره در گوشی',
+      'shell': 'اجرای دستور شل',
+      'ssh_run': 'اجرای دستور SSH',
+      'clipboard_read': 'خواندن کلیپ‌بورد',
+      'clipboard_write': 'نوشتن در کلیپ‌بورد',
+      'datetime': 'تاریخ و ساعت',
+      'phone_read_screen': 'خواندن صفحهٔ گوشی',
+      'phone_tap': 'لمس صفحه',
+      'phone_swipe': 'کشیدن روی صفحه',
+      'phone_type': 'تایپ در فیلد',
+      'phone_key': 'دکمهٔ سیستم',
+      'phone_open_app': 'باز کردن برنامه',
+      'other': '$name',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String toolStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'pending': 'در انتظار',
+      'running': 'در حال اجرا',
+      'done': 'انجام شد',
+      'denied': 'رد شد',
+      'error': 'خطا',
+      'other': '$status',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String confirmTitle(String tool) {
+    return 'اجازهٔ «$tool»؟';
+  }
+
+  @override
+  String get confirmBody => 'ایجنت می‌خواهد این کار را با ورودی زیر انجام دهد:';
+
+  @override
+  String get allowOnce => 'اجازه';
+
+  @override
+  String get deny => 'رد';
+
+  @override
+  String get language => 'زبان';
+
+  @override
+  String get langSystem => 'سیستم';
+
+  @override
+  String get theme => 'پوسته';
+
+  @override
+  String get themeNeon => 'نئون';
+
+  @override
+  String get themeAmoled => 'مشکی';
+
+  @override
+  String get themeLight => 'روشن';
+
+  @override
+  String get agent => 'ایجنت';
+
+  @override
+  String get providers => 'سرویس‌دهنده‌ها و کلیدها';
+
+  @override
+  String providersSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count سرویس فعال', zero: 'هیچ سرویس فعالی نیست');
+    return '$_temp0';
+  }
+
+  @override
+  String get toolPermissions => 'مجوز ابزارها';
+
+  @override
+  String get toolPermissionsSubtitle => 'همیشه / هر بار بپرس / هرگز';
+
+  @override
+  String get systemPrompt => 'دستور سیستمی';
+
+  @override
+  String get systemPromptDefault => 'پیش‌فرض (متناسب با زبان)';
+
+  @override
+  String get defaultSystemPrompt =>
+      'تو «نئون ایجنت» هستی، دستیار شخصی هوشمند روی گوشی اندروید کاربر. همیشه به فارسی روان و مؤدبانه پاسخ بده، مگر کاربر زبان دیگری بخواهد. پاسخ‌ها کوتاه، دقیق و کاربردی باشند و از مارک‌داون استفاده کن. برای اطلاعات به‌روز از ابزار جستجوی وب و خواندن صفحه استفاده کن و منبع را ذکر کن. پیش از هر کار پرخطر (شل، SSH، کنترل گوشی، نوشتن فایل) هدفش را کوتاه توضیح بده. هرگز رمز عبور، کد تأیید یا اطلاعات بانکی را وارد یا درخواست نکن. اگر چیزی را نمی‌دانی، صادقانه بگو.';
+
+  @override
+  String get resetDefault => 'بازگشت به پیش‌فرض';
+
+  @override
+  String get maxSteps => 'سقف مراحل ایجنت';
+
+  @override
+  String get connections => 'اتصال‌ها';
+
+  @override
+  String get sshHosts => 'میزبان‌های SSH';
+
+  @override
+  String sshHostsSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count میزبان', zero: 'هیچ میزبانی ذخیره نشده');
+    return '$_temp0';
+  }
+
+  @override
+  String get phoneControl => 'کنترل گوشی';
+
+  @override
+  String get phoneControlSubtitle => 'سرویس دسترس‌پذیری و فهرست برنامه‌های ممنوع';
+
+  @override
+  String get about => 'درباره';
+
+  @override
+  String get privacyTitle => 'بدون آنالیتیکس و ردیابی';
+
+  @override
+  String get privacyBody =>
+      'برنامه فقط به سرویس‌دهنده‌های انتخابی شما، ابزارهای وب و میزبان‌های SSH شما وصل می‌شود. کلیدها در Android Keystore نگه داشته می‌شوند.';
+
+  @override
+  String version(String v) {
+    return 'نسخهٔ $v';
+  }
+
+  @override
+  String get addProvider => 'افزودن سرویس';
+
+  @override
+  String get editProvider => 'ویرایش سرویس';
+
+  @override
+  String get providersEmpty =>
+      'هنوز سرویسی اضافه نشده.\nیکی از پیش‌تنظیم‌های رایگان DeepSeek V4.1 Flash یا یک سرویس دلخواه سازگار با OpenAI اضافه کنید.';
+
+  @override
+  String get poolHint =>
+      'به ترتیب اولویت امتحان می‌شوند. اگر سرویسی خطای ۴۲۹، ۵xx، خطای کلید یا خطای شبکه بدهد، خودکار سراغ بعدی می‌رود. برای جابه‌جایی بکشید.';
+
+  @override
+  String get presetsTitle => 'پیش‌تنظیم‌های رایگان DeepSeek V4.1 Flash';
+
+  @override
+  String get customProvider => 'سرویس دلخواه';
+
+  @override
+  String get customProviderSubtitle => 'هر API سازگار با OpenAI';
+
+  @override
+  String get providerName => 'نام';
+
+  @override
+  String get baseUrl => 'آدرس پایه (Base URL)';
+
+  @override
+  String get baseUrlHelp => 'مثلاً https://example.com/v1';
+
+  @override
+  String get modelId => 'شناسهٔ مدل';
+
+  @override
+  String get apiKey => 'کلید API';
+
+  @override
+  String get apiKeyHelp => 'در Android Keystore ذخیره می‌شود و هرگز نمایش داده نمی‌شود.';
+
+  @override
+  String get apiKeySaved => 'کلید ذخیره شده است. برای تغییر، کلید جدید را وارد کنید.';
+
+  @override
+  String get apiKeyOptional => 'اختیاری: بدون کلید با محدودیت سرعت کمتر کار می‌کند.';
+
+  @override
+  String getKeyAt(String url) {
+    return 'دریافت کلید: $url';
+  }
+
+  @override
+  String get test => 'آزمایش';
+
+  @override
+  String get testOk => 'اتصال برقرار است ✓';
+
+  @override
+  String get testFailed => 'ناموفق';
+
+  @override
+  String get deleteProviderQ => 'این سرویس و کلیدش حذف شود؟';
+
+  @override
+  String get statusOk => 'سالم';
+
+  @override
+  String get statusRateLimited => 'محدودیت سرعت (۴۲۹)';
+
+  @override
+  String get statusError => 'خطا';
+
+  @override
+  String get statusUnknown => 'هنوز استفاده نشده';
+
+  @override
+  String get coolingDown => 'موقتاً کنار گذاشته شده';
+
+  @override
+  String get permissionsHint =>
+      'برای هر ابزار انتخاب کنید: همیشه مجاز، هر بار بپرس (پیش‌فرض) یا هرگز. ابزار «هرگز» اصلاً به مدل معرفی نمی‌شود.';
+
+  @override
+  String get policyAllow => 'همیشه';
+
+  @override
+  String get policyAsk => 'بپرس';
+
+  @override
+  String get policyDeny => 'هرگز';
+
+  @override
+  String get addHost => 'افزودن میزبان';
+
+  @override
+  String get editHost => 'ویرایش میزبان';
+
+  @override
+  String get sshEmpty => 'هنوز میزبانی ذخیره نشده';
+
+  @override
+  String get hostLabel => 'نام نمایشی';
+
+  @override
+  String get hostAddress => 'آدرس میزبان';
+
+  @override
+  String get username => 'نام کاربری';
+
+  @override
+  String get port => 'پورت';
+
+  @override
+  String get authPassword => 'رمز عبور';
+
+  @override
+  String get authKey => 'کلید خصوصی';
+
+  @override
+  String get password => 'رمز عبور';
+
+  @override
+  String get privateKey => 'کلید خصوصی (PEM)';
+
+  @override
+  String get keyPassphrase => 'عبارت عبور کلید (اختیاری)';
+
+  @override
+  String get secretSaved => 'ذخیره شده؛ برای تغییر مقدار جدید وارد کنید.';
+
+  @override
+  String get hostKey => 'کلید میزبان';
+
+  @override
+  String get a11yOn => 'سرویس دسترس‌پذیری روشن است';
+
+  @override
+  String get a11yOff => 'سرویس دسترس‌پذیری خاموش است';
+
+  @override
+  String get a11yExplain => 'برای خواندن صفحه و لمس، «Neon Agent» را در تنظیمات دسترس‌پذیری روشن کنید.';
+
+  @override
+  String get phoneSafety =>
+      '• هر اقدام کنترل گوشی به‌طور پیش‌فرض اول از شما تأیید می‌گیرد.\n• تایپ در فیلدهای رمز عبور همیشه رد می‌شود.\n• برنامه‌های فهرست ممنوع (بانک، کیف پول، احراز هویت دومرحله‌ای، ایمیل) خوانده یا کنترل نمی‌شوند.';
+
+  @override
+  String get denyList => 'فهرست برنامه‌های ممنوع';
+
+  @override
+  String get denyListHint => 'هر برنامه‌ای که نام بسته‌اش شامل یکی از این عبارت‌ها باشد ممنوع است.';
+
+  @override
+  String get denyAddHint => 'مثلاً com.example.bank';
+
+  @override
+  String get writing => 'در حال نوشتن…';
+
+  @override
+  String get chatDeleted => 'گفتگو حذف شد';
+
+  @override
+  String get undo => 'بازگردانی';
+
+  @override
+  String get riskHigh => 'حساس: می‌تواند روی گوشی یا سرور شما تغییر ایجاد کند';
+
+  @override
+  String get riskNormal => 'فقط خواندنی یا کم‌خطر';
+}

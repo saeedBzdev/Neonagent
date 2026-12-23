@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Neon Agent</string>
+    <string name="a11y_label">Neon Agent</string>
+    <string name="a11y_description">Lets Neon Agent read the screen as text and tap, swipe, type and press back/home when you ask it to. Every action asks for your confirmation by default. Password fields and apps on the deny list (bank, wallet, 2FA, email) are never touched. Nothing is sent anywhere except to the AI provider you configured, as part of your chat.</string>
+</resources>

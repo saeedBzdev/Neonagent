@@ -1,0 +1,41 @@
+import 'package:flutter/services.dart';
+
+/// Thin wrapper over the app's own Kotlin code (MainActivity +
+/// AgentAccessibilityService). No third-party plugins involved.
+class NativeBridge {
+  static const _ch = MethodChannel('neonagent/native');
+  const NativeBridge();
+
+  Future<T?> _call<T>(String m, [Map<String, dynamic>? a]) => _ch.invokeMethod<T>(m, a);
+
+  Future<String> filesDir() async => (await _call<String>('filesDir')) ?? '';
+
+  /// Opens the system file picker (SAF). Returns {name, size, text} or null if cancelled.
+  Future<Map<String, dynamic>?> pickFile({int maxBytes = 1 << 20}) async {
+    final r = await _call<Map>('pickFile', {'maxBytes': maxBytes});
+    return r == null ? null : Map<String, dynamic>.from(r);
+  }
+
+  /// SAF "save as": the user chooses where. Returns the content URI or null.
+  Future<String?> saveFile(String name, String content) => _call<String>('saveFile', {'name': name, 'content': content});
+
+  Future<bool> a11yEnabled() async => (await _call<bool>('a11yEnabled')) ?? false;
+  Future<void> openA11ySettings() => _call('openA11ySettings');
+  Future<String> currentPackage() async => (await _call<String>('currentPackage')) ?? '';
+
+  /// {pkg, text}: the active window as an indented text tree.
+  Future<Map<String, dynamic>> dumpScreen() async => Map<String, dynamic>.from((await _call<Map>('dumpScreen')) ?? {});
+  Future<String> tap(int x, int y) async => (await _call<String>('tap', {'x': x, 'y': y})) ?? '';
+  Future<String> swipe(int x1, int y1, int x2, int y2, int ms) async =>
+      (await _call<String>('swipe', {'x1': x1, 'y1': y1, 'x2': x2, 'y2': y2, 'ms': ms})) ?? '';
+  Future<String> typeText(int node, String text) async => (await _call<String>('type', {'node': node, 'text': text})) ?? '';
+  Future<String> globalAction(String action) async => (await _call<String>('global', {'action': action})) ?? '';
+
+  /// Launcher apps whose label or package contains [name].
+  Future<List<Map<String, String>>> findApps(String name) async {
+    final r = await _call<List>('findApps', {'name': name}) ?? [];
+    return [for (final e in r) Map<String, String>.from(e as Map)];
+  }
+
+  Future<bool> launch(String pkg) async => (await _call<bool>('launch', {'pkg': pkg})) ?? false;
+}
