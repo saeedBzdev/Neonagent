@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/models.dart';
 import '../l10n/app_localizations.dart';
-import 'chat_page.dart' show prettyJson, toolIcon;
+import 'chat_page.dart' show toolIcon;
 import 'motion.dart';
 import 'theme.dart';
 
@@ -16,7 +16,8 @@ bool isHighRisk(String tool) =>
     tool == 'clipboard_write' ||
     (tool.startsWith('phone_') && tool != 'phone_read_screen');
 
-/// Asks the user to allow one tool call. A bottom sheet instead of a dialog:
+/// Asks the user to allow one tool call. Only the tool's name and risk are
+/// shown; the raw arguments stay behind the scenes. A bottom sheet instead of a dialog:
 /// the keyboard is dismissed first so the sheet takes its place, dismissing
 /// the sheet (swipe down, back, scrim) counts as "deny", and for sensitive
 /// tools the Allow button arms only after a short delay so a stray tap
@@ -114,31 +115,6 @@ class _PermissionSheetState extends State<PermissionSheet> {
                     child: Text(widget.highRisk ? l.riskHigh : l.riskNormal, style: TextStyle(color: risk, fontSize: 12)),
                   ),
                 ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(l.confirmBody, style: TextStyle(color: pal.muted, fontSize: 13)),
-          const SizedBox(height: 8),
-          Container(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .3),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: pal.bg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: pal.line),
-            ),
-            child: SingleChildScrollView(
-              child: SelectableText(
-                prettyJson(c.args),
-                textDirection: TextDirection.ltr, // JSON
-                style: TextStyle(
-                  fontFamily: 'monospace',
-                  fontFamilyFallback: const ['Vazirmatn'],
-                  fontSize: 12.5,
-                  color: pal.text,
-                  height: 1.45,
-                ),
               ),
             ),
           ),

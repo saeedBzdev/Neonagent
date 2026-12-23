@@ -42,7 +42,7 @@ void main() {
   });
 
   testWidgets('permission sheet: sensitive Allow arms after a delay, dismiss = deny', (tester) async {
-    bool? result;
+    PermissionAnswer? result;
     await tester.pumpWidget(
       host(
         Builder(
@@ -57,15 +57,16 @@ void main() {
     await tester.pump();
     expect(result, isNull);
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(find.textContaining('"command"'), findsNothing); // raw input stays hidden
     await tester.tap(find.text('Allow'));
     await tester.pumpAndSettle();
-    expect(result, isTrue);
+    expect(result, PermissionAnswer.once);
 
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(10, 10)); // scrim
     await tester.pumpAndSettle();
-    expect(result, isFalse);
+    expect(result, PermissionAnswer.deny);
   });
 
   testWidgets('pill switch reports taps and ignores re-selecting', (tester) async {

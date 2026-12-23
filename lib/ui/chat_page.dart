@@ -62,13 +62,21 @@ class _ChatPageState extends State<ChatPage> {
     }
   }
 
+  /// Tools the user already allowed in each chat: "Allow" covers that tool
+  /// for the rest of the chat, so the agent does not ask again every step.
+  final Map<String, Set<String>> _allowedInChat = {};
+
   Future<bool> _ask(ToolCallRec call) async {
+    final chatId = s.currentId ?? '';
+    final allowed = _allowedInChat.putIfAbsent(chatId, () => <String>{});
+    if (allowed.contains(call.name)) return true;
     if (!mounted) return false;
     final a = await askPermission(context, call);
     if (a == PermissionAnswer.always) {
       s.settings.policies[call.name] = ToolPolicy.allow;
       s.saveSettings();
     }
+    if (a != PermissionAnswer.deny) allowed.add(call.name);
     return a != PermissionAnswer.deny;
   }
 
