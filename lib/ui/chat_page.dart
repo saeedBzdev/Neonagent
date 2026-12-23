@@ -64,7 +64,12 @@ class _ChatPageState extends State<ChatPage> {
 
   Future<bool> _ask(ToolCallRec call) async {
     if (!mounted) return false;
-    return askPermission(context, call);
+    final a = await askPermission(context, call);
+    if (a == PermissionAnswer.always) {
+      s.settings.policies[call.name] = ToolPolicy.allow;
+      s.saveSettings();
+    }
+    return a != PermissionAnswer.deny;
   }
 
   void _send() {

@@ -38,6 +38,7 @@
   "confirmTitle": "Allow “{tool}”?",
   "confirmBody": "The agent wants to run this with:",
   "allowOnce": "Allow",
+  "allowAlways": "Always allow this tool",
   "deny": "Deny",
   "language": "Language",
   "langSystem": "System",

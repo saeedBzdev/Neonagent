@@ -54,11 +54,16 @@ void main() {
       expect(await g.check(call('phone_tap')), GateDecision.deniedByUser);
     });
 
-    test('default policy for every tool is ask', () {
+    test('default policy: read-only tools allowed, the rest ask', () {
       final s = AppSettings();
-      for (final t in ['shell', 'ssh_run', 'phone_tap', 'web_search', 'datetime']) {
+      for (final t in ['shell', 'ssh_run', 'phone_tap', 'phone_read_screen', 'clipboard_read', 'file_write']) {
         expect(s.policyFor(t), ToolPolicy.ask);
       }
+      for (final t in ['web_search', 'fetch_url', 'datetime', 'file_list', 'file_read']) {
+        expect(s.policyFor(t), ToolPolicy.allow);
+      }
+      s.policies['web_search'] = ToolPolicy.ask;
+      expect(AppSettings.fromJson(s.toJson()).policyFor('web_search'), ToolPolicy.ask);
       expect(AppSettings.fromJson(s.toJson()).policyFor('shell'), ToolPolicy.ask);
     });
   });

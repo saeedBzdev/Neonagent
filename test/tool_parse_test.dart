@@ -160,6 +160,30 @@ void main() {
     expect(hits[1].url, 'https://example.com/b');
   });
 
+  test('parseDdgLite pairs links with snippets', () {
+    const html = '''
+<table><tr><td><a class="result-link" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fa">A</a></td></tr>
+<tr><td class="result-snippet">snippet a</td></tr>
+<tr><td><a class="result-link" href="https://example.com/b">B</a></td></tr>
+<tr><td class="result-snippet">snippet b</td></tr></table>''';
+    final hits = parseDdgLite(html);
+    expect(hits.length, 2);
+    expect(hits[0].url, 'https://example.com/a');
+    expect(hits[0].snippet, 'snippet a');
+    expect(hits[1].title, 'B');
+  });
+
+  test('parseBing unwraps redirect links', () {
+    const html = '''
+<ol><li class="b_algo"><h2><a href="https://www.bing.com/ck/a?!&&p=x&u=a1aHR0cHM6Ly9leGFtcGxlLmNvbS9j&ntb=1">C</a></h2><div class="b_caption"><p>snippet c</p></div></li>
+<li class="b_algo"><h2><a href="https://example.com/d">D</a></h2><p>snippet d</p></li></ol>''';
+    final hits = parseBing(html);
+    expect(hits.length, 2);
+    expect(hits[0].url, 'https://example.com/c');
+    expect(hits[0].snippet, 'snippet c');
+    expect(hits[1].url, 'https://example.com/d');
+  });
+
   test('readableText drops scripts and keeps structure', () {
     const html =
         '<html><head><title>T</title><script>evil()</script></head><body><nav>menu</nav>'

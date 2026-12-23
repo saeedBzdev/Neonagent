@@ -162,6 +162,9 @@ class LEn extends L {
   String get allowOnce => 'Allow';
 
   @override
+  String get allowAlways => 'Always allow this tool';
+
+  @override
   String get deny => 'Deny';
 
   @override

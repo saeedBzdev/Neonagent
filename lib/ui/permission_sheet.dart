@@ -21,7 +21,9 @@ bool isHighRisk(String tool) =>
 /// the sheet (swipe down, back, scrim) counts as "deny", and for sensitive
 /// tools the Allow button arms only after a short delay so a stray tap
 /// cannot approve it.
-Future<bool> askPermission(BuildContext context, ToolCallRec call) async {
+enum PermissionAnswer { deny, once, always }
+
+Future<PermissionAnswer> askPermission(BuildContext context, ToolCallRec call) async {
   FocusManager.instance.primaryFocus?.unfocus();
   final high = isHighRisk(call.name);
   if (high) {
@@ -29,7 +31,7 @@ Future<bool> askPermission(BuildContext context, ToolCallRec call) async {
   } else {
     Haptics.tap();
   }
-  final r = await showModalBottomSheet<bool>(
+  final r = await showModalBottomSheet<PermissionAnswer>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -38,7 +40,7 @@ Future<bool> askPermission(BuildContext context, ToolCallRec call) async {
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (_) => PermissionSheet(call: call, highRisk: high),
   );
-  return r ?? false;
+  return r ?? PermissionAnswer.deny;
 }
 
 class PermissionSheet extends StatefulWidget {
@@ -153,7 +155,7 @@ class _PermissionSheetState extends State<PermissionSheet> {
                   ),
                   onPressed: () {
                     Haptics.tap();
-                    Navigator.pop(context, false);
+                    Navigator.pop(context, PermissionAnswer.deny);
                   },
                   child: Text(l.deny, style: const TextStyle(fontWeight: FontWeight.w600)),
                 ),
@@ -167,11 +169,25 @@ class _PermissionSheetState extends State<PermissionSheet> {
                   color: widget.highRisk ? Neon.orange : pal.accent,
                   onPressed: () {
                     Haptics.send();
-                    Navigator.pop(context, true);
+                    Navigator.pop(context, PermissionAnswer.once);
                   },
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 6),
+          TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size.fromHeight(44),
+              foregroundColor: widget.highRisk ? Neon.orange : pal.accent,
+            ),
+            onPressed: armed
+                ? () {
+                    Haptics.send();
+                    Navigator.pop(context, PermissionAnswer.always);
+                  }
+                : null,
+            child: Text(l.allowAlways, style: const TextStyle(fontWeight: FontWeight.w600)),
           ),
         ],
       ),

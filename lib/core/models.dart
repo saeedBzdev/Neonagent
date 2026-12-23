@@ -272,7 +272,11 @@ class AppSettings {
   }) : policies = policies ?? {},
        denyList = denyList ?? List.of(kDefaultDenyList);
 
-  ToolPolicy policyFor(String tool) => policies[tool] ?? ToolPolicy.ask;
+  /// Read-only tools run without asking unless the user changed them;
+  /// everything else asks first.
+  static const lowRiskTools = {'web_search', 'fetch_url', 'datetime', 'file_list', 'file_read'};
+
+  ToolPolicy policyFor(String tool) => policies[tool] ?? (lowRiskTools.contains(tool) ? ToolPolicy.allow : ToolPolicy.ask);
 
   Map<String, dynamic> toJson() => {
     'language': language,

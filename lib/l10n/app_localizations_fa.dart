@@ -162,6 +162,9 @@ class LFa extends L {
   String get allowOnce => 'اجازه';
 
   @override
+  String get allowAlways => 'همیشه برای این ابزار اجازه بده';
+
+  @override
   String get deny => 'رد';
 
   @override

@@ -317,6 +317,12 @@ abstract class L {
   /// **'اجازه'**
   String get allowOnce;
 
+  /// No description provided for @allowAlways.
+  ///
+  /// In en, this message translates to:
+  /// **'Always allow this tool'**
+  String get allowAlways;
+
   /// No description provided for @deny.
   ///
   /// In fa, this message translates to:
