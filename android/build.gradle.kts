@@ -19,6 +19,15 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// Release "lint vital" crashes inside webview_flutter_android on the CI JDK 17
+// (lint itself fails on List.removeLast in AndroidWebkitLibrary.g.kt); it is a
+// check, not part of the APK, so it is skipped for every module.
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital")) enabled = false
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
