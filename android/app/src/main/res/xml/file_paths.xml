@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files Neon Agent can hand to other apps ("Open with…" / Share) and the camera's output. -->
+<paths>
+    <files-path name="workspace" path="workspace/" />
+    <cache-path name="camera" path="camera/" />
+</paths>

@@ -46,7 +46,7 @@ class Attachment {
   final String path;
   final String name;
   final String mime;
-  final String kind; // image | text | pdf
+  final String kind; // image | text | pdf | doc (docx/pptx/xlsx/odt, text extracted) | file (other binary)
   final int size;
 
   /// Extracted text of a PDF (a sidecar file in the workspace), if any.
@@ -169,6 +169,9 @@ class ChatMessage {
   String reasoning;
   final List<ToolCallRec> toolCalls;
   final List<Attachment> attachments;
+
+  /// Workspace files the agent made in the turn this message ends (artifact cards).
+  final List<String> artifacts;
   String? error;
   String? provider; // which provider answered
   final DateTime at;
@@ -180,12 +183,14 @@ class ChatMessage {
     this.reasoning = '',
     List<ToolCallRec>? toolCalls,
     List<Attachment>? attachments,
+    List<String>? artifacts,
     this.error,
     this.provider,
     DateTime? at,
   }) : id = id ?? newId(),
        toolCalls = toolCalls ?? [],
        attachments = attachments ?? [],
+       artifacts = artifacts ?? [],
        at = at ?? DateTime.now();
 
   Map<String, dynamic> toJson() => {
@@ -195,6 +200,7 @@ class ChatMessage {
     if (reasoning.isNotEmpty) 'reasoning': reasoning,
     if (toolCalls.isNotEmpty) 'toolCalls': toolCalls.map((t) => t.toJson()).toList(),
     if (attachments.isNotEmpty) 'attachments': attachments.map((a) => a.toJson()).toList(),
+    if (artifacts.isNotEmpty) 'artifacts': artifacts,
     if (error != null) 'error': error,
     if (provider != null) 'provider': provider,
     'at': at.millisecondsSinceEpoch,
@@ -207,6 +213,7 @@ class ChatMessage {
     reasoning: j['reasoning'] as String? ?? '',
     toolCalls: [for (final t in (j['toolCalls'] as List? ?? [])) ToolCallRec.fromJson(Map<String, dynamic>.from(t as Map))],
     attachments: [for (final a in (j['attachments'] as List? ?? [])) Attachment.fromJson(Map<String, dynamic>.from(a as Map))],
+    artifacts: [for (final a in (j['artifacts'] as List? ?? [])) a.toString()],
     error: j['error'] as String?,
     provider: j['provider'] as String?,
     at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int? ?? 0),
@@ -408,6 +415,12 @@ class AppSettings {
   String theme; // system | light | dark
   int maxSteps;
   String systemPrompt; // empty = per-language default
+
+  /// "Custom instructions / memory": facts and preferences added to every chat.
+  String customInstructions;
+
+  /// Advanced: another Keenable proxy URL (empty = the app's own).
+  String searchProxyUrl;
   Map<String, ToolPolicy> policies;
   List<String> denyList;
 
@@ -420,6 +433,8 @@ class AppSettings {
     this.theme = 'system',
     this.maxSteps = 8,
     this.systemPrompt = '',
+    this.customInstructions = '',
+    this.searchProxyUrl = '',
     Map<String, ToolPolicy>? policies,
     List<String>? denyList,
     this.imageProviderId,
@@ -438,6 +453,8 @@ class AppSettings {
     'theme': theme,
     'maxSteps': maxSteps,
     'systemPrompt': systemPrompt,
+    if (customInstructions.isNotEmpty) 'customInstructions': customInstructions,
+    if (searchProxyUrl.isNotEmpty) 'searchProxyUrl': searchProxyUrl,
     'policies': policies.map((k, v) => MapEntry(k, v.name)),
     'denyList': denyList,
     if (imageProviderId != null) 'imageProviderId': imageProviderId,
@@ -449,6 +466,8 @@ class AppSettings {
     theme: normalizeThemeSetting(j['theme'] as String?),
     maxSteps: j['maxSteps'] as int? ?? 8,
     systemPrompt: j['systemPrompt'] as String? ?? '',
+    customInstructions: j['customInstructions'] as String? ?? '',
+    searchProxyUrl: j['searchProxyUrl'] as String? ?? '',
     policies: {
       for (final e in (j['policies'] as Map? ?? {}).entries)
         e.key as String: ToolPolicy.values.firstWhere((p) => p.name == e.value, orElse: () => ToolPolicy.ask),

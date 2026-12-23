@@ -20,6 +20,8 @@ dependencies:
   html: ^0.15.8
   path: ^1.9.0
   flutter_markdown_plus: ^1.1.0
+  webview_flutter: ^4.14.1
+  markdown: ^7.4.0
 
 dev_dependencies:
   flutter_test:

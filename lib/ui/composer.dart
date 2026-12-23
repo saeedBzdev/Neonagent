@@ -20,8 +20,14 @@ class Composer extends StatefulWidget {
   final List<Attachment> attachments;
   final ValueChanged<Attachment>? onRemoveAttachment;
   final String workspace;
+
+  /// The input holds an edit of the last message; shows a small banner with cancel.
+  final bool editing;
+  final VoidCallback? onCancelEdit;
   const Composer({
     super.key,
+    this.editing = false,
+    this.onCancelEdit,
     required this.controller,
     required this.running,
     required this.onSend,
@@ -67,7 +73,7 @@ class _ComposerState extends State<Composer> {
     if (h != _hasText) setState(() => _hasText = h);
   }
 
-  bool get _canSend => _hasText || widget.attachments.isNotEmpty;
+  bool get _canSend => _hasText || (!widget.editing && widget.attachments.isNotEmpty);
 
   void _send() {
     if (!_canSend || widget.running) return;
@@ -102,7 +108,26 @@ class _ComposerState extends State<Composer> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (widget.attachments.isNotEmpty)
+                if (widget.editing)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(14, 6, 4, 0),
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_outlined, size: 16, color: pal.accent),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(l.editingMessage, style: TextStyle(color: pal.muted, fontSize: 13)),
+                        ),
+                        IconButton(
+                          tooltip: l.cancel,
+                          onPressed: widget.onCancelEdit,
+                          style: IconButton.styleFrom(minimumSize: const Size(40, 40)),
+                          icon: Icon(Icons.close_rounded, size: 18, color: pal.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (widget.attachments.isNotEmpty && !widget.editing)
                   SizedBox(
                     height: 78,
                     child: ListView.separated(
@@ -126,12 +151,20 @@ class _ComposerState extends State<Composer> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     if (widget.onAttach != null)
-                      IconButton(
-                        tooltip: l.attach,
-                        onPressed: widget.running ? null : widget.onAttach,
-                        style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-                        icon: Icon(Icons.add_rounded, color: pal.text, size: 26),
+                      // A visible, labelled attach button at the start edge (right in RTL).
+                      Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: IconButton(
+                          tooltip: l.attach,
+                          onPressed: widget.running || widget.editing ? null : widget.onAttach,
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(40, 40),
+                            backgroundColor: pal.dark ? pal.surfaceHigh : pal.bg,
+                          ),
+                          icon: Icon(Icons.add_rounded, color: pal.text, size: 24),
+                        ),
                       ),
+                    const SizedBox(width: 4),
                     Expanded(
                       child: TextField(
                         controller: widget.controller,

@@ -1,22 +1,30 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
 import '../core/llm.dart' show kMaxImagesPerMessage;
+import '../core/mcp.dart' show splitMcpName;
 import '../core/models.dart';
 import '../l10n/app_localizations.dart';
 import '../tools/image_tools.dart' show imagePathsIn;
 import 'attachments.dart';
 import 'composer.dart';
-import 'markdown_style.dart';
+import 'artifact_view.dart';
+import 'markdown_extras.dart';
 import 'motion.dart';
 import 'permission_sheet.dart';
 import 'settings_page.dart';
 import 'theme.dart';
+
+/// A tool's name for people: its translated label, or "server · tool" for MCP tools.
+String toolTitle(L l, String name) {
+  final mcp = splitMcpName(name);
+  if (mcp != null) return '${mcp.$1} · ${mcp.$2.replaceAll('_', ' ')}';
+  return l.toolLabel(name);
+}
 
 TextDirection dirOf(String s, TextDirection fallback) {
   final t = s.trim();
@@ -86,10 +94,18 @@ class _ChatPageState extends State<ChatPage> {
   /// Files picked for the next message (already copied into the workspace).
   final List<Attachment> _pending = [];
 
+  /// The attach sheet: photos (Android photo picker), camera, or any file.
   Future<void> _attach() async {
+    final source = await showAttachSheet(context);
+    if (source == null || !mounted) return;
+    await _pick(source);
+  }
+
+  Future<void> _pick(String source) async {
     final l = L.of(context);
     try {
-      final r = await s.pickAttachments();
+      final room = kMaxImagesPerMessage - _pending.where((x) => x.isImage).length;
+      final r = await s.pickAttachments(source: source, maxItems: room.clamp(1, kMaxImagesPerMessage));
       if (!mounted) return;
       var limited = false;
       for (final a in r.files) {
@@ -117,8 +133,30 @@ class _ChatPageState extends State<ChatPage> {
     s.discardAttachment(a);
   }
 
+  /// Set while the composer holds an edit of the last user message.
+  bool _editing = false;
+
+  void _startEdit(ChatMessage m) {
+    Haptics.tap();
+    setState(() => _editing = true);
+    _input.text = m.content;
+    _input.selection = TextSelection.collapsed(offset: _input.text.length);
+  }
+
+  void _cancelEdit() {
+    setState(() => _editing = false);
+    _input.clear();
+  }
+
   void _send() {
     final t = _input.text;
+    if (_editing) {
+      if (t.trim().isEmpty || s.isRunning) return;
+      _input.clear();
+      setState(() => _editing = false);
+      s.editAndResend(t, defaultPrompt: L.of(context).defaultSystemPrompt);
+      return;
+    }
     if ((t.trim().isEmpty && _pending.isEmpty) || s.isRunning) return;
     final files = List.of(_pending);
     _input.clear();
@@ -180,11 +218,17 @@ class _ChatPageState extends State<ChatPage> {
                             itemBuilder: (context, i) {
                               final m = chat.messages[i];
                               final isLast = i == chat.messages.length - 1;
+                              final lastUser = m.role == 'user' && !chat.messages.skip(i + 1).any((x) => x.role == 'user');
                               final prevUser = i > 0 && chat.messages[i - 1].role == 'user';
                               return EnterFade(
                                 key: ValueKey(m.id),
                                 child: m.role == 'user'
-                                    ? _UserBubble(msg: m, workspace: s.workspaceDir, first: i == 0)
+                                    ? _UserBubble(
+                                        msg: m,
+                                        workspace: s.workspaceDir,
+                                        first: i == 0,
+                                        onEdit: lastUser && !s.isRunning && m.content.isNotEmpty ? () => _startEdit(m) : null,
+                                      )
                                     : _AssistantBlock(
                                         msg: m,
                                         workspace: s.workspaceDir,
@@ -203,6 +247,8 @@ class _ChatPageState extends State<ChatPage> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: kContentWidth + 24),
                   child: Composer(
+                    editing: _editing,
+                    onCancelEdit: _cancelEdit,
                     controller: _input,
                     running: s.isRunning,
                     onSend: _send,
@@ -351,6 +397,32 @@ class _ChatRow extends StatelessWidget {
     if (ok) await state.deleteChat(chat.id);
   }
 
+  Future<void> _actions(BuildContext context) async {
+    final l = L.of(context);
+    Haptics.tap();
+    final a = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(leading: const Icon(Icons.drive_file_rename_outline), title: Text(l.renameChat), onTap: () => Navigator.pop(ctx, 'rename')),
+            ListTile(
+              leading: Icon(Icons.delete_outline, color: ctx.pal.error),
+              title: Text(l.delete, style: TextStyle(color: ctx.pal.error)),
+              onTap: () => Navigator.pop(ctx, 'delete'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted) return;
+    if (a == 'rename') await renameChatDialog(context, state, chat);
+    if (a == 'delete' && context.mounted) await _confirmDelete(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -396,7 +468,7 @@ class _ChatRow extends StatelessWidget {
               state.openChat(c.id);
               Navigator.pop(context);
             },
-            onLongPress: () => _confirmDelete(context),
+            onLongPress: () => _actions(context),
             child: SizedBox(
               height: 48,
               child: Row(
@@ -422,9 +494,9 @@ class _ChatRow extends StatelessWidget {
                   ),
                   if (sel)
                     IconButton(
-                      tooltip: l.delete,
-                      icon: Icon(Icons.delete_outline, size: 20, color: pal.muted),
-                      onPressed: () => _confirmDelete(context),
+                      tooltip: l.chatOptions,
+                      icon: Icon(Icons.more_horiz_rounded, size: 20, color: pal.muted),
+                      onPressed: () => _actions(context),
                     )
                   else
                     const SizedBox(width: 16),
@@ -432,6 +504,74 @@ class _ChatRow extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> renameChatDialog(BuildContext context, AppState state, Chat chat) async {
+  final l = L.of(context);
+  final c = TextEditingController(text: chat.title);
+  final r = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l.renameChat),
+      content: TextField(
+        controller: c,
+        autofocus: true,
+        maxLength: 80,
+        decoration: InputDecoration(labelText: l.chatName),
+        onSubmitted: (v) => Navigator.pop(ctx, v),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(l.save)),
+      ],
+    ),
+  );
+  if (r != null) await state.renameChat(chat.id, r);
+}
+
+/// Bottom sheet behind the composer's + button. Returns gallery | camera | files.
+Future<String?> showAttachSheet(BuildContext context) {
+  Haptics.tap();
+  return showModalBottomSheet<String>(context: context, showDragHandle: true, builder: (ctx) => const AttachSheet());
+}
+
+class AttachSheet extends StatelessWidget {
+  const AttachSheet({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final pal = context.pal;
+    Widget option(String value, IconData icon, String title, String hint) => ListTile(
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(20, 4, 20, 4),
+      leading: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(color: pal.accentSoft, borderRadius: BorderRadius.circular(14)),
+        child: Icon(icon, color: pal.accent, size: 22),
+      ),
+      title: Text(title, style: TextStyle(color: pal.text, fontWeight: FontWeight.w500, fontSize: 15.5)),
+      subtitle: Text(hint, style: TextStyle(color: pal.muted, fontSize: 13)),
+      onTap: () => Navigator.pop(context, value),
+    );
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 8),
+              child: Text(l.attach, style: TextStyle(color: pal.text, fontSize: 17, fontWeight: FontWeight.w500)),
+            ),
+            option('gallery', Icons.photo_library_outlined, l.attachGallery, l.attachGalleryHint),
+            option('camera', Icons.photo_camera_outlined, l.attachCamera, l.attachCameraHint),
+            option('files', Icons.folder_open_outlined, l.attachFiles, l.attachFilesHint),
+          ],
         ),
       ),
     );
@@ -590,7 +730,8 @@ class _UserBubble extends StatelessWidget {
   final ChatMessage msg;
   final String workspace;
   final bool first;
-  const _UserBubble({required this.msg, required this.workspace, this.first = false});
+  final VoidCallback? onEdit;
+  const _UserBubble({required this.msg, required this.workspace, this.first = false, this.onEdit});
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
@@ -633,6 +774,11 @@ class _UserBubble extends StatelessWidget {
                   style: TextStyle(color: pal.text, fontSize: 15.5, height: 1.65),
                 ),
               ),
+            ),
+          if (onEdit != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: _SmallAction(tooltip: L.of(context).editMessage, icon: Icons.edit_outlined, onTap: onEdit!),
             ),
         ],
       ),
@@ -680,8 +826,13 @@ class _AssistantBlock extends StatelessWidget {
             Directionality(
               textDirection: dirOf(msg.content, dir),
               child: SelectionArea(
-                child: MarkdownBody(data: msg.content, styleSheet: markdownStyle(pal)),
+                child: AssistantMarkdown(data: msg.content, workspace: workspace),
               ),
+            ),
+          for (final a in msg.artifacts)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: ArtifactCard(key: ValueKey('art-$a'), path: a, workspace: workspace),
             ),
           if (working)
             Align(
@@ -692,7 +843,7 @@ class _AssistantBlock extends StatelessWidget {
               ),
             ),
           if (msg.error != null) _ErrorBox(error: msg.error!),
-          if (!streaming && (msg.content.isNotEmpty || msg.error != null))
+          if (!streaming && (msg.content.isNotEmpty || msg.error != null || msg.artifacts.isNotEmpty))
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Row(
@@ -922,6 +1073,7 @@ class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderState
 
 IconData toolIcon(String name) {
   if (name.startsWith('phone_')) return Icons.phone_android;
+  if (name.startsWith('mcp__')) return Icons.extension_outlined;
   return switch (name) {
     'web_search' => Icons.travel_explore,
     'generate_image' => Icons.image_outlined,
@@ -1034,7 +1186,7 @@ class _ToolCardState extends State<ToolCard> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                l.toolLabel(c.name),
+                                toolTitle(l, c.name),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(color: pal.text, fontWeight: FontWeight.w500, fontSize: 14.5, height: 1.4),
@@ -1076,7 +1228,7 @@ class _ToolCardState extends State<ToolCard> {
                 ),
               ),
             ),
-            if (c.name == 'generate_image' && c.status == ToolStatus.done && widget.workspace != null && imagePathsIn(c.result).isNotEmpty)
+            if (c.status == ToolStatus.done && widget.workspace != null && imagePathsIn(c.result).isNotEmpty)
               GeneratedImages(paths: imagePathsIn(c.result), workspace: widget.workspace!),
             // AnimatedSize asserts with a zero duration, so reduced motion swaps the body directly.
             if (m.reduced)

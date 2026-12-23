@@ -84,6 +84,11 @@ flutter {
     source = "../.."
 }
 
+dependencies {
+    // FileProvider for "Open with…" / Share and the camera output (already pulled in by the embedding; pinned here).
+    implementation("androidx.core:core:1.16.0")
+}
+
 // Strip tool for arm64 .so files: on GitHub Actions the NDK's llvm-strip (belt and braces —
 // AGP strips there too), in the linux-arm64 sandbox (no NDK) the host's aarch64 binutils strip.
 fun hostStrip(): File? {

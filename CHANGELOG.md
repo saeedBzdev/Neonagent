@@ -11,10 +11,22 @@
   - Tablets/landscape: conversation capped at a comfortable reading width; edge-to-edge system bars.
 - **Theme follows the phone by default**: light = pure white, dark = pure black. Settings → Theme: System / Light / Dark.
   Saved "Neon" (the old default) becomes System, "AMOLED" becomes Dark.
-- **Web search works on blocked networks**: realistic Chrome-on-Android headers (Accept-Language fa,en); 403/429, DuckDuckGo's 202 anomaly page and captcha / "verifying your browser" pages are treated as blocked and the next engine is tried.
-  Keyless order: DuckDuckGo → DuckDuckGo lite → Mojeek → Startpage → Brave → Bing.
-  Optional **Brave Search API** or **Tavily** key in Settings → Web search (stored in the Android Keystore); when set it is used first.
-  When everything is blocked the tool says so in one line: "search blocked by all engines; add a search API key in Settings → Web search".
+- **Web search and page reading via Keenable** (keenable.ai), with automatic fallbacks:
+  1. Neon Agent's Keenable proxy (`https://saeedbzdev.cv/api/keenable.php?ep=search|fetch`, header `X-Neon-App`): keyed search for everyone, no key inside the APK. Settings → Web search → Advanced can point it at another URL.
+  2. Your own Keenable API key (Settings → Web search, marked Recommended; Android Keystore) → `api.keenable.ai/v1/search` and `/v1/fetch` with `X-API-Key`.
+  3. Keyless Keenable (`/v1/search/public`, `/v1/fetch/public`, `X-Keenable-Title: Neon Agent`; rate-limited per IP).
+  4. Brave Search API / Tavily (only if you saved a key), then the free result pages: DuckDuckGo → DuckDuckGo lite → Mojeek → Startpage → Brave → Bing → a public SearXNG instance (rotating).
+  Requests use realistic Chrome-on-Android headers (Accept-Language fa,en); 403/429, DuckDuckGo's 202 anomaly page and captcha pages count as blocked and the next engine is tried. Errors are one short line (e.g. "keenable-proxy rate limited").
+- **fetch_url**: Keenable fetch first (clean Markdown of the page), then a direct GET with browser headers, redirects followed, Latin-1/UTF-8 charset decoding, and short errors (page not found, the site blocked the request, timed out, not a text page).
+- **Attachments, easier to find and wider**: the + button in the composer is a clearly visible round button at the start edge (right in Persian). It opens a sheet: **Photos & gallery** (Android Photo Picker, several at once; older phones get the system image picker), **Camera** (one photo), **Files & documents** (system file picker, any type, several). Files are copied into `workspace/uploads/`.
+  Word/PowerPoint/Excel/OpenDocument (docx, pptx, xlsx, odt…) text is extracted on the phone and sent to the model like PDF text; other binary files (zip, audio…) are attached with their path instead of being refused.
+- **Artifacts you can open**: when the agent writes files (file_write, shell, generated images, MCP images), the reply ends with cards for them: a live preview for websites, the image itself, or the first lines of a note/code file, with **View** (full screen in the app), **Open with…**, **Share** and **Save to phone**.
+  Websites are served from their own folder by a small server on the phone's loopback (127.0.0.1, random path per site), so relative CSS, JS and ES modules load; the full-screen view has reload and "view source"; links out open in the browser.
+  Links in replies open in the browser, and workspace file paths written as `code` (e.g. `notes/menu.md`) open in the viewer.
+- **MCP servers** (Settings → Connections → MCP servers): add / edit / remove servers with name, URL, auth header (Authorization sends `Bearer <token>`, or e.g. `X-API-Key`) and a token kept in the Android Keystore, an on/off switch, connection status with tool count, and a Test button.
+  Streamable HTTP (JSON-RPC POST, JSON or SSE answers, `Mcp-Session-Id`, one automatic re-initialize on an expired session) with a fallback to the legacy HTTP+SSE transport. Each tool is offered to the agent as `mcp__<server>__<tool>` with its JSON schema; text and image results are supported (images are saved in `workspace/mcp/` and shown in the tool card). MCP tools ask before every use by default.
+  **Keenable** is a one-tap preset (`https://api.keenable.ai/mcp`, `X-API-Key`); while the built-in web_search / fetch_url are on, its search and fetch tools are not offered twice.
+- Chat: **copy button on code blocks** (with the language label, horizontally scrollable), **edit and resend** your last message, **rename** a chat (drawer: long-press or the ⋯ button on the open chat), and **Custom instructions & memory** in Settings → Agent (added to every chat's system prompt).
 
 ## [0.1.3] - 2026-12-23
 - Attachments: a new button in the composer picks one or more files or photos (JPG/PNG/WebP images; PDF, TXT, MD, CSV, JSON and code files). They show as removable thumbnails/chips above the input and as thumbnails in the sent message (tap an image to view it full screen and save it to the phone).

@@ -14,6 +14,8 @@ Future<void> main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final state = AppState(secrets: SecureSecretStore());
   await state.init(await const NativeBridge().filesDir());
+  // MCP servers connect in the background; a chat waits a few seconds for them at most.
+  state.mcp.ensureConnected();
   runApp(NeonAgentApp(state: state));
 }
 

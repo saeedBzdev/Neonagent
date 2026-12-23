@@ -1,0 +1,93 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:path/path.dart' as p;
+
+import 'artifacts.dart' show mimeOfPath;
+
+/// A tiny HTTP server on this phone's loopback that serves a website the
+/// agent wrote into the workspace, so its relative CSS, JS (including ES
+/// modules) and images load in the in-app preview exactly as on a real host.
+///
+/// Each served folder gets a random path prefix (`/<token>/…`); nothing
+/// outside the registered folders is reachable, and the server only listens
+/// on 127.0.0.1.
+class SiteServer {
+  SiteServer._();
+  static final SiteServer instance = SiteServer._();
+
+  HttpServer? _server;
+  final Map<String, String> _roots = {}; // token -> absolute folder
+  final _rand = Random.secure();
+
+  /// URL of [file] (absolute) served from its own folder.
+  Future<Uri> urlFor(String file) async {
+    final root = p.normalize(p.absolute(p.dirname(file)));
+    var token = _roots.entries.where((e) => e.value == root).map((e) => e.key).firstOrNull;
+    if (token == null) {
+      token = List.generate(16, (_) => 'abcdefghijklmnopqrstuvwxyz0123456789'[_rand.nextInt(36)]).join();
+      _roots[token] = root;
+    }
+    final s = await _start();
+    final rel = p.split(p.relative(file, from: root)).map(Uri.encodeComponent).join('/');
+    return Uri.parse('http://127.0.0.1:${s.port}/$token/$rel');
+  }
+
+  Future<HttpServer> _start() async {
+    final running = _server;
+    if (running != null) return running;
+    final s = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    s.listen(_handle, onError: (_) {});
+    return _server = s;
+  }
+
+  Future<void> _handle(HttpRequest req) async {
+    final res = req.response;
+    try {
+      final parts = req.uri.pathSegments;
+      final root = parts.isEmpty ? null : _roots[parts.first];
+      if (root == null || (req.method != 'GET' && req.method != 'HEAD')) {
+        res.statusCode = HttpStatus.notFound;
+        await res.close();
+        return;
+      }
+      var path = p.normalize(p.joinAll([root, ...parts.skip(1)]));
+      if (path != root && !p.isWithin(root, path)) {
+        res.statusCode = HttpStatus.forbidden;
+        await res.close();
+        return;
+      }
+      if (await Directory(path).exists()) path = p.join(path, 'index.html');
+      final f = File(path);
+      if (!await f.exists()) {
+        res.statusCode = HttpStatus.notFound;
+        res.headers.contentType = ContentType.html;
+        res.write('<!doctype html><meta charset="utf-8"><p style="font-family:sans-serif">Not found: ${p.basename(path)}</p>');
+        await res.close();
+        return;
+      }
+      final mime = mimeOfPath(path);
+      final text = mime.startsWith('text/') || mime == 'application/json' || mime == 'image/svg+xml' || mime == 'application/xml';
+      res.headers
+        ..set(HttpHeaders.contentTypeHeader, text ? '$mime; charset=utf-8' : mime)
+        ..set(HttpHeaders.cacheControlHeader, 'no-store');
+      res.contentLength = await f.length();
+      if (req.method == 'HEAD') {
+        await res.close();
+        return;
+      }
+      await res.addStream(f.openRead());
+      await res.close();
+    } catch (_) {
+      try {
+        res.statusCode = HttpStatus.internalServerError;
+        await res.close();
+      } catch (_) {}
+    }
+  }
+
+  Future<void> stop() async {
+    await _server?.close(force: true);
+    _server = null;
+  }
+}

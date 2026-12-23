@@ -424,13 +424,17 @@ Map<String, dynamic> userToWire(ChatMessage m, {String? workspace, bool includeI
           });
           add('[Image attached: ${a.name}]');
         }
-      case 'pdf':
+      case 'pdf' || 'doc':
+        final what = a.kind == 'pdf' ? 'PDF' : 'document';
         final t = a.textPath == null ? null : _readText(_resolve(workspace, a.textPath!));
         if (t != null && t.trim().isNotEmpty) {
-          add('--- Attached PDF: ${a.name} (workspace path: ${a.path}; extracted text) ---\n${_clipDoc(t)}\n--- end of ${a.name} ---');
+          add('--- Attached $what: ${a.name} (workspace path: ${a.path}; extracted text) ---\n${_clipDoc(t)}\n--- end of ${a.name} ---');
         } else {
-          add('[Attached PDF: ${a.name} (workspace path: ${a.path}). Its text could not be extracted on this device.]');
+          add('[Attached $what: ${a.name} (workspace path: ${a.path}). Its text could not be extracted on this device.]');
         }
+      case 'file':
+        add('[Attached file: ${a.name} (${a.mime.isEmpty ? 'binary' : a.mime}, ${a.size} bytes; workspace path: ${a.path}). '
+            'Binary content is not shown; use the shell or file tools on that path if needed.]');
       default:
         final t = _readText(full);
         if (t == null) {

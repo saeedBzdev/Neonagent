@@ -10,8 +10,11 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.webkit.MimeTypeMap
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -19,8 +22,9 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.util.zip.ZipFile
 
-/** Native side of `neonagent/native`: app dir, SAF picker/saver, app launcher, accessibility bridge. */
+/** Native side of `neonagent/native`: app dir, SAF/photo/camera pickers, saver, open-with/share, app launcher, accessibility bridge. */
 class MainActivity : FlutterActivity() {
     private var pendingPick: MethodChannel.Result? = null
     private var pendingPickMax = 1 shl 20
@@ -32,6 +36,7 @@ class MainActivity : FlutterActivity() {
     private var attachMaxImage = 1536 * 1024
     private var attachMaxDim = 1600
     private var attachMaxFile = 20 shl 20
+    private var cameraFile: File? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -75,14 +80,60 @@ class MainActivity : FlutterActivity() {
             }
             "pickAttachments" -> {
                 if (pendingAttach != null) { result.error("busy", "picker already open", null); return }
-                pendingAttach = result
                 attachDir = call.argument<String>("dir") ?: File(filesDir, "workspace/uploads").absolutePath
                 attachMaxImage = call.argument<Int>("maxImageBytes") ?: (1536 * 1024)
                 attachMaxDim = call.argument<Int>("maxDim") ?: 1600
                 attachMaxFile = call.argument<Int>("maxFileBytes") ?: (20 shl 20)
-                val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
-                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                startActivityForResult(i, REQ_ATTACH)
+                val source = call.argument<String>("source") ?: "files"
+                val i = when (source) {
+                    "gallery" -> galleryIntent(call.argument<Int>("maxItems") ?: 4)
+                    "camera" -> cameraIntent() ?: run { result.error("camera", "no camera app", null); return }
+                    else -> Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                        .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                }
+                pendingAttach = result
+                try {
+                    startActivityForResult(i, if (source == "camera") REQ_CAMERA else REQ_ATTACH)
+                } catch (e: Exception) {
+                    pendingAttach = null
+                    // No photo picker / camera app: fall back to the document picker for images.
+                    if (source == "gallery") {
+                        pendingAttach = result
+                        startActivityForResult(
+                            Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), REQ_ATTACH
+                        )
+                    } else {
+                        result.error("picker", e.message ?: "no app can handle this", null)
+                    }
+                }
+            }
+            "openFile" -> {
+                val f = File(call.argument<String>("path") ?: "")
+                if (!f.exists()) { result.error("missing", "file not found", null); return }
+                val mime = call.argument<String>("mime")?.takeIf { it.isNotEmpty() } ?: mimeOf(f)
+                val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
+                val share = call.argument<Boolean>("share") == true
+                val i = if (share) {
+                    Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+                } else {
+                    Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
+                }
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                try {
+                    startActivity(Intent.createChooser(i, call.argument<String>("title") ?: f.name))
+                    result.success(true)
+                } catch (e: Exception) {
+                    result.success(false)
+                }
+            }
+            "openUrl" -> {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(call.argument<String>("url") ?: "")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    result.success(true)
+                } catch (e: Exception) {
+                    result.success(false)
+                }
             }
             "a11yEnabled" -> result.success(a11y() != null)
             "openA11ySettings" -> {
@@ -164,6 +215,23 @@ class MainActivity : FlutterActivity() {
                     r.error("save", e.message, null)
                 }
             }
+            REQ_CAMERA -> {
+                val r = pendingAttach ?: return
+                pendingAttach = null
+                val shot = cameraFile
+                cameraFile = null
+                if (resultCode != Activity.RESULT_OK || shot == null || !shot.exists() || shot.length() == 0L) {
+                    shot?.delete(); r.success(emptyList<Any>()); return
+                }
+                val dir = attachDir
+                Thread {
+                    val out = try { listOf(importAttachment(Uri.fromFile(shot), dir)) } catch (e: Throwable) {
+                        listOf(mapOf("name" to "photo.jpg", "error" to (e.message ?: e.toString())))
+                    }
+                    shot.delete()
+                    runOnUiThread { r.success(out) }
+                }.start()
+            }
             REQ_ATTACH -> {
                 val r = pendingAttach ?: return
                 pendingAttach = null
@@ -209,6 +277,10 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun queryMeta(uri: Uri): Pair<String, Long> {
+        if (uri.scheme == "file") {
+            val f = File(uri.path ?: "")
+            return Pair(f.name, f.length())
+        }
         var name = "file"
         var size = -1L
         contentResolver.query(uri, null, null, null, null)?.use { c ->
@@ -239,8 +311,9 @@ class MainActivity : FlutterActivity() {
     private fun importAttachment(uri: Uri, dirPath: String): Map<String, Any?> {
         val dir = File(dirPath).apply { mkdirs() }
         val (name, size) = queryMeta(uri)
-        val mime = contentResolver.getType(uri) ?: ""
         val ext = name.substringAfterLast('.', "").lowercase()
+        val mime = (if (uri.scheme == "file") null else contentResolver.getType(uri))
+            ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: ""
         if (size > attachMaxFile) return mapOf("name" to name, "error" to "too large")
         val isImage = mime.startsWith("image/") || ext in setOf("jpg", "jpeg", "png", "webp", "heic", "heif")
         if (isImage) {
@@ -265,11 +338,13 @@ class MainActivity : FlutterActivity() {
         val n = dest.inputStream().use { it.read(head) }
         val binary = n > 0 && head.take(n).any { it.toInt() == 0 }
         val isPdf = mime == "application/pdf" || ext == "pdf"
+        val office = officeText(dest, ext)
         val res = mutableMapOf<String, Any?>(
             "name" to name, "path" to dest.absolutePath, "mime" to mime, "size" to copied,
-            "kind" to (if (isPdf) "pdf" else "other"), "binary" to binary,
+            "kind" to (if (isPdf) "pdf" else if (office != null) "doc" else "other"), "binary" to binary,
         )
         if (isPdf) res["pdfText"] = pdfText(dest)
+        if (office != null) res["docText"] = office
         return res
     }
 
@@ -329,6 +404,69 @@ class MainActivity : FlutterActivity() {
             "kind" to "image", "binary" to true, "width" to flat.width, "height" to flat.height)
     }
 
+    /** Android Photo Picker (multiple) on Android 13+ or where backported; GET_CONTENT for images otherwise. */
+    private fun galleryIntent(max: Int): Intent {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val limit = try { MediaStore.getPickImagesMaxLimit() } catch (e: Throwable) { max }
+            val i = Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
+            val n = minOf(max, limit)
+            if (n > 1) i.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, n)
+            return i
+        }
+        return Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+    }
+
+    /** ACTION_IMAGE_CAPTURE into a private cache file shared through our FileProvider. */
+    private fun cameraIntent(): Intent? {
+        val dir = File(cacheDir, "camera").apply { mkdirs() }
+        val f = File(dir, "photo_${System.currentTimeMillis().toString(36)}.jpg")
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
+        cameraFile = f
+        return Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri)
+            .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    private fun mimeOf(f: File): String {
+        val ext = f.extension.lowercase()
+        return when (ext) {
+            "md", "markdown" -> "text/markdown"
+            "dart", "kt", "py", "js", "ts", "json", "csv", "txt", "log", "yaml", "yml" -> "text/plain"
+            else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
+        }
+    }
+
+    /** Plain text of a .docx / .pptx / .xlsx / .odt (their XML parts, tags stripped); null for anything else. */
+    private fun officeText(f: File, ext: String): String? {
+        if (ext !in setOf("docx", "pptx", "xlsx", "odt", "odp", "ods")) return null
+        return try {
+            ZipFile(f).use { z ->
+                val parts = z.entries().toList().map { it.name }.filter { n ->
+                    when (ext) {
+                        "docx" -> n == "word/document.xml"
+                        "pptx" -> n.startsWith("ppt/slides/slide") && n.endsWith(".xml")
+                        "xlsx" -> n == "xl/sharedStrings.xml" || (n.startsWith("xl/worksheets/sheet") && n.endsWith(".xml"))
+                        else -> n == "content.xml"
+                    }
+                }.sortedWith(compareBy({ it.length }, { it }))
+                val sb = StringBuilder()
+                for (p in parts) {
+                    if (sb.length > 400_000) break
+                    val xml = z.getInputStream(z.getEntry(p)).use { it.readBytes().toString(Charsets.UTF_8) }
+                    val t = xml
+                        .replace(Regex("</w:p>|</a:p>|</text:p>|</text:h>|</row>|<w:br/>|<w:tab/>"), "\n")
+                        .replace(Regex("</c>|</si>"), "\t")
+                        .replace(Regex("<[^>]+>"), "")
+                        .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
+                    sb.append(t.trim()).append("\n\n")
+                }
+                sb.toString().replace(Regex("\n{3,}"), "\n\n").trim().ifEmpty { null }
+            }
+        } catch (e: Throwable) {
+            null
+        }
+    }
+
     /** Text of a PDF via PdfRenderer (Android 15+ only); null when unavailable. */
     private fun pdfText(f: File): String? = if (Build.VERSION.SDK_INT >= 35) pdfText35(f) else null
 
@@ -357,6 +495,7 @@ class MainActivity : FlutterActivity() {
         private const val REQ_PICK = 4101
         private const val REQ_SAVE = 4102
         private const val REQ_ATTACH = 4103
+        private const val REQ_CAMERA = 4104
         private const val MAX_ATTACH = 10
     }
 }

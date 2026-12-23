@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/models.dart';
 import '../l10n/app_localizations.dart';
-import 'chat_page.dart' show toolIcon;
+import 'chat_page.dart' show toolIcon, toolTitle;
 import 'motion.dart';
 import 'theme.dart';
 
@@ -91,7 +91,7 @@ class _PermissionSheetState extends State<PermissionSheet> {
           ),
           const SizedBox(height: 16),
           Text(
-            l.confirmTitle(l.toolLabel(c.name)),
+            l.confirmTitle(toolTitle(l, c.name)),
             textAlign: TextAlign.center,
             style: TextStyle(color: pal.text, fontSize: 20, fontWeight: FontWeight.w500, height: 1.45),
           ),

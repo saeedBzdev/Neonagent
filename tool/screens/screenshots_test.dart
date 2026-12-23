@@ -14,7 +14,9 @@ import 'package:neonagent/core/llm.dart';
 import 'package:neonagent/core/models.dart';
 import 'package:neonagent/core/secrets.dart';
 import 'package:neonagent/main.dart';
+import 'package:neonagent/ui/mcp_page.dart';
 import 'package:neonagent/ui/settings_page.dart';
+import 'package:path/path.dart' as p;
 
 Future<void> loadFonts() async {
   Future<void> load(String family, List<String> files) async {
@@ -132,6 +134,46 @@ Chat enChat() => Chat(
   ],
 );
 
+/// A chat where the agent built a small website (files really exist in the workspace).
+Future<Chat> siteChat(AppState s) async {
+  final dir = Directory(p.join(s.workspaceDir, 'cafe-site'))..createSync(recursive: true);
+  File(p.join(dir.path, 'index.html')).writeAsStringSync(
+    '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>کافه نئون — منو</title>'
+    '<link rel="stylesheet" href="style.css"></head><body><h1>کافه نئون</h1><p>منوی امروز</p><script src="app.js"></script></body></html>',
+  );
+  File(p.join(dir.path, 'style.css')).writeAsStringSync('body{font-family:sans-serif;margin:0;padding:24px}');
+  File(p.join(dir.path, 'app.js')).writeAsStringSync('document.title += "";');
+  File(p.join(s.workspaceDir, 'notes', 'menu.md'))
+    ..createSync(recursive: true)
+    ..writeAsStringSync('# منوی کافه\n\n- اسپرسو — ۸۵ هزار\n- لاته — ۱۱۰ هزار\n- کیک شکلاتی — ۹۵ هزار\n');
+  return Chat(
+    title: 'سایت منوی کافه',
+    messages: [
+      ChatMessage(role: 'user', content: 'یک سایت ساده و تمیز برای منوی کافه‌ام بساز.'),
+      ChatMessage(
+        role: 'assistant',
+        provider: 'Vaaya',
+        toolCalls: [
+          for (final f in ['index.html', 'style.css', 'app.js'])
+            ToolCallRec(
+              id: f,
+              name: 'file_write',
+              args: '{"path": "cafe-site/$f", "content": "..."}',
+              status: ToolStatus.done,
+              result: 'wrote 600 chars to cafe-site/$f',
+            ),
+        ],
+      ),
+      ChatMessage(
+        role: 'assistant',
+        provider: 'Vaaya',
+        content: 'سایت آماده است: یک صفحهٔ راست‌به‌چپ با منو و قیمت‌ها. فهرست اقلام را هم در `notes/menu.md` گذاشتم.',
+        artifacts: ['cafe-site/index.html', 'notes/menu.md'],
+      ),
+    ],
+  );
+}
+
 void main() {
   setUpAll(loadFonts);
 
@@ -201,6 +243,42 @@ void main() {
       );
     });
 
+    testWidgets('$tag – Persian chat with artifact cards (website + note)', (tester) async {
+      late AppState s;
+      late Chat c;
+      await tester.runAsync(() async {
+        s = await seeded('fa');
+        c = await siteChat(s);
+      });
+      s.chats[c.id] = c;
+      s.openChat(c.id);
+      await shot(
+        tester,
+        NeonAgentApp(state: s),
+        'artifact-$tag.png',
+        brightness: b,
+        after: () async {
+          await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+
+    testWidgets('$tag – Persian attach sheet', (tester) async {
+      late AppState s;
+      await tester.runAsync(() async => s = await seeded('fa'));
+      await shot(
+        tester,
+        NeonAgentApp(state: s),
+        'attach-$tag.png',
+        brightness: b,
+        after: () async {
+          await tester.tap(find.byTooltip('پیوست فایل یا عکس'));
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+
     testWidgets('$tag – Persian settings', (tester) async {
       late AppState s;
       await tester.runAsync(() async => s = await seeded('fa'));
@@ -254,6 +332,12 @@ void main() {
       );
     });
   }
+
+  testWidgets('Persian MCP servers with Keenable preset', (tester) async {
+    late AppState s;
+    await tester.runAsync(() async => s = await seeded('fa'));
+    await shot(tester, NeonAgentApp(state: s, home: McpServersPage(state: s)), 'mcp-light.png');
+  });
 
   testWidgets('Persian providers & key pool', (tester) async {
     late AppState s;

@@ -14,7 +14,9 @@ import '../tools/system_tools.dart';
 import '../tools/tool.dart';
 import '../tools/web_tools.dart';
 import 'agent.dart';
+import 'artifacts.dart';
 import 'llm.dart';
+import 'mcp.dart';
 import 'models.dart';
 import 'native.dart';
 import 'permissions.dart';
@@ -56,6 +58,7 @@ class AppState extends ChangeNotifier {
   AppSettings settings = AppSettings();
   List<ProviderConfig> providers = [];
   List<SshHost> sshHosts = [];
+  List<McpServerConfig> mcpServers = [];
   final Map<String, Chat> chats = {};
   String? currentId;
   final Map<String, CancelToken> running = {};
@@ -63,15 +66,23 @@ class AppState extends ChangeNotifier {
   late final ProviderPool pool;
   late final PermissionGate gate;
   late final Agent agent;
+  late final McpManager mcp;
 
   AppState({required this.secrets, this.native = const NativeBridge(), this.httpClient}) {
     pool = ProviderPool(providers: () => providers, keyFor: (id) => secrets.read(apiKeyId(id)), clientFactory: httpClient)
       ..onStatusChange = notifyListeners;
     gate = PermissionGate(policyOf: (t) => settings.policyFor(t));
     agent = Agent(pool: pool, tools: buildTools, gate: gate, workspace: () => workspaceDir);
+    mcp = McpManager(
+      servers: () => mcpServers,
+      secretFor: secrets.read,
+      clientFactory: httpClient,
+      workspace: () => _ready ? workspaceDir : null,
+    )..onChange = notifyListeners;
   }
 
   String get workspaceDir => p.join(dataDir, 'workspace');
+  bool _ready = false;
 
   Future<void> init(String dir) async {
     dataDir = dir;
@@ -82,6 +93,8 @@ class AppState extends ChangeNotifier {
     if (s != null) settings = AppSettings.fromJson(jsonDecode(s) as Map<String, dynamic>);
     final pr = _cfg.get('providers');
     if (pr != null) providers = [for (final e in jsonDecode(pr) as List) ProviderConfig.fromJson(Map<String, dynamic>.from(e as Map))];
+    final mc = _cfg.get('mcp');
+    if (mc != null) mcpServers = [for (final e in jsonDecode(mc) as List) McpServerConfig.fromJson(Map<String, dynamic>.from(e as Map))];
     final sh = _cfg.get('ssh');
     if (sh != null) sshHosts = [for (final e in jsonDecode(sh) as List) SshHost.fromJson(Map<String, dynamic>.from(e as Map))];
     for (final v in _chats.values) {
@@ -91,11 +104,17 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
     }
     await Directory(workspaceDir).create(recursive: true);
+    _ready = true;
   }
 
-  List<AgentTool> buildTools() => [
-    WebSearchTool(client: httpClient, keyFor: secrets.read),
-    FetchUrlTool(client: httpClient),
+  List<AgentTool> buildTools() {
+    final own = _ownTools();
+    return [...own, ...mcp.tools(builtIn: {for (final t in own) t.name}).where((t) => settings.policyFor(t.name) != ToolPolicy.deny)];
+  }
+
+  List<AgentTool> _ownTools() => [
+    WebSearchTool(client: httpClient, keyFor: secrets.read, proxyUrl: () => settings.searchProxyUrl),
+    FetchUrlTool(client: httpClient, keyFor: secrets.read, proxyUrl: () => settings.searchProxyUrl),
     if (imageGenConfig() != null)
       GenerateImageTool(config: imageGenConfig, keyFor: (id) => secrets.read(apiKeyId(id)), root: () => workspaceDir, client: httpClient),
     FileListTool(() => workspaceDir),
@@ -132,12 +151,18 @@ class AppState extends ChangeNotifier {
 
   String get uploadsDir => p.join(workspaceDir, 'uploads');
 
-  /// Opens the system picker and copies the chosen files into `uploads/`.
+  /// Opens a picker and copies the chosen files into `uploads/`.
+  /// [source]: `gallery` (photo picker), `camera` or `files` (any document).
   /// Returns the usable attachments and the names of files that were refused
-  /// (unsupported type, too large, unreadable).
-  Future<({List<Attachment> files, List<String> rejected})> pickAttachments() async {
+  /// (too large, unreadable, or an image Android could not decode).
+  Future<({List<Attachment> files, List<String> rejected})> pickAttachments({String source = 'files', int maxItems = 4}) async {
     await Directory(uploadsDir).create(recursive: true);
-    final raw = await native.pickAttachments(dir: uploadsDir, maxImageBytes: kMaxImageBytes);
+    final raw = await native.pickAttachments(dir: uploadsDir, source: source, maxItems: maxItems, maxImageBytes: kMaxImageBytes);
+    return importPicked(raw);
+  }
+
+  /// Turns the native picker's per-file maps into [Attachment]s (testable without a device).
+  Future<({List<Attachment> files, List<String> rejected})> importPicked(List<Map<String, dynamic>> raw) async {
     final files = <Attachment>[];
     final rejected = <String>[];
     for (final r in raw) {
@@ -148,20 +173,28 @@ class AppState extends ChangeNotifier {
         continue;
       }
       final mime = r['mime']?.toString() ?? '';
-      final kind = r['kind'] == 'image' ? 'image' : attachmentKind(name, mime, binary: r['binary'] == true && r['kind'] != 'pdf');
-      if (kind == null || (kind == 'image' && r['kind'] != 'image')) {
-        // Unsupported (binary) file, or an image Android could not decode.
+      final nativeKind = r['kind']?.toString();
+      final binary = r['binary'] == true && nativeKind != 'pdf' && nativeKind != 'doc';
+      var kind = nativeKind == 'image'
+          ? 'image'
+          : nativeKind == 'doc'
+          ? 'doc'
+          : attachmentKind(name, mime, binary: binary);
+      if (kind == 'image' && nativeKind != 'image') {
+        // An image Android could not decode.
         rejected.add(name);
         try {
           await File(path).delete();
         } catch (_) {}
         continue;
       }
+      // Any other binary (zip, apk, audio…) still goes into the workspace; the model gets its path.
+      kind ??= 'file';
       String? textPath;
-      final pdfText = r['pdfText'];
-      if (kind == 'pdf' && pdfText is String && pdfText.trim().isNotEmpty) {
+      final extracted = r['pdfText'] ?? r['docText'];
+      if ((kind == 'pdf' || kind == 'doc') && extracted is String && extracted.trim().isNotEmpty) {
         final side = File('$path.txt');
-        await side.writeAsString(pdfText);
+        await side.writeAsString(extracted);
         textPath = p.relative(side.path, from: workspaceDir);
       }
       files.add(
@@ -203,6 +236,21 @@ class AppState extends ChangeNotifier {
     notifyListeners(); // apply instantly, then persist
     await _cfg.put('ssh', jsonEncode(sshHosts.map((e) => e.toJson()).toList()));
   }
+
+  Future<void> saveMcpServers() async {
+    notifyListeners();
+    await _cfg.put('mcp', jsonEncode(mcpServers.map((e) => e.toJson()).toList()));
+  }
+
+  Future<void> deleteMcpServer(McpServerConfig s) async {
+    mcpServers.remove(s);
+    mcp.forget(s.id);
+    await secrets.delete(mcpSecretId(s.id));
+    await saveMcpServers();
+  }
+
+  /// Built-in tool names in use (for MCP de-duplication in Settings).
+  Set<String> get builtInToolNames => {for (final t in _ownTools()) t.name};
 
   Future<void> deleteProvider(ProviderConfig pc) async {
     providers.remove(pc);
@@ -271,6 +319,39 @@ class AppState extends ChangeNotifier {
     await _run(c, defaultPrompt);
   }
 
+  /// Replaces the last user message with [text] (same attachments), drops
+  /// the replies after it and runs the agent again.
+  Future<void> editAndResend(String text, {required String defaultPrompt}) async {
+    final c = current;
+    final t = text.trim();
+    if (c == null || isRunning || t.isEmpty) return;
+    final i = c.messages.lastIndexWhere((m) => m.role == 'user');
+    if (i < 0) return;
+    final old = c.messages[i];
+    c.messages.removeRange(i, c.messages.length);
+    c.messages.add(ChatMessage(role: 'user', content: t, attachments: old.attachments));
+    await _run(c, defaultPrompt);
+  }
+
+  /// Renames a chat (empty keeps the old title).
+  Future<void> renameChat(String id, String title) async {
+    final c = chats[id];
+    final t = title.trim();
+    if (c == null || t.isEmpty) return;
+    c.title = t.length > 80 ? t.substring(0, 80) : t;
+    notifyListeners();
+    await _chats.put(c.id, jsonEncode(c.toJson()));
+  }
+
+  /// The system prompt sent to the model: the default (or the user's own
+  /// system prompt) plus their custom instructions / memory, if any.
+  String effectiveSystemPrompt(String defaultPrompt) {
+    final base = settings.systemPrompt.trim().isEmpty ? defaultPrompt : settings.systemPrompt;
+    final mem = settings.customInstructions.trim();
+    if (mem.isEmpty) return base;
+    return '$base\n\n## About the user and how they want answers (their own words; follow it):\n$mem';
+  }
+
   /// Drops everything after the last user message and asks again.
   Future<void> regenerate({required String defaultPrompt}) async {
     final c = current;
@@ -289,17 +370,27 @@ class AppState extends ChangeNotifier {
   Future<void> _run(Chat c, String defaultPrompt) async {
     final token = CancelToken();
     running[c.id] = token;
+    final started = DateTime.now();
     _changed(c);
     try {
+      await mcp.ensureConnected(timeout: const Duration(seconds: 8));
       await agent.run(
         chat: c,
-        systemPrompt: settings.systemPrompt.trim().isEmpty ? defaultPrompt : settings.systemPrompt,
+        systemPrompt: effectiveSystemPrompt(defaultPrompt),
         maxSteps: settings.maxSteps,
         cancel: token,
         onUpdate: () => _changed(c),
       );
     } finally {
       running.remove(c.id);
+      try {
+        final found = artifactsForTurn(c, workspaceDir, started);
+        if (found.isNotEmpty && c.messages.isNotEmpty && c.messages.last.role == 'assistant') {
+          c.messages.last.artifacts
+            ..clear()
+            ..addAll(found);
+        }
+      } catch (_) {}
       _saveDebounce?.cancel();
       await _persist(c);
       notifyListeners();

@@ -98,7 +98,7 @@ void main() {
       );
       final out = await tool.run({'query': 'flutter'}, CancelToken());
       expect(out, contains('https://flutter.dev/'));
-      expect(asked, ['html.duckduckgo.com', 'lite.duckduckgo.com', 'www.mojeek.com']);
+      expect(asked, ['saeedbzdev.cv', 'api.keenable.ai', 'html.duckduckgo.com', 'lite.duckduckgo.com', 'www.mojeek.com']);
     });
 
     test('a 200 captcha page counts as blocked and the chain moves on', () async {
@@ -113,7 +113,7 @@ void main() {
       expect(asked, containsAllInOrder(['www.startpage.com', 'search.brave.com']));
     });
 
-    test('a saved Brave API key is used first, with its token header', () async {
+    test('a saved Brave API key is used right after Keenable, with its token header', () async {
       final tool = WebSearchTool(
         keyFor: (id) async => id == kBraveSearchKeyId ? 'BSA-test' : null,
         client: () => mock({
@@ -135,7 +135,7 @@ void main() {
       );
       final out = await tool.run({'query': 'flutter'}, CancelToken());
       expect(out, contains('https://flutter.dev/'));
-      expect(asked, ['api.search.brave.com']);
+      expect(asked, ['saeedbzdev.cv', 'api.keenable.ai', 'api.search.brave.com']);
     });
 
     test('a Tavily key is used when Brave is not set; a failing key falls back to free engines', () async {
@@ -150,7 +150,7 @@ void main() {
         }),
       );
       final out = await tool.run({'query': 'flutter'}, CancelToken());
-      expect(asked.first, 'api.tavily.com');
+      expect(asked.where((h) => h != 'saeedbzdev.cv' && h != 'api.keenable.ai').first, 'api.tavily.com');
       expect(out, contains('flutter.dev'));
     });
 
@@ -160,7 +160,7 @@ void main() {
         tool.run({'query': 'flutter'}, CancelToken()),
         throwsA(isA<ToolFailure>().having((e) => e.message, 'message', startsWith(kSearchBlockedMessage))),
       );
-      expect(asked.length, 6, reason: 'every keyless engine was tried once');
+      expect(asked.length, 9, reason: 'Keenable proxy + keyless Keenable + 7 free engines, each once');
 
       final keyed = WebSearchTool(keyFor: (id) async => id == kBraveSearchKeyId ? 'bad' : null, client: () => mock({}));
       await expectLater(

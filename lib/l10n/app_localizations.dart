@@ -62,7 +62,8 @@ import 'app_localizations_fa.dart';
 /// be consistent with the languages listed in the L.supportedLocales
 /// property.
 abstract class L {
-  L(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  L(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -81,13 +82,17 @@ abstract class L {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('fa')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('fa'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -932,7 +937,7 @@ abstract class L {
   /// No description provided for @webSearchHint.
   ///
   /// In fa, this message translates to:
-  /// **'بدون کلید، جستجو به‌ترتیب از DuckDuckGo، Mojeek، Startpage، Brave و Bing امتحان می‌شود. بعضی شبکه‌ها و VPNها همهٔ این موتورها را مسدود می‌کنند؛ با کلید API از Brave Search یا Tavily جستجو پایدار می‌شود. کلید در Android Keystore می‌ماند و فقط برای همان سرویس فرستاده می‌شود.'**
+  /// **'جستجو و خواندن صفحه‌ها با Keenable انجام می‌شود: اول از راه پراکسی نئون ایجنت (بدون نیاز به کلید)، بعد با کلید خودتان اگر وارد کرده باشید، بعد Keenable رایگان. اگر هیچ‌کدام در دسترس نبود، Brave/Tavily (با کلید) و موتورهای رایگان دیگر امتحان می‌شوند. کلیدها در Android Keystore می‌مانند و فقط برای همان سرویس فرستاده می‌شوند.'**
   String get webSearchHint;
 
   /// No description provided for @searchApiKeys.
@@ -970,6 +975,348 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'حذف کلید'**
   String get removeKey;
+
+  /// No description provided for @attachGallery.
+  ///
+  /// In fa, this message translates to:
+  /// **'گالری و عکس‌ها'**
+  String get attachGallery;
+
+  /// No description provided for @attachGalleryHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'چند عکس را با هم انتخاب کنید'**
+  String get attachGalleryHint;
+
+  /// No description provided for @attachCamera.
+  ///
+  /// In fa, this message translates to:
+  /// **'دوربین'**
+  String get attachCamera;
+
+  /// No description provided for @attachCameraHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'همین حالا یک عکس بگیرید'**
+  String get attachCameraHint;
+
+  /// No description provided for @attachFiles.
+  ///
+  /// In fa, this message translates to:
+  /// **'فایل و سند'**
+  String get attachFiles;
+
+  /// No description provided for @attachFilesHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'PDF، Word، متن، CSV، کد یا هر فایل دیگر'**
+  String get attachFilesHint;
+
+  /// No description provided for @artifactView.
+  ///
+  /// In fa, this message translates to:
+  /// **'نمایش'**
+  String get artifactView;
+
+  /// No description provided for @viewSource.
+  ///
+  /// In fa, this message translates to:
+  /// **'نمایش کد'**
+  String get viewSource;
+
+  /// No description provided for @openWith.
+  ///
+  /// In fa, this message translates to:
+  /// **'باز کردن با…'**
+  String get openWith;
+
+  /// No description provided for @share.
+  ///
+  /// In fa, this message translates to:
+  /// **'اشتراک‌گذاری'**
+  String get share;
+
+  /// No description provided for @reload.
+  ///
+  /// In fa, this message translates to:
+  /// **'بارگذاری دوباره'**
+  String get reload;
+
+  /// No description provided for @artifactWebsite.
+  ///
+  /// In fa, this message translates to:
+  /// **'وب‌سایت'**
+  String get artifactWebsite;
+
+  /// No description provided for @artifactImage.
+  ///
+  /// In fa, this message translates to:
+  /// **'تصویر'**
+  String get artifactImage;
+
+  /// No description provided for @artifactDocument.
+  ///
+  /// In fa, this message translates to:
+  /// **'سند'**
+  String get artifactDocument;
+
+  /// No description provided for @artifactCode.
+  ///
+  /// In fa, this message translates to:
+  /// **'کد'**
+  String get artifactCode;
+
+  /// No description provided for @artifactFile.
+  ///
+  /// In fa, this message translates to:
+  /// **'فایل'**
+  String get artifactFile;
+
+  /// No description provided for @artifactMissing.
+  ///
+  /// In fa, this message translates to:
+  /// **'این فایل دیگر وجود ندارد'**
+  String get artifactMissing;
+
+  /// No description provided for @noAppToOpen.
+  ///
+  /// In fa, this message translates to:
+  /// **'برنامه‌ای روی گوشی این فایل را باز نمی‌کند'**
+  String get noAppToOpen;
+
+  /// No description provided for @previewUnavailable.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیش‌نمایش این نوع فایل در برنامه ممکن نیست؛ با برنامهٔ دیگری بازش کنید.'**
+  String get previewUnavailable;
+
+  /// No description provided for @linkCopied.
+  ///
+  /// In fa, this message translates to:
+  /// **'مرورگری پیدا نشد؛ پیوند کپی شد'**
+  String get linkCopied;
+
+  /// No description provided for @copyCode.
+  ///
+  /// In fa, this message translates to:
+  /// **'کپی کد'**
+  String get copyCode;
+
+  /// No description provided for @editMessage.
+  ///
+  /// In fa, this message translates to:
+  /// **'ویرایش و ارسال دوباره'**
+  String get editMessage;
+
+  /// No description provided for @editingMessage.
+  ///
+  /// In fa, this message translates to:
+  /// **'ویرایش آخرین پیام شما'**
+  String get editingMessage;
+
+  /// No description provided for @renameChat.
+  ///
+  /// In fa, this message translates to:
+  /// **'تغییر نام'**
+  String get renameChat;
+
+  /// No description provided for @chatName.
+  ///
+  /// In fa, this message translates to:
+  /// **'نام گفتگو'**
+  String get chatName;
+
+  /// No description provided for @chatOptions.
+  ///
+  /// In fa, this message translates to:
+  /// **'گزینه‌های گفتگو'**
+  String get chatOptions;
+
+  /// No description provided for @customInstructions.
+  ///
+  /// In fa, this message translates to:
+  /// **'دستورالعمل‌ها و حافظهٔ شخصی'**
+  String get customInstructions;
+
+  /// No description provided for @customInstructionsEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'تنظیم نشده'**
+  String get customInstructionsEmpty;
+
+  /// No description provided for @customInstructionsHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'چیزهایی که ایجنت همیشه باید دربارهٔ شما بداند و اینکه پاسخ‌ها را چطور می‌خواهید. به همهٔ گفتگوها اضافه می‌شود.'**
+  String get customInstructionsHint;
+
+  /// No description provided for @webSearchKeenable.
+  ///
+  /// In fa, this message translates to:
+  /// **'جستجوی داخلی Keenable'**
+  String get webSearchKeenable;
+
+  /// No description provided for @webSearchKeenableOwn.
+  ///
+  /// In fa, this message translates to:
+  /// **'جستجوی Keenable با کلید شما'**
+  String get webSearchKeenableOwn;
+
+  /// No description provided for @searchEngineKeenable.
+  ///
+  /// In fa, this message translates to:
+  /// **'موتور جستجو: Keenable'**
+  String get searchEngineKeenable;
+
+  /// No description provided for @searchKeyKeenable.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلید Keenable API'**
+  String get searchKeyKeenable;
+
+  /// No description provided for @recommended.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیشنهادی'**
+  String get recommended;
+
+  /// No description provided for @otherSearchKeys.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرویس‌های جستجوی دیگر (اختیاری)'**
+  String get otherSearchKeys;
+
+  /// No description provided for @advanced.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیشرفته'**
+  String get advanced;
+
+  /// No description provided for @searchProxy.
+  ///
+  /// In fa, this message translates to:
+  /// **'نشانی پراکسی جستجو'**
+  String get searchProxy;
+
+  /// No description provided for @searchProxyDefault.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیش‌فرض: پراکسی نئون ایجنت'**
+  String get searchProxyDefault;
+
+  /// No description provided for @searchProxyHelp.
+  ///
+  /// In fa, this message translates to:
+  /// **'خالی بگذارید تا پراکسی خود برنامه استفاده شود. باید مثل Keenable پاسخ دهد (?ep=search و ?ep=fetch).'**
+  String get searchProxyHelp;
+
+  /// No description provided for @mcpServers.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرورهای MCP'**
+  String get mcpServers;
+
+  /// No description provided for @mcpServersSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, =0{هیچ سروری فعال نیست} other{{count} سرور فعال}}'**
+  String mcpServersSubtitle(int count);
+
+  /// No description provided for @mcpHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'ابزارهای سرورهای MCP (پروتکل Model Context) به ایجنت اضافه می‌شوند. Streamable HTTP و SSE پشتیبانی می‌شود. هر ابزار MCP به‌طور پیش‌فرض اول از شما اجازه می‌گیرد؛ توکن‌ها در Android Keystore می‌مانند.'**
+  String get mcpHint;
+
+  /// No description provided for @mcpEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز سروری اضافه نشده'**
+  String get mcpEmpty;
+
+  /// No description provided for @mcpAdd.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن سرور'**
+  String get mcpAdd;
+
+  /// No description provided for @mcpEdit.
+  ///
+  /// In fa, this message translates to:
+  /// **'ویرایش سرور'**
+  String get mcpEdit;
+
+  /// No description provided for @mcpUrl.
+  ///
+  /// In fa, this message translates to:
+  /// **'نشانی سرور'**
+  String get mcpUrl;
+
+  /// No description provided for @mcpUrlHelp.
+  ///
+  /// In fa, this message translates to:
+  /// **'نقطهٔ Streamable HTTP یا SSE، مثلاً https://example.com/mcp'**
+  String get mcpUrlHelp;
+
+  /// No description provided for @mcpHeader.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرآیند احراز هویت'**
+  String get mcpHeader;
+
+  /// No description provided for @mcpHeaderHelp.
+  ///
+  /// In fa, this message translates to:
+  /// **'Authorization توکن را به شکل «Bearer …» می‌فرستد؛ یا مثلاً X-API-Key'**
+  String get mcpHeaderHelp;
+
+  /// No description provided for @mcpToken.
+  ///
+  /// In fa, this message translates to:
+  /// **'توکن یا کلید API (اختیاری)'**
+  String get mcpToken;
+
+  /// No description provided for @mcpConnected.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, =0{وصل است · بدون ابزار} other{وصل است · {count} ابزار}}'**
+  String mcpConnected(int count);
+
+  /// No description provided for @mcpConnecting.
+  ///
+  /// In fa, this message translates to:
+  /// **'در حال اتصال…'**
+  String get mcpConnecting;
+
+  /// No description provided for @mcpNotConnected.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز وصل نشده'**
+  String get mcpNotConnected;
+
+  /// No description provided for @mcpDisabled.
+  ///
+  /// In fa, this message translates to:
+  /// **'خاموش'**
+  String get mcpDisabled;
+
+  /// No description provided for @mcpDeleteQ.
+  ///
+  /// In fa, this message translates to:
+  /// **'این سرور و توکنش حذف شود؟'**
+  String get mcpDeleteQ;
+
+  /// No description provided for @mcpQuickAdd.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن سریع'**
+  String get mcpQuickAdd;
+
+  /// No description provided for @mcpKeenableHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'جستجو و خواندن وب. جستجوی داخلی برنامه از قبل با Keenable کار می‌کند، پس فقط ابزارهای اضافه‌اش اضافه می‌شوند.'**
+  String get mcpKeenableHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
@@ -981,7 +1328,8 @@ class _LDelegate extends LocalizationsDelegate<L> {
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'fa'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'fa'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_LDelegate old) => false;

@@ -37,6 +37,12 @@
 رابطی آرام به سبک برنامه‌های Gemini و Muse: صفحهٔ سفید در حالت روشن و مشکی در حالت تیره (پیش‌فرض: مثل گوشی)، سطح‌های نرم و گرد،
 فاصله‌های دلباز و یک رنگ تأکید ملایم. پاسخ‌ها متن ساده روی صفحه‌اند، پیام شما در حبابی کم‌رنگ، کارت ابزارها جمع‌شده با یک خط وضعیت.
 
+### تازه‌های ۰.۱.۴
+- جستجو و خواندن صفحه با Keenable (اول از راه پراکسی خود برنامه، بعد کلید خودتان، بعد Keenable رایگان و موتورهای دیگر).
+- پیوست از گالری، دوربین یا هر فایل و سندی (متن PDF و Word روی گوشی استخراج می‌شود).
+- فایل‌هایی که ایجنت می‌سازد (سایت، یادداشت، کد، تصویر) به شکل کارت با پیش‌نمایش، «نمایش»، «باز کردن با…»، اشتراک‌گذاری و ذخیره در گوشی.
+- سرورهای MCP در تنظیمات، با افزودن سریع Keenable.
+
 ### ساخت
 ```bash
 flutter pub get
@@ -88,9 +94,16 @@ typing dots and spinners stop, and the tool card body swaps instantly (`test/mot
 Screenshots in `shots/` are rendered by `tool/screens/screenshots_test.dart` (light and dark).
 
 ### Web search
-Without a key, `web_search` tries DuckDuckGo, DuckDuckGo lite, Mojeek, Startpage, Brave and Bing in turn, with
-Chrome-on-Android headers; blocked answers (403/429, captcha pages) move on to the next engine. Some networks and VPNs get
-all of them blocked: add a Brave Search API or Tavily key in Settings → Web search and it is used first.
+`web_search` and `fetch_url` use [Keenable](https://keenable.ai): first through Neon Agent's proxy (no key needed),
+then your own Keenable key if you add one in Settings → Web search, then keyless Keenable. If none answers, a saved
+Brave Search / Tavily key and then free engines (DuckDuckGo, Mojeek, Startpage, Brave, Bing, SearXNG) are tried.
+The proxy URL can be changed in Settings → Web search → Advanced.
+
+### Files, artifacts and MCP (0.1.4)
+- Attach photos from the gallery, take one with the camera, or pick any file/document (PDF and Word text is extracted on the phone).
+- Files the agent makes (websites, notes, code, images) appear as cards with a preview, View (in-app, sites served from the
+  phone's loopback so CSS/JS load), Open with…, Share and Save to phone.
+- Settings → MCP servers: remote MCP tool servers (Streamable HTTP or SSE), with a one-tap Keenable preset.
 
 ### Build
 Flutter 3.50.x (Dart 3.14), JDK 17, Android SDK 36/37.

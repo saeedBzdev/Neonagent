@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html;
@@ -28,8 +29,100 @@ const Map<String, String> kBrowserHeaders = {
 };
 
 /// Secure-storage ids of the optional search API keys (Settings → Web search).
+const kKeenableKeyId = 'search:keenable';
 const kBraveSearchKeyId = 'search:brave';
 const kTavilyKeyId = 'search:tavily';
+
+/// Neon Agent's own Keenable proxy: keyed Keenable search/fetch for every
+/// user without a key inside the APK. `?ep=search` / `?ep=fetch`, POST with
+/// Keenable's own JSON body; answers are Keenable's JSON passed through.
+/// Settings → Web search → Advanced can point it elsewhere.
+const kKeenableProxyUrl = 'https://saeedbzdev.cv/api/keenable.php';
+const kKeenableApi = 'https://api.keenable.ai';
+const kNeonAppHeader = {'X-Neon-App': 'neonagent'};
+const kKeenableTitle = {'X-Keenable-Title': 'Neon Agent'};
+
+/// The three ways to reach Keenable, in the order they are tried.
+enum KeenableRoute { proxy, key, public }
+
+/// Request for one Keenable endpoint ([ep] `search` or `fetch`) on [route].
+(Uri, Map<String, String>) keenableRequest(KeenableRoute route, String ep, {String? key, String? proxyUrl}) {
+  const json = {'Content-Type': 'application/json', 'Accept': 'application/json'};
+  switch (route) {
+    case KeenableRoute.proxy:
+      final base = Uri.parse((proxyUrl == null || proxyUrl.trim().isEmpty) ? kKeenableProxyUrl : proxyUrl.trim());
+      return (base.replace(queryParameters: {...base.queryParameters, 'ep': ep}), {...json, ...kNeonAppHeader});
+    case KeenableRoute.key:
+      return (Uri.parse('$kKeenableApi/v1/$ep'), {...json, 'X-API-Key': key ?? ''});
+    case KeenableRoute.public:
+      return (Uri.parse('$kKeenableApi/v1/$ep/public'), {...json, ...kKeenableTitle});
+  }
+}
+
+/// Keenable SearchResponse (`results[]`: title, url, snippet, published_at).
+List<SearchHit> parseKeenableSearch(String body, {int max = 8}) {
+  final j = jsonDecode(body);
+  final results = (j is Map ? j['results'] : null) as List? ?? const [];
+  return [
+    for (final r in results.whereType<Map>().take(max))
+      SearchHit(
+        _clean(r['title'] as String?),
+        r['url'] as String? ?? '',
+        [_clean(r['snippet'] as String?), if ((r['published_at'] ?? '').toString().isNotEmpty) '(${r['published_at']})']
+            .where((x) => x.isNotEmpty)
+            .join(' '),
+      ),
+  ].where((h) => h.url.startsWith('http')).toList();
+}
+
+/// The first page of a Keenable FetchPostResponse (or a GET FetchResponse):
+/// (title, url, content, truncated), or null with [error] set.
+({String title, String url, String content, bool truncated})? parseKeenableFetch(String body, {void Function(String)? error}) {
+  final j = jsonDecode(body);
+  if (j is! Map) return null;
+  final page = j['results'] is List && (j['results'] as List).isNotEmpty ? (j['results'] as List).first : j;
+  if (page is! Map) return null;
+  final status = page['status']?.toString() ?? 'ok';
+  if (status != 'ok' || page['error'] != null) {
+    final e = page['error'];
+    error?.call(e is Map ? '${e['code'] ?? status}: ${e['message'] ?? ''}'.trim() : status);
+    return null;
+  }
+  final content = page['content']?.toString() ?? '';
+  if (content.trim().isEmpty) {
+    error?.call('no content');
+    return null;
+  }
+  return (
+    title: page['title']?.toString() ?? '',
+    url: page['url']?.toString() ?? '',
+    content: content,
+    truncated: page['truncated'] == true,
+  );
+}
+
+/// Short reason for a Keenable / proxy answer that is not a 200.
+String keenableFailure(KeenableRoute route, int status, String body) {
+  var code = '';
+  try {
+    final j = jsonDecode(body);
+    if (j is Map && j['code'] != null) code = ' ${j['code']}';
+  } catch (_) {}
+  final who = switch (route) {
+    KeenableRoute.proxy => 'keenable-proxy',
+    KeenableRoute.key => 'keenable-key',
+    KeenableRoute.public => 'keenable',
+  };
+  final what = switch (status) {
+    429 => 'rate limited',
+    401 => 'bad key',
+    402 => 'out of credits',
+    403 when route == KeenableRoute.proxy => 'proxy refused',
+    >= 500 when route == KeenableRoute.proxy => 'proxy down',
+    _ => '$status',
+  };
+  return '$who $what$code';
+}
 
 /// True when a search engine answered with a block instead of results:
 /// 403/429 (and other non-200s), DuckDuckGo's 202 anomaly page, or a 200 that
@@ -124,33 +217,56 @@ String readableText(String body) {
 typedef SearchEngine = (String name, Future<http.Response> Function() fetch, List<SearchHit> Function(String body) parse);
 
 /// Short message for the model and the tool card when every engine refused.
-const kSearchBlockedMessage = 'search blocked by all engines; add a search API key in Settings → Web search';
+const kSearchBlockedMessage = 'search blocked by all engines; add your Keenable (or Brave/Tavily) key in Settings → Web search';
 
 class WebSearchTool extends AgentTool {
   final http.Client Function() client;
 
-  /// Reads an optional API key from secure storage ([kBraveSearchKeyId], [kTavilyKeyId]).
+  /// Reads an optional API key from secure storage ([kKeenableKeyId], [kBraveSearchKeyId], [kTavilyKeyId]).
   final Future<String?> Function(String id)? keyFor;
-  WebSearchTool({http.Client Function()? client, this.keyFor}) : client = client ?? http.Client.new;
+
+  /// Settings override of [kKeenableProxyUrl]; empty = the default.
+  final String Function()? proxyUrl;
+  WebSearchTool({http.Client Function()? client, this.keyFor, this.proxyUrl}) : client = client ?? http.Client.new;
   @override
   String get name => 'web_search';
   @override
   String get description =>
-      'Search the web. Uses the Brave Search / Tavily API when a key is set, otherwise free engines '
-      '(DuckDuckGo, Mojeek, Startpage, Brave, Bing) in turn. Returns titles, URLs and snippets.';
+      'Search the web (Keenable search; falls back to other engines automatically). '
+      'Returns titles, URLs, snippets and publish dates when known.';
   @override
   Map<String, dynamic> get parameters => obj({'query': str('search query'), 'max_results': int_('1-10, default 6')}, ['query']);
 
-  /// The engines in the order they are tried: keyed APIs first (only those
-  /// with a saved key), then the keyless pages.
+  /// The engines in the order they are tried: Keenable (the app's proxy,
+  /// the user's own key, then keyless), other keyed APIs (only those with a
+  /// saved key), then the free result pages.
   Future<List<SearchEngine>> engines(http.Client c, String q, int max) async {
-    String? brave, tavily;
+    String? keen, brave, tavily;
     try {
+      keen = (await keyFor?.call(kKeenableKeyId))?.trim();
       brave = (await keyFor?.call(kBraveSearchKeyId))?.trim();
       tavily = (await keyFor?.call(kTavilyKeyId))?.trim();
     } catch (_) {}
     final form = {...kBrowserHeaders, 'Content-Type': 'application/x-www-form-urlencoded', 'Sec-Fetch-Site': 'same-origin'};
+    final body = jsonEncode({'query': q, 'max_results': max});
+    SearchEngine keenable(KeenableRoute r) {
+      final (uri, headers) = keenableRequest(r, 'search', key: keen, proxyUrl: proxyUrl?.call());
+      return (
+        switch (r) {
+          KeenableRoute.proxy => 'keenable-proxy',
+          KeenableRoute.key => 'keenable-key',
+          KeenableRoute.public => 'keenable',
+        },
+        () => c.post(uri, headers: headers, body: body),
+        (b) => parseKeenableSearch(b, max: max),
+      );
+    }
+
+    final searx = kSearxInstances[DateTime.now().minute % kSearxInstances.length];
     return [
+      keenable(KeenableRoute.proxy),
+      if (keen != null && keen.isNotEmpty) keenable(KeenableRoute.key),
+      keenable(KeenableRoute.public),
       if (brave != null && brave.isNotEmpty)
         (
           'brave-api',
@@ -196,6 +312,14 @@ class WebSearchTool extends AgentTool {
         () => c.get(Uri.https('www.bing.com', '/search', {'q': q, 'setlang': 'en'}), headers: kBrowserHeaders),
         (b) => parseBing(b, max: max),
       ),
+      (
+        'searxng',
+        () => c.get(
+          Uri.https(searx, '/search', {'q': q, 'format': 'json'}),
+          headers: {...kBrowserHeaders, 'Accept': 'application/json'},
+        ),
+        (b) => parseSearx(b, max: max),
+      ),
     ];
   }
 
@@ -215,10 +339,27 @@ class WebSearchTool extends AgentTool {
           final body = utf8.decode(res.bodyBytes, allowMalformed: true);
           if (res.statusCode != 200) {
             blocked++;
-            notes.add('$name ${res.statusCode}');
+            notes.add(
+              name.startsWith('keenable')
+                  ? keenableFailure(
+                      name == 'keenable-proxy'
+                          ? KeenableRoute.proxy
+                          : name == 'keenable-key'
+                          ? KeenableRoute.key
+                          : KeenableRoute.public,
+                      res.statusCode,
+                      body,
+                    )
+                  : '$name ${res.statusCode}',
+            );
             continue;
           }
-          final hits = parse(body);
+          List<SearchHit> hits;
+          try {
+            hits = parse(body);
+          } on FormatException {
+            hits = const []; // an HTML error page where JSON was expected
+          }
           if (hits.isEmpty) {
             // A 200 can still be a captcha / "verifying your browser" page.
             if (isBlockedResponse(res.statusCode, body)) {
@@ -238,7 +379,7 @@ class WebSearchTool extends AgentTool {
         }
       }
       if (blocked == 0 && failed == 0 && empty > 0) return 'No results.';
-      final keyFailed = notes.any((n) => n.startsWith('brave-api ') || n.startsWith('tavily '));
+      final keyFailed = notes.any((n) => n.startsWith('brave-api ') || n.startsWith('tavily ') || n.startsWith('keenable-key '));
       if (keyFailed && empty == 0) {
         throw ToolFailure(
           'search API key failed and free engines are blocked; check the key in Settings → Web search (${notes.join(', ')})',
@@ -271,6 +412,19 @@ List<SearchHit> parseBraveApi(String body, {int max = 8}) {
 
 /// Tavily search JSON (`results[]`: title, url, content).
 List<SearchHit> parseTavily(String body, {int max = 8}) {
+  final j = jsonDecode(body);
+  final results = (j is Map ? j['results'] : null) as List? ?? const [];
+  return [
+    for (final r in results.whereType<Map>().take(max))
+      SearchHit(_clean(r['title'] as String?), r['url'] as String? ?? '', _clean(r['content'] as String?)),
+  ].where((h) => h.url.startsWith('http')).toList();
+}
+
+/// Public SearXNG instances with the JSON API on; one per request, rotating.
+const kSearxInstances = ['searx.be', 'search.inetol.net', 'priv.au', 'searx.tiekoetter.com'];
+
+/// SearXNG `format=json` (`results[]`: title, url, content).
+List<SearchHit> parseSearx(String body, {int max = 8}) {
   final j = jsonDecode(body);
   final results = (j is Map ? j['results'] : null) as List? ?? const [];
   return [
@@ -372,30 +526,107 @@ List<SearchHit> parseBing(String body, {int max = 8}) {
   return out;
 }
 
+/// Decodes a page body with the charset its headers or <meta> name
+/// (UTF-8, Latin-1 / Windows-1252, ASCII); anything else as lenient UTF-8.
+String decodeBody(List<int> bytes, String contentType) {
+  var cs = RegExp(r'charset=([\w-]+)', caseSensitive: false).firstMatch(contentType)?.group(1)?.toLowerCase();
+  if (cs == null) {
+    final head = latin1.decode(bytes.take(2048).toList(), allowInvalid: true);
+    cs = RegExp(r"""<meta[^>]+charset=["']?([\w-]+)""", caseSensitive: false).firstMatch(head)?.group(1)?.toLowerCase();
+  }
+  if (cs == 'iso-8859-1' || cs == 'latin1' || cs == 'windows-1252' || cs == 'us-ascii' || cs == 'ascii') {
+    return latin1.decode(bytes, allowInvalid: true);
+  }
+  return utf8.decode(bytes, allowMalformed: true);
+}
+
 class FetchUrlTool extends AgentTool {
   final http.Client Function() client;
-  FetchUrlTool({http.Client Function()? client}) : client = client ?? http.Client.new;
+  final Future<String?> Function(String id)? keyFor;
+  final String Function()? proxyUrl;
+  FetchUrlTool({http.Client Function()? client, this.keyFor, this.proxyUrl}) : client = client ?? http.Client.new;
   @override
   String get name => 'fetch_url';
   @override
-  String get description => 'Fetch a web page and return its readable text (truncated).';
+  String get description => 'Read a web page and return its main text as Markdown (truncated).';
   @override
   Map<String, dynamic> get parameters => obj({'url': str('http(s) URL'), 'max_chars': int_('default 8000')}, ['url']);
 
   @override
   Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
-    final u = Uri.tryParse(argStr(args, 'url'));
-    if (u == null || !(u.scheme == 'http' || u.scheme == 'https')) throw ToolFailure('only http(s) URLs');
+    final u = Uri.tryParse(argStr(args, 'url').trim());
+    if (u == null || !(u.scheme == 'http' || u.scheme == 'https') || u.host.isEmpty) throw ToolFailure('only http(s) URLs');
+    final max = argInt(args, 'max_chars', 8000).clamp(500, 30000);
     final c = client();
     cancel.onCancel(c.close);
+    final notes = <String>[];
     try {
+      // 1-3: Keenable (proxy, own key, keyless) returns clean Markdown.
+      String? key;
+      try {
+        key = (await keyFor?.call(kKeenableKeyId))?.trim();
+      } catch (_) {}
+      final body = jsonEncode({
+        'urls': [u.toString()],
+        'content': {'max_chars': max},
+      });
+      for (final route in [KeenableRoute.proxy, if (key != null && key.isNotEmpty) KeenableRoute.key, KeenableRoute.public]) {
+        if (cancel.isCancelled) break;
+        try {
+          final (uri, headers) = keenableRequest(route, 'fetch', key: key, proxyUrl: proxyUrl?.call());
+          final res = await c.post(uri, headers: headers, body: body).timeout(const Duration(seconds: 25));
+          final text = utf8.decode(res.bodyBytes, allowMalformed: true);
+          if (res.statusCode != 200) {
+            notes.add(keenableFailure(route, res.statusCode, text));
+            continue;
+          }
+          String? why;
+          final page = parseKeenableFetch(text, error: (e) => why = e);
+          if (page == null) {
+            notes.add('${route.name}: ${why ?? 'no page'}');
+            // The page itself failed (404, blocked site…): a direct GET will say why.
+            if (why != null && !why!.contains('rate') && !why!.contains('requires_api_key')) break;
+            continue;
+          }
+          final title = page.title.isEmpty ? '' : '# ${page.title}\n\n';
+          return clip('${page.url.isEmpty ? u : page.url}\n\n$title${page.content}', max);
+        } on FormatException {
+          notes.add('${route.name}: bad answer');
+        } catch (e) {
+          if (cancel.isCancelled) rethrow;
+          notes.add('${route.name}: ${e is TimeoutException ? 'timeout' : 'unreachable'}');
+        }
+      }
+      // 4: the page itself.
       final res = await c
-          .get(u, headers: {...kBrowserHeaders, 'Accept': 'text/html,text/plain,*/*;q=0.8'})
+          .get(u, headers: {...kBrowserHeaders, 'Accept': 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.8'})
           .timeout(const Duration(seconds: 30));
       final ct = res.headers['content-type'] ?? '';
-      final body = utf8.decode(res.bodyBytes, allowMalformed: true);
-      final text = ct.contains('html') || body.trimLeft().startsWith('<') ? readableText(body) : body;
-      return clip('HTTP ${res.statusCode} ${u.toString()}\n\n$text', argInt(args, 'max_chars', 8000).clamp(500, 30000));
+      if (res.statusCode >= 400) {
+        final reason = switch (res.statusCode) {
+          403 || 429 => 'the site blocked the request',
+          404 || 410 => 'page not found',
+          >= 500 => 'the site had an error',
+          _ => 'request refused',
+        };
+        throw ToolFailure('HTTP ${res.statusCode}: $reason ($u)');
+      }
+      if (ct.startsWith('image/') || ct.startsWith('video/') || ct.startsWith('audio/') || ct.contains('octet-stream') || ct.contains('zip')) {
+        throw ToolFailure('not a text page ($ct, ${res.bodyBytes.length} bytes)');
+      }
+      final raw = decodeBody(res.bodyBytes, ct);
+      final text = ct.contains('html') || raw.trimLeft().startsWith('<') ? readableText(raw) : raw;
+      if (isBlockedResponse(200, raw) && text.length < 400) throw ToolFailure('the site answered with a bot check ($u)');
+      return clip('HTTP ${res.statusCode} $u\n\n$text', max);
+    } on TimeoutException {
+      throw ToolFailure('timed out reading $u${notes.isEmpty ? '' : ' (${notes.join(', ')})'}');
+    } on SocketException catch (e) {
+      throw ToolFailure('could not reach ${u.host} (${e.osError?.message ?? e.message})');
+    } on http.ClientException catch (e) {
+      if (cancel.isCancelled) rethrow;
+      throw ToolFailure('could not reach ${u.host} (${e.message})');
+    } on HandshakeException {
+      throw ToolFailure('secure connection to ${u.host} failed');
     } finally {
       c.close();
     }

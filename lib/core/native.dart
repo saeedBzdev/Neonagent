@@ -23,14 +23,20 @@ class NativeBridge {
   /// copied into [dir]; images are downscaled to at most [maxDim] px and about
   /// [maxImageBytes]. Returns one map per file: {name, path, mime, size, kind
   /// (image | pdf | other), binary, pdfText?, error?}; empty if cancelled.
+  /// [source]: `gallery` (Android Photo Picker, several images), `camera`
+  /// (one photo) or `files` (system document picker, any type, several).
   Future<List<Map<String, dynamic>>> pickAttachments({
     required String dir,
+    String source = 'files',
+    int maxItems = 4,
     int maxImageBytes = 1536 * 1024,
     int maxDim = 1600,
     int maxFileBytes = 20 << 20,
   }) async {
     final r = await _call<List>('pickAttachments', {
       'dir': dir,
+      'source': source,
+      'maxItems': maxItems,
       'maxImageBytes': maxImageBytes,
       'maxDim': maxDim,
       'maxFileBytes': maxFileBytes,
@@ -41,6 +47,14 @@ class NativeBridge {
   /// SAF "save as" for an existing file (e.g. a generated image). Returns the content URI or null.
   Future<String?> saveFileFrom(String path, String name, String mime) =>
       _call<String>('saveFileFrom', {'path': path, 'name': name, 'mime': mime});
+
+  /// Hands a workspace file to another app: "Open with…" chooser, or the
+  /// share sheet when [share] is true (FileProvider content URI, read-only).
+  Future<bool> openFile(String path, {String? mime, bool share = false, String? title}) async =>
+      (await _call<bool>('openFile', {'path': path, 'mime': mime ?? '', 'share': share, 'title': ?title})) ?? false;
+
+  /// Opens a link in the phone's browser.
+  Future<bool> openUrl(String url) async => (await _call<bool>('openUrl', {'url': url})) ?? false;
 
   Future<bool> a11yEnabled() async => (await _call<bool>('a11yEnabled')) ?? false;
   Future<void> openA11ySettings() => _call('openA11ySettings');

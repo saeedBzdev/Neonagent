@@ -26,7 +26,12 @@ class LFa extends L {
 
   @override
   String messagesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count پیام', zero: 'بدون پیام');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count پیام',
+      zero: 'بدون پیام',
+    );
     return '$_temp0';
   }
 
@@ -55,7 +60,8 @@ class LFa extends L {
   String get welcomeTitle => 'سلام! چه کاری انجام بدهم؟';
 
   @override
-  String get welcomeBody => 'جستجو در وب، کار با فایل‌ها، شل، SSH و کنترل گوشی — هر اقدام حساس اول از شما اجازه می‌گیرد.';
+  String get welcomeBody =>
+      'جستجو در وب، کار با فایل‌ها، شل، SSH و کنترل گوشی — هر اقدام حساس اول از شما اجازه می‌گیرد.';
 
   @override
   String get idea1 => 'خلاصهٔ خبرهای امروز فناوری را پیدا کن';
@@ -73,7 +79,8 @@ class LFa extends L {
   String get noProviderTitle => 'هنوز سرویس‌دهنده‌ای اضافه نشده';
 
   @override
-  String get noProviderBody => 'یک سرویس سازگار با OpenAI و کلید API آن را اضافه کنید.';
+  String get noProviderBody =>
+      'یک سرویس سازگار با OpenAI و کلید API آن را اضافه کنید.';
 
   @override
   String get inputHint => 'پیام خود را بنویسید…';
@@ -100,7 +107,8 @@ class LFa extends L {
   String get stopped => 'متوقف شد.';
 
   @override
-  String get maxStepsReached => 'به سقف مراحل رسید. برای ادامه، «ادامه بده» بنویسید یا سقف را در تنظیمات بالا ببرید.';
+  String get maxStepsReached =>
+      'به سقف مراحل رسید. برای ادامه، «ادامه بده» بنویسید یا سقف را در تنظیمات بالا ببرید.';
 
   @override
   String get errorPrefix => 'خطا در دریافت پاسخ:';
@@ -194,7 +202,12 @@ class LFa extends L {
 
   @override
   String providersSubtitle(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count سرویس فعال', zero: 'هیچ سرویس فعالی نیست');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سرویس فعال',
+      zero: 'هیچ سرویس فعالی نیست',
+    );
     return '$_temp0';
   }
 
@@ -228,7 +241,12 @@ class LFa extends L {
 
   @override
   String sshHostsSubtitle(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count میزبان', zero: 'هیچ میزبانی ذخیره نشده');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count میزبان',
+      zero: 'هیچ میزبانی ذخیره نشده',
+    );
     return '$_temp0';
   }
 
@@ -236,7 +254,8 @@ class LFa extends L {
   String get phoneControl => 'کنترل گوشی';
 
   @override
-  String get phoneControlSubtitle => 'سرویس دسترس‌پذیری و فهرست برنامه‌های ممنوع';
+  String get phoneControlSubtitle =>
+      'سرویس دسترس‌پذیری و فهرست برنامه‌های ممنوع';
 
   @override
   String get about => 'درباره';
@@ -292,13 +311,16 @@ class LFa extends L {
   String get apiKey => 'کلید API';
 
   @override
-  String get apiKeyHelp => 'در Android Keystore ذخیره می‌شود و هرگز نمایش داده نمی‌شود.';
+  String get apiKeyHelp =>
+      'در Android Keystore ذخیره می‌شود و هرگز نمایش داده نمی‌شود.';
 
   @override
-  String get apiKeySaved => 'کلید ذخیره شده است. برای تغییر، کلید جدید را وارد کنید.';
+  String get apiKeySaved =>
+      'کلید ذخیره شده است. برای تغییر، کلید جدید را وارد کنید.';
 
   @override
-  String get apiKeyOptional => 'اختیاری: بدون کلید با محدودیت سرعت کمتر کار می‌کند.';
+  String get apiKeyOptional =>
+      'اختیاری: بدون کلید با محدودیت سرعت کمتر کار می‌کند.';
 
   @override
   String getKeyAt(String url) {
@@ -394,7 +416,8 @@ class LFa extends L {
   String get a11yOff => 'سرویس دسترس‌پذیری خاموش است';
 
   @override
-  String get a11yExplain => 'برای خواندن صفحه و لمس، «Neon Agent» را در تنظیمات دسترس‌پذیری روشن کنید.';
+  String get a11yExplain =>
+      'برای خواندن صفحه و لمس، «Neon Agent» را در تنظیمات دسترس‌پذیری روشن کنید.';
 
   @override
   String get phoneSafety =>
@@ -404,7 +427,8 @@ class LFa extends L {
   String get denyList => 'فهرست برنامه‌های ممنوع';
 
   @override
-  String get denyListHint => 'هر برنامه‌ای که نام بسته‌اش شامل یکی از این عبارت‌ها باشد ممنوع است.';
+  String get denyListHint =>
+      'هر برنامه‌ای که نام بسته‌اش شامل یکی از این عبارت‌ها باشد ممنوع است.';
 
   @override
   String get denyAddHint => 'مثلاً com.example.bank';
@@ -492,7 +516,7 @@ class LFa extends L {
 
   @override
   String get webSearchHint =>
-      'بدون کلید، جستجو به‌ترتیب از DuckDuckGo، Mojeek، Startpage، Brave و Bing امتحان می‌شود. بعضی شبکه‌ها و VPNها همهٔ این موتورها را مسدود می‌کنند؛ با کلید API از Brave Search یا Tavily جستجو پایدار می‌شود. کلید در Android Keystore می‌ماند و فقط برای همان سرویس فرستاده می‌شود.';
+      'جستجو و خواندن صفحه‌ها با Keenable انجام می‌شود: اول از راه پراکسی نئون ایجنت (بدون نیاز به کلید)، بعد با کلید خودتان اگر وارد کرده باشید، بعد Keenable رایگان. اگر هیچ‌کدام در دسترس نبود، Brave/Tavily (با کلید) و موتورهای رایگان دیگر امتحان می‌شوند. کلیدها در Android Keystore می‌مانند و فقط برای همان سرویس فرستاده می‌شوند.';
 
   @override
   String get searchApiKeys => 'کلیدهای API جستجو';
@@ -511,4 +535,198 @@ class LFa extends L {
 
   @override
   String get removeKey => 'حذف کلید';
+
+  @override
+  String get attachGallery => 'گالری و عکس‌ها';
+
+  @override
+  String get attachGalleryHint => 'چند عکس را با هم انتخاب کنید';
+
+  @override
+  String get attachCamera => 'دوربین';
+
+  @override
+  String get attachCameraHint => 'همین حالا یک عکس بگیرید';
+
+  @override
+  String get attachFiles => 'فایل و سند';
+
+  @override
+  String get attachFilesHint => 'PDF، Word، متن، CSV، کد یا هر فایل دیگر';
+
+  @override
+  String get artifactView => 'نمایش';
+
+  @override
+  String get viewSource => 'نمایش کد';
+
+  @override
+  String get openWith => 'باز کردن با…';
+
+  @override
+  String get share => 'اشتراک‌گذاری';
+
+  @override
+  String get reload => 'بارگذاری دوباره';
+
+  @override
+  String get artifactWebsite => 'وب‌سایت';
+
+  @override
+  String get artifactImage => 'تصویر';
+
+  @override
+  String get artifactDocument => 'سند';
+
+  @override
+  String get artifactCode => 'کد';
+
+  @override
+  String get artifactFile => 'فایل';
+
+  @override
+  String get artifactMissing => 'این فایل دیگر وجود ندارد';
+
+  @override
+  String get noAppToOpen => 'برنامه‌ای روی گوشی این فایل را باز نمی‌کند';
+
+  @override
+  String get previewUnavailable =>
+      'پیش‌نمایش این نوع فایل در برنامه ممکن نیست؛ با برنامهٔ دیگری بازش کنید.';
+
+  @override
+  String get linkCopied => 'مرورگری پیدا نشد؛ پیوند کپی شد';
+
+  @override
+  String get copyCode => 'کپی کد';
+
+  @override
+  String get editMessage => 'ویرایش و ارسال دوباره';
+
+  @override
+  String get editingMessage => 'ویرایش آخرین پیام شما';
+
+  @override
+  String get renameChat => 'تغییر نام';
+
+  @override
+  String get chatName => 'نام گفتگو';
+
+  @override
+  String get chatOptions => 'گزینه‌های گفتگو';
+
+  @override
+  String get customInstructions => 'دستورالعمل‌ها و حافظهٔ شخصی';
+
+  @override
+  String get customInstructionsEmpty => 'تنظیم نشده';
+
+  @override
+  String get customInstructionsHint =>
+      'چیزهایی که ایجنت همیشه باید دربارهٔ شما بداند و اینکه پاسخ‌ها را چطور می‌خواهید. به همهٔ گفتگوها اضافه می‌شود.';
+
+  @override
+  String get webSearchKeenable => 'جستجوی داخلی Keenable';
+
+  @override
+  String get webSearchKeenableOwn => 'جستجوی Keenable با کلید شما';
+
+  @override
+  String get searchEngineKeenable => 'موتور جستجو: Keenable';
+
+  @override
+  String get searchKeyKeenable => 'کلید Keenable API';
+
+  @override
+  String get recommended => 'پیشنهادی';
+
+  @override
+  String get otherSearchKeys => 'سرویس‌های جستجوی دیگر (اختیاری)';
+
+  @override
+  String get advanced => 'پیشرفته';
+
+  @override
+  String get searchProxy => 'نشانی پراکسی جستجو';
+
+  @override
+  String get searchProxyDefault => 'پیش‌فرض: پراکسی نئون ایجنت';
+
+  @override
+  String get searchProxyHelp =>
+      'خالی بگذارید تا پراکسی خود برنامه استفاده شود. باید مثل Keenable پاسخ دهد (?ep=search و ?ep=fetch).';
+
+  @override
+  String get mcpServers => 'سرورهای MCP';
+
+  @override
+  String mcpServersSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سرور فعال',
+      zero: 'هیچ سروری فعال نیست',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcpHint =>
+      'ابزارهای سرورهای MCP (پروتکل Model Context) به ایجنت اضافه می‌شوند. Streamable HTTP و SSE پشتیبانی می‌شود. هر ابزار MCP به‌طور پیش‌فرض اول از شما اجازه می‌گیرد؛ توکن‌ها در Android Keystore می‌مانند.';
+
+  @override
+  String get mcpEmpty => 'هنوز سروری اضافه نشده';
+
+  @override
+  String get mcpAdd => 'افزودن سرور';
+
+  @override
+  String get mcpEdit => 'ویرایش سرور';
+
+  @override
+  String get mcpUrl => 'نشانی سرور';
+
+  @override
+  String get mcpUrlHelp =>
+      'نقطهٔ Streamable HTTP یا SSE، مثلاً https://example.com/mcp';
+
+  @override
+  String get mcpHeader => 'سرآیند احراز هویت';
+
+  @override
+  String get mcpHeaderHelp =>
+      'Authorization توکن را به شکل «Bearer …» می‌فرستد؛ یا مثلاً X-API-Key';
+
+  @override
+  String get mcpToken => 'توکن یا کلید API (اختیاری)';
+
+  @override
+  String mcpConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'وصل است · $count ابزار',
+      zero: 'وصل است · بدون ابزار',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcpConnecting => 'در حال اتصال…';
+
+  @override
+  String get mcpNotConnected => 'هنوز وصل نشده';
+
+  @override
+  String get mcpDisabled => 'خاموش';
+
+  @override
+  String get mcpDeleteQ => 'این سرور و توکنش حذف شود؟';
+
+  @override
+  String get mcpQuickAdd => 'افزودن سریع';
+
+  @override
+  String get mcpKeenableHint =>
+      'جستجو و خواندن وب. جستجوی داخلی برنامه از قبل با Keenable کار می‌کند، پس فقط ابزارهای اضافه‌اش اضافه می‌شوند.';
 }

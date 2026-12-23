@@ -14,6 +14,8 @@ String resolveInWorkspace(String workspace, String rel) => p.isAbsolute(rel) ? r
 IconData attachmentIcon(Attachment a) => switch (a.kind) {
   'image' => Icons.image_outlined,
   'pdf' => Icons.picture_as_pdf_outlined,
+  'doc' => Icons.article_outlined,
+  'file' => Icons.insert_drive_file_outlined,
   _ => Icons.description_outlined,
 };
 

@@ -26,7 +26,13 @@ class LEn extends L {
 
   @override
   String messagesCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count messages', one: '1 message', zero: 'no messages');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages',
+      one: '1 message',
+      zero: 'no messages',
+    );
     return '$_temp0';
   }
 
@@ -55,7 +61,8 @@ class LEn extends L {
   String get welcomeTitle => 'Hi! What can I do for you?';
 
   @override
-  String get welcomeBody => 'Web search, files, shell, SSH and phone control — every sensitive action asks you first.';
+  String get welcomeBody =>
+      'Web search, files, shell, SSH and phone control — every sensitive action asks you first.';
 
   @override
   String get idea1 => 'Find a summary of today\'s tech news';
@@ -73,7 +80,8 @@ class LEn extends L {
   String get noProviderTitle => 'No provider added yet';
 
   @override
-  String get noProviderBody => 'Add an OpenAI-compatible endpoint and its API key.';
+  String get noProviderBody =>
+      'Add an OpenAI-compatible endpoint and its API key.';
 
   @override
   String get inputHint => 'Type a message…';
@@ -100,7 +108,8 @@ class LEn extends L {
   String get stopped => 'Stopped.';
 
   @override
-  String get maxStepsReached => 'Reached the step limit. Type \"continue\" or raise the limit in Settings.';
+  String get maxStepsReached =>
+      'Reached the step limit. Type \"continue\" or raise the limit in Settings.';
 
   @override
   String get errorPrefix => 'Could not get a reply:';
@@ -194,7 +203,13 @@ class LEn extends L {
 
   @override
   String providersSubtitle(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count active', one: '1 active', zero: 'none active');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count active',
+      one: '1 active',
+      zero: 'none active',
+    );
     return '$_temp0';
   }
 
@@ -228,7 +243,13 @@ class LEn extends L {
 
   @override
   String sshHostsSubtitle(int count) {
-    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hosts', one: '1 host', zero: 'none saved');
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts',
+      one: '1 host',
+      zero: 'none saved',
+    );
     return '$_temp0';
   }
 
@@ -260,7 +281,8 @@ class LEn extends L {
   String get editProvider => 'Edit provider';
 
   @override
-  String get providersEmpty => 'No providers yet.\nAdd one of the free DeepSeek V4.1 Flash presets or any OpenAI-compatible endpoint.';
+  String get providersEmpty =>
+      'No providers yet.\nAdd one of the free DeepSeek V4.1 Flash presets or any OpenAI-compatible endpoint.';
 
   @override
   String get poolHint =>
@@ -291,13 +313,15 @@ class LEn extends L {
   String get apiKey => 'API key';
 
   @override
-  String get apiKeyHelp => 'Stored in the Android Keystore and never shown again.';
+  String get apiKeyHelp =>
+      'Stored in the Android Keystore and never shown again.';
 
   @override
   String get apiKeySaved => 'A key is saved. Type a new one to replace it.';
 
   @override
-  String get apiKeyOptional => 'Optional: works anonymously at a lower rate limit.';
+  String get apiKeyOptional =>
+      'Optional: works anonymously at a lower rate limit.';
 
   @override
   String getKeyAt(String url) {
@@ -393,7 +417,8 @@ class LEn extends L {
   String get a11yOff => 'Accessibility service is off';
 
   @override
-  String get a11yExplain => 'To read the screen and tap, enable “Neon Agent” in Accessibility settings.';
+  String get a11yExplain =>
+      'To read the screen and tap, enable “Neon Agent” in Accessibility settings.';
 
   @override
   String get phoneSafety =>
@@ -403,7 +428,8 @@ class LEn extends L {
   String get denyList => 'App deny list';
 
   @override
-  String get denyListHint => 'Any app whose package name contains one of these is blocked.';
+  String get denyListHint =>
+      'Any app whose package name contains one of these is blocked.';
 
   @override
   String get denyAddHint => 'e.g. com.example.bank';
@@ -418,7 +444,8 @@ class LEn extends L {
   String get undo => 'Undo';
 
   @override
-  String get riskHigh => 'Sensitive: can change things on your phone or servers';
+  String get riskHigh =>
+      'Sensitive: can change things on your phone or servers';
 
   @override
   String get riskNormal => 'Read-only or low risk';
@@ -441,7 +468,8 @@ class LEn extends L {
   String get attachFailed => 'Could not open the file picker';
 
   @override
-  String get noVision => 'This model can\'t see images. Pick a vision-capable model or provider, or send the message without photos.';
+  String get noVision =>
+      'This model can\'t see images. Pick a vision-capable model or provider, or send the message without photos.';
 
   @override
   String get imageGen => 'Image generation';
@@ -490,7 +518,7 @@ class LEn extends L {
 
   @override
   String get webSearchHint =>
-      'Without a key, search tries DuckDuckGo, Mojeek, Startpage, Brave and Bing in turn. Some networks and VPNs get all of them blocked; a Brave Search or Tavily API key makes search reliable. The key stays in the Android Keystore and is only sent to that service.';
+      'Search and page reading use Keenable: first through Neon Agent\'s proxy (no key needed), then your own key if you add one, then free Keenable. If none answers, Brave/Tavily (with a key) and other free engines are tried. Keys stay in the Android Keystore and are only sent to that service.';
 
   @override
   String get searchApiKeys => 'Search API keys';
@@ -509,4 +537,200 @@ class LEn extends L {
 
   @override
   String get removeKey => 'Remove key';
+
+  @override
+  String get attachGallery => 'Photos & gallery';
+
+  @override
+  String get attachGalleryHint => 'Pick one or more photos';
+
+  @override
+  String get attachCamera => 'Camera';
+
+  @override
+  String get attachCameraHint => 'Take a photo now';
+
+  @override
+  String get attachFiles => 'Files & documents';
+
+  @override
+  String get attachFilesHint => 'PDF, Word, text, CSV, code or any other file';
+
+  @override
+  String get artifactView => 'View';
+
+  @override
+  String get viewSource => 'View source';
+
+  @override
+  String get openWith => 'Open with…';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get reload => 'Reload';
+
+  @override
+  String get artifactWebsite => 'Website';
+
+  @override
+  String get artifactImage => 'Image';
+
+  @override
+  String get artifactDocument => 'Document';
+
+  @override
+  String get artifactCode => 'Code';
+
+  @override
+  String get artifactFile => 'File';
+
+  @override
+  String get artifactMissing => 'This file no longer exists';
+
+  @override
+  String get noAppToOpen => 'No app on this phone can open this file';
+
+  @override
+  String get previewUnavailable =>
+      'This file type can\'t be previewed in the app; open it with another app.';
+
+  @override
+  String get linkCopied => 'No browser found; link copied';
+
+  @override
+  String get copyCode => 'Copy code';
+
+  @override
+  String get editMessage => 'Edit and resend';
+
+  @override
+  String get editingMessage => 'Editing your last message';
+
+  @override
+  String get renameChat => 'Rename';
+
+  @override
+  String get chatName => 'Chat name';
+
+  @override
+  String get chatOptions => 'Chat options';
+
+  @override
+  String get customInstructions => 'Custom instructions & memory';
+
+  @override
+  String get customInstructionsEmpty => 'Not set';
+
+  @override
+  String get customInstructionsHint =>
+      'What the agent should always know about you and how you like answers. Added to every chat.';
+
+  @override
+  String get webSearchKeenable => 'Keenable (built in)';
+
+  @override
+  String get webSearchKeenableOwn => 'Keenable with your key';
+
+  @override
+  String get searchEngineKeenable => 'Search engine: Keenable';
+
+  @override
+  String get searchKeyKeenable => 'Keenable API key';
+
+  @override
+  String get recommended => 'Recommended';
+
+  @override
+  String get otherSearchKeys => 'Other search APIs (optional)';
+
+  @override
+  String get advanced => 'Advanced';
+
+  @override
+  String get searchProxy => 'Search proxy URL';
+
+  @override
+  String get searchProxyDefault => 'Default: Neon Agent\'s proxy';
+
+  @override
+  String get searchProxyHelp =>
+      'Leave empty to use the app\'s own proxy. It must answer like Keenable (?ep=search and ?ep=fetch).';
+
+  @override
+  String get mcpServers => 'MCP servers';
+
+  @override
+  String mcpServersSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count active',
+      one: '1 active',
+      zero: 'none active',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcpHint =>
+      'Tools from MCP (Model Context Protocol) servers are added to the agent. Streamable HTTP and SSE are supported. Every MCP tool asks you first by default; tokens stay in the Android Keystore.';
+
+  @override
+  String get mcpEmpty => 'No servers yet';
+
+  @override
+  String get mcpAdd => 'Add server';
+
+  @override
+  String get mcpEdit => 'Edit server';
+
+  @override
+  String get mcpUrl => 'Server URL';
+
+  @override
+  String get mcpUrlHelp =>
+      'Streamable HTTP or SSE endpoint, e.g. https://example.com/mcp';
+
+  @override
+  String get mcpHeader => 'Auth header';
+
+  @override
+  String get mcpHeaderHelp =>
+      'Authorization sends “Bearer <token>”; or a custom one such as X-API-Key';
+
+  @override
+  String get mcpToken => 'Token or API key (optional)';
+
+  @override
+  String mcpConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Connected · $count tools',
+      one: 'Connected · 1 tool',
+      zero: 'Connected · no tools',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mcpConnecting => 'Connecting…';
+
+  @override
+  String get mcpNotConnected => 'Not connected yet';
+
+  @override
+  String get mcpDisabled => 'Off';
+
+  @override
+  String get mcpDeleteQ => 'Delete this server and its token?';
+
+  @override
+  String get mcpQuickAdd => 'Quick add';
+
+  @override
+  String get mcpKeenableHint =>
+      'Web search and page reading. The built-in web search already uses Keenable, so only its extra tools are added.';
 }

@@ -210,11 +210,82 @@
       }
     }
   },
-  "webSearchHint": "بدون کلید، جستجو به‌ترتیب از DuckDuckGo، Mojeek، Startpage، Brave و Bing امتحان می‌شود. بعضی شبکه‌ها و VPNها همهٔ این موتورها را مسدود می‌کنند؛ با کلید API از Brave Search یا Tavily جستجو پایدار می‌شود. کلید در Android Keystore می‌ماند و فقط برای همان سرویس فرستاده می‌شود.",
+  "webSearchHint": "جستجو و خواندن صفحه‌ها با Keenable انجام می‌شود: اول از راه پراکسی نئون ایجنت (بدون نیاز به کلید)، بعد با کلید خودتان اگر وارد کرده باشید، بعد Keenable رایگان. اگر هیچ‌کدام در دسترس نبود، Brave/Tavily (با کلید) و موتورهای رایگان دیگر امتحان می‌شوند. کلیدها در Android Keystore می‌مانند و فقط برای همان سرویس فرستاده می‌شوند.",
   "searchApiKeys": "کلیدهای API جستجو",
   "searchKeyBrave": "کلید Brave Search API",
   "searchKeyTavily": "کلید Tavily API",
   "keyNotSet": "تنظیم نشده",
   "keySet": "ذخیره شده",
-  "removeKey": "حذف کلید"
+  "removeKey": "حذف کلید",
+  "attachGallery": "گالری و عکس‌ها",
+  "attachGalleryHint": "چند عکس را با هم انتخاب کنید",
+  "attachCamera": "دوربین",
+  "attachCameraHint": "همین حالا یک عکس بگیرید",
+  "attachFiles": "فایل و سند",
+  "attachFilesHint": "PDF، Word، متن، CSV، کد یا هر فایل دیگر",
+  "artifactView": "نمایش",
+  "viewSource": "نمایش کد",
+  "openWith": "باز کردن با…",
+  "share": "اشتراک‌گذاری",
+  "reload": "بارگذاری دوباره",
+  "artifactWebsite": "وب‌سایت",
+  "artifactImage": "تصویر",
+  "artifactDocument": "سند",
+  "artifactCode": "کد",
+  "artifactFile": "فایل",
+  "artifactMissing": "این فایل دیگر وجود ندارد",
+  "noAppToOpen": "برنامه‌ای روی گوشی این فایل را باز نمی‌کند",
+  "previewUnavailable": "پیش‌نمایش این نوع فایل در برنامه ممکن نیست؛ با برنامهٔ دیگری بازش کنید.",
+  "linkCopied": "مرورگری پیدا نشد؛ پیوند کپی شد",
+  "copyCode": "کپی کد",
+  "editMessage": "ویرایش و ارسال دوباره",
+  "editingMessage": "ویرایش آخرین پیام شما",
+  "renameChat": "تغییر نام",
+  "chatName": "نام گفتگو",
+  "chatOptions": "گزینه‌های گفتگو",
+  "customInstructions": "دستورالعمل‌ها و حافظهٔ شخصی",
+  "customInstructionsEmpty": "تنظیم نشده",
+  "customInstructionsHint": "چیزهایی که ایجنت همیشه باید دربارهٔ شما بداند و اینکه پاسخ‌ها را چطور می‌خواهید. به همهٔ گفتگوها اضافه می‌شود.",
+  "webSearchKeenable": "جستجوی داخلی Keenable",
+  "webSearchKeenableOwn": "جستجوی Keenable با کلید شما",
+  "searchEngineKeenable": "موتور جستجو: Keenable",
+  "searchKeyKeenable": "کلید Keenable API",
+  "recommended": "پیشنهادی",
+  "otherSearchKeys": "سرویس‌های جستجوی دیگر (اختیاری)",
+  "advanced": "پیشرفته",
+  "searchProxy": "نشانی پراکسی جستجو",
+  "searchProxyDefault": "پیش‌فرض: پراکسی نئون ایجنت",
+  "searchProxyHelp": "خالی بگذارید تا پراکسی خود برنامه استفاده شود. باید مثل Keenable پاسخ دهد (?ep=search و ?ep=fetch).",
+  "mcpServers": "سرورهای MCP",
+  "mcpServersSubtitle": "{count, plural, =0{هیچ سروری فعال نیست} other{{count} سرور فعال}}",
+  "@mcpServersSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpHint": "ابزارهای سرورهای MCP (پروتکل Model Context) به ایجنت اضافه می‌شوند. Streamable HTTP و SSE پشتیبانی می‌شود. هر ابزار MCP به‌طور پیش‌فرض اول از شما اجازه می‌گیرد؛ توکن‌ها در Android Keystore می‌مانند.",
+  "mcpEmpty": "هنوز سروری اضافه نشده",
+  "mcpAdd": "افزودن سرور",
+  "mcpEdit": "ویرایش سرور",
+  "mcpUrl": "نشانی سرور",
+  "mcpUrlHelp": "نقطهٔ Streamable HTTP یا SSE، مثلاً https://example.com/mcp",
+  "mcpHeader": "سرآیند احراز هویت",
+  "mcpHeaderHelp": "Authorization توکن را به شکل «Bearer …» می‌فرستد؛ یا مثلاً X-API-Key",
+  "mcpToken": "توکن یا کلید API (اختیاری)",
+  "mcpConnected": "{count, plural, =0{وصل است · بدون ابزار} other{وصل است · {count} ابزار}}",
+  "@mcpConnected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpConnecting": "در حال اتصال…",
+  "mcpNotConnected": "هنوز وصل نشده",
+  "mcpDisabled": "خاموش",
+  "mcpDeleteQ": "این سرور و توکنش حذف شود؟",
+  "mcpQuickAdd": "افزودن سریع",
+  "mcpKeenableHint": "جستجو و خواندن وب. جستجوی داخلی برنامه از قبل با Keenable کار می‌کند، پس فقط ابزارهای اضافه‌اش اضافه می‌شوند."
 }

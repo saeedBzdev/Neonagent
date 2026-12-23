@@ -4,9 +4,10 @@ import '../core/app_state.dart';
 import '../core/llm.dart';
 import '../core/models.dart';
 import '../core/secrets.dart';
-import '../tools/web_tools.dart' show kBraveSearchKeyId, kTavilyKeyId;
+import '../tools/web_tools.dart' show kBraveSearchKeyId, kKeenableKeyId, kKeenableProxyUrl, kTavilyKeyId;
 import '../l10n/app_localizations.dart';
 import 'chat_page.dart' show confirm, toolIcon;
+import 'mcp_page.dart';
 import 'motion.dart';
 import 'theme.dart';
 
@@ -174,6 +175,17 @@ class SettingsPage extends StatelessWidget {
                     onTap: () => push(ImageGenPage(state: state)),
                   ),
                   ListTile(
+                    leading: const Icon(Icons.bookmark_border_rounded),
+                    title: Text(l.customInstructions),
+                    subtitle: Text(
+                      st.customInstructions.trim().isEmpty ? l.customInstructionsEmpty : st.customInstructions.trim(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _editInstructions(context),
+                  ),
+                  ListTile(
                     leading: const Icon(Icons.notes),
                     title: Text(l.systemPrompt),
                     subtitle: Text(
@@ -216,6 +228,13 @@ class SettingsPage extends StatelessWidget {
                     onTap: () => push(SshHostsPage(state: state)),
                   ),
                   ListTile(
+                    leading: const Icon(Icons.extension_outlined),
+                    title: Text(l.mcpServers),
+                    subtitle: Text(l.mcpServersSubtitle(state.mcpServers.where((m) => m.enabled).length)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => push(McpServersPage(state: state)),
+                  ),
+                  ListTile(
                     leading: const Icon(Icons.phone_android),
                     title: Text(l.phoneControl),
                     subtitle: Text(l.phoneControlSubtitle),
@@ -236,6 +255,35 @@ class SettingsPage extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _editInstructions(BuildContext context) async {
+    final l = L.of(context);
+    final st = state.settings;
+    final c = TextEditingController(text: st.customInstructions);
+    final r = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.customInstructions),
+        content: SizedBox(
+          width: 520,
+          child: TextField(
+            controller: c,
+            minLines: 5,
+            maxLines: 12,
+            maxLength: 4000,
+            decoration: InputDecoration(hintText: l.customInstructionsHint, hintMaxLines: 4),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(l.save)),
+        ],
+      ),
+    );
+    if (r == null) return;
+    st.customInstructions = r.trim();
+    await state.saveSettings();
   }
 
   Future<void> _editPrompt(BuildContext context) async {
@@ -265,7 +313,7 @@ class SettingsPage extends StatelessWidget {
 
 /// Which search API keys are saved, read from secure storage.
 Future<List<String>> savedSearchKeys(AppState state) async => [
-  for (final (id, name) in const [(kBraveSearchKeyId, 'Brave'), (kTavilyKeyId, 'Tavily')])
+  for (final (id, name) in const [(kKeenableKeyId, 'Keenable'), (kBraveSearchKeyId, 'Brave'), (kTavilyKeyId, 'Tavily')])
     if (((await state.secrets.read(id)) ?? '').trim().isNotEmpty) name,
 ];
 
@@ -283,7 +331,7 @@ class _WebSearchRow extends StatelessWidget {
         return ListTile(
           leading: const Icon(Icons.travel_explore),
           title: Text(l.webSearch),
-          subtitle: Text(keys.isEmpty ? l.webSearchFree : l.webSearchUsing(keys.first)),
+          subtitle: Text(keys.contains('Keenable') ? l.webSearchKeenableOwn : l.webSearchKeenable),
           trailing: const Icon(Icons.chevron_right),
           onTap: onTap,
         );
@@ -322,7 +370,11 @@ class _WebSearchPageState extends State<WebSearchPage> {
     final r = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(name == 'Brave' ? l.searchKeyBrave : l.searchKeyTavily),
+        title: Text(switch (name) {
+          'Keenable' => l.searchKeyKeenable,
+          'Brave' => l.searchKeyBrave,
+          _ => l.searchKeyTavily,
+        }),
         content: SizedBox(
           width: 520,
           child: Column(
@@ -366,17 +418,56 @@ class _WebSearchPageState extends State<WebSearchPage> {
     widget.state.saveSettings(); // refreshes the Settings row
   }
 
+  Future<void> _editProxy() async {
+    final l = L.of(context);
+    final st = widget.state.settings;
+    final c = TextEditingController(text: st.searchProxyUrl);
+    final r = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.searchProxy),
+        content: SizedBox(
+          width: 520,
+          child: TextField(
+            controller: c,
+            autocorrect: false,
+            keyboardType: TextInputType.url,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(hintText: kKeenableProxyUrl, helperText: l.searchProxyHelp, helperMaxLines: 3),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, ''), child: Text(l.resetDefault)),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(l.save)),
+        ],
+      ),
+    );
+    if (r == null) return;
+    final v = r.trim();
+    if (v.isNotEmpty && !(Uri.tryParse(v)?.isScheme('https') ?? false) && !(Uri.tryParse(v)?.isScheme('http') ?? false)) return;
+    st.searchProxyUrl = v == kKeenableProxyUrl ? '' : v;
+    await widget.state.saveSettings();
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
     final pal = context.pal;
-    Widget row(String id, String name, String title, String docs) => ListTile(
+    Widget row(String id, String name, String title, String docs, {Widget? badge}) => ListTile(
       leading: const Icon(Icons.key_rounded),
-      title: Text(title),
+      title: Row(
+        children: [
+          Flexible(child: Text(title)),
+          if (badge != null) ...[const SizedBox(width: 8), badge],
+        ],
+      ),
       subtitle: Text(_saved.contains(name) ? l.keySet : l.keyNotSet),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => _edit(id, name, docs),
     );
+    final proxy = widget.state.settings.searchProxyUrl;
     return Scaffold(
       appBar: AppBar(title: Text(l.webSearch)),
       body: ListView(
@@ -386,11 +477,44 @@ class _WebSearchPageState extends State<WebSearchPage> {
             padding: const EdgeInsetsDirectional.fromSTEB(32, 4, 24, 4),
             child: Text(l.webSearchHint, style: TextStyle(color: pal.muted, fontSize: 13.5, height: 1.7)),
           ),
-          SectionTitle(l.searchApiKeys),
+          SectionTitle(l.searchEngineKeenable),
+          SettingsGroup(
+            children: [
+              row(
+                kKeenableKeyId,
+                'Keenable',
+                l.searchKeyKeenable,
+                'https://keenable.ai',
+                badge: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: pal.accentSoft, borderRadius: BorderRadius.circular(10)),
+                  child: Text(l.recommended, style: TextStyle(color: pal.accent, fontSize: 11.5, fontWeight: FontWeight.w500)),
+                ),
+              ),
+            ],
+          ),
+          SectionTitle(l.otherSearchKeys),
           SettingsGroup(
             children: [
               row(kBraveSearchKeyId, 'Brave', l.searchKeyBrave, 'https://api-dashboard.search.brave.com'),
               row(kTavilyKeyId, 'Tavily', l.searchKeyTavily, 'https://app.tavily.com'),
+            ],
+          ),
+          SectionTitle(l.advanced),
+          SettingsGroup(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.alt_route_rounded),
+                title: Text(l.searchProxy),
+                subtitle: Text(
+                  proxy.isEmpty ? l.searchProxyDefault : proxy,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textDirection: proxy.isEmpty ? null : TextDirection.ltr,
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: _editProxy,
+              ),
             ],
           ),
         ],

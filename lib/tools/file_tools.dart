@@ -51,9 +51,10 @@ class FileReadTool extends AgentTool {
   Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
     var f = File(safeJoin(root(), argStr(args, 'path')));
     if (!await f.exists()) throw ToolFailure('no such file');
-    if (f.path.toLowerCase().endsWith('.pdf')) {
-      final side = File('${f.path}.txt'); // text extracted when the PDF was attached
-      if (!await side.exists()) throw ToolFailure('PDF text is not available on this device (no text could be extracted)');
+    final ext = p.extension(f.path).toLowerCase();
+    if (const {'.pdf', '.docx', '.pptx', '.xlsx', '.odt', '.odp', '.ods'}.contains(ext)) {
+      final side = File('${f.path}.txt'); // text extracted when the file was attached
+      if (!await side.exists()) throw ToolFailure('text of this ${ext.substring(1).toUpperCase()} is not available on this device');
       f = side;
     }
     if (await f.length() > 2 << 20) throw ToolFailure('file larger than 2 MB');
