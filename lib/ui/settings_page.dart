@@ -104,6 +104,19 @@ class SettingsPage extends StatelessWidget {
                     onTap: () => push(PermissionsPage(state: state)),
                   ),
                   ListTile(
+                    leading: const Icon(Icons.image_outlined),
+                    title: Text(l.imageGen),
+                    subtitle: Text(
+                      state.imageGenConfig() == null
+                          ? l.imageGenOff
+                          : '${state.imageGenConfig()!.provider.name} · ${state.imageGenConfig()!.model}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => push(ImageGenPage(state: state)),
+                  ),
+                  ListTile(
                     leading: const Icon(Icons.notes),
                     title: Text(l.systemPrompt),
                     subtitle: Text(
@@ -158,7 +171,7 @@ class SettingsPage extends StatelessWidget {
               SettingsGroup(
                 children: [
                   ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(l.privacyTitle), subtitle: Text(l.privacyBody)),
-                  ListTile(leading: const Icon(Icons.info_outline), title: const Text('Neon Agent'), subtitle: Text(l.version('0.1.0'))),
+                  ListTile(leading: const Icon(Icons.info_outline), title: const Text('Neon Agent'), subtitle: Text(l.version('0.1.3'))),
                 ],
               ),
             ],
@@ -188,6 +201,106 @@ class SettingsPage extends StatelessWidget {
     // Storing the unchanged default as "custom" would pin it to one language.
     st.systemPrompt = r.trim() == l.defaultSystemPrompt.trim() ? '' : r;
     await state.saveSettings();
+  }
+}
+
+// --------------------------------------------------------------------------- image generation
+
+/// Picks which configured provider (and image model) the generate_image tool
+/// uses. The API key is that provider's key.
+class ImageGenPage extends StatefulWidget {
+  final AppState state;
+  const ImageGenPage({super.key, required this.state});
+  @override
+  State<ImageGenPage> createState() => _ImageGenPageState();
+}
+
+class _ImageGenPageState extends State<ImageGenPage> {
+  late final TextEditingController _model = TextEditingController(text: widget.state.settings.imageModel);
+
+  @override
+  void dispose() {
+    _model.dispose();
+    super.dispose();
+  }
+
+  void _setModel(String v) {
+    widget.state.settings.imageModel = v.trim();
+    widget.state.saveSettings();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        final l = L.of(context);
+        final pal = context.pal;
+        final st = state.settings;
+        final selected = state.providers.any((p) => p.id == st.imageProviderId) ? st.imageProviderId : null;
+        Widget option(String? id, String title, String? subtitle) {
+          final on = selected == id;
+          return ListTile(
+            selected: on,
+            leading: Icon(on ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: on ? pal.accent : pal.muted),
+            title: Text(title),
+            subtitle: subtitle == null
+                ? null
+                : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr),
+            onTap: () {
+              Haptics.tap();
+              st.imageProviderId = id;
+              state.saveSettings();
+            },
+          );
+        }
+
+        return Scaffold(
+          appBar: AppBar(title: Text(l.imageGen)),
+          body: ListView(
+            padding: const EdgeInsets.only(bottom: 32),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: Text(l.imageGenHint, style: TextStyle(color: pal.muted, fontSize: 13, height: 1.6)),
+              ),
+              SectionTitle(l.imageGenProvider),
+              SettingsGroup(
+                children: [option(null, l.imageGenOff, null), for (final pc in state.providers) option(pc.id, pc.name, pc.baseUrl)],
+              ),
+              SectionTitle(l.imageGenModel),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  controller: _model,
+                  textDirection: TextDirection.ltr,
+                  autocorrect: false,
+                  decoration: InputDecoration(labelText: l.imageGenModel, helperText: l.imageGenModelHelp),
+                  onChanged: _setModel,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final m in const ['gpt-image-1', 'dall-e-3', 'flux-schnell'])
+                      ActionChip(
+                        label: Text(m, textDirection: TextDirection.ltr),
+                        onPressed: () {
+                          _model.text = m;
+                          _setModel(m);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 

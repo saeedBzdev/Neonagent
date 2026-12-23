@@ -290,7 +290,7 @@ abstract class L {
   /// No description provided for @toolLabel.
   ///
   /// In fa, this message translates to:
-  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_read_screen{خواندن صفحهٔ گوشی} phone_tap{لمس صفحه} phone_swipe{کشیدن روی صفحه} phone_type{تایپ در فیلد} phone_key{دکمهٔ سیستم} phone_open_app{باز کردن برنامه} other{{name}}}'**
+  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_read_screen{خواندن صفحهٔ گوشی} phone_tap{لمس صفحه} phone_swipe{کشیدن روی صفحه} phone_type{تایپ در فیلد} phone_key{دکمهٔ سیستم} phone_open_app{باز کردن برنامه} other{{name}}}'**
   String toolLabel(String name);
 
   /// No description provided for @toolStatus.
@@ -319,8 +319,8 @@ abstract class L {
 
   /// No description provided for @allowAlways.
   ///
-  /// In en, this message translates to:
-  /// **'Always allow this tool'**
+  /// In fa, this message translates to:
+  /// **'همیشه برای این ابزار اجازه بده'**
   String get allowAlways;
 
   /// No description provided for @deny.
@@ -808,6 +808,96 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'فقط خواندنی یا کم‌خطر'**
   String get riskNormal;
+
+  /// No description provided for @attach.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیوست فایل یا عکس'**
+  String get attach;
+
+  /// No description provided for @removeAttachment.
+  ///
+  /// In fa, this message translates to:
+  /// **'حذف پیوست'**
+  String get removeAttachment;
+
+  /// No description provided for @attachRejected.
+  ///
+  /// In fa, this message translates to:
+  /// **'این فایل‌ها پشتیبانی نمی‌شوند یا خیلی بزرگ‌اند: {names}'**
+  String attachRejected(String names);
+
+  /// No description provided for @attachLimit.
+  ///
+  /// In fa, this message translates to:
+  /// **'حداکثر ۴ تصویر و ۸ فایل در هر پیام'**
+  String get attachLimit;
+
+  /// No description provided for @attachFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'انتخاب فایل ممکن نشد'**
+  String get attachFailed;
+
+  /// No description provided for @noVision.
+  ///
+  /// In fa, this message translates to:
+  /// **'این مدل نمی‌تواند تصویر ببیند. یک مدل یا سرویس دارای قابلیت دید (vision) انتخاب کنید، یا پیام را بدون عکس بفرستید.'**
+  String get noVision;
+
+  /// No description provided for @imageGen.
+  ///
+  /// In fa, this message translates to:
+  /// **'ساخت تصویر'**
+  String get imageGen;
+
+  /// No description provided for @imageGenOff.
+  ///
+  /// In fa, this message translates to:
+  /// **'خاموش'**
+  String get imageGenOff;
+
+  /// No description provided for @imageGenProvider.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرویس‌دهنده'**
+  String get imageGenProvider;
+
+  /// No description provided for @imageGenModel.
+  ///
+  /// In fa, this message translates to:
+  /// **'نام مدل تصویر'**
+  String get imageGenModel;
+
+  /// No description provided for @imageGenModelHelp.
+  ///
+  /// In fa, this message translates to:
+  /// **'مثلاً gpt-image-1 یا dall-e-3'**
+  String get imageGenModelHelp;
+
+  /// No description provided for @imageGenHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'ابزار «ساخت تصویر» نشانی ‎/images/generations‎ همین سرویس را با همان کلید API صدا می‌زند. ساخت هر تصویر هزینه دارد، پس به‌طور پیش‌فرض هر بار از شما اجازه می‌گیرد.'**
+  String get imageGenHint;
+
+  /// No description provided for @saveToPhone.
+  ///
+  /// In fa, this message translates to:
+  /// **'ذخیره در گوشی'**
+  String get saveToPhone;
+
+  /// No description provided for @saved.
+  ///
+  /// In fa, this message translates to:
+  /// **'ذخیره شد'**
+  String get saved;
+
+  /// No description provided for @imageMissing.
+  ///
+  /// In fa, this message translates to:
+  /// **'تصویر پیدا نشد'**
+  String get imageMissing;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

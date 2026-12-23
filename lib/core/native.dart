@@ -19,6 +19,29 @@ class NativeBridge {
   /// SAF "save as": the user chooses where. Returns the content URI or null.
   Future<String?> saveFile(String name, String content) => _call<String>('saveFile', {'name': name, 'content': content});
 
+  /// Opens the system picker for one or more attachments. Each picked file is
+  /// copied into [dir]; images are downscaled to at most [maxDim] px and about
+  /// [maxImageBytes]. Returns one map per file: {name, path, mime, size, kind
+  /// (image | pdf | other), binary, pdfText?, error?}; empty if cancelled.
+  Future<List<Map<String, dynamic>>> pickAttachments({
+    required String dir,
+    int maxImageBytes = 1536 * 1024,
+    int maxDim = 1600,
+    int maxFileBytes = 20 << 20,
+  }) async {
+    final r = await _call<List>('pickAttachments', {
+      'dir': dir,
+      'maxImageBytes': maxImageBytes,
+      'maxDim': maxDim,
+      'maxFileBytes': maxFileBytes,
+    });
+    return [for (final e in r ?? const []) Map<String, dynamic>.from(e as Map)];
+  }
+
+  /// SAF "save as" for an existing file (e.g. a generated image). Returns the content URI or null.
+  Future<String?> saveFileFrom(String path, String name, String mime) =>
+      _call<String>('saveFileFrom', {'path': path, 'name': name, 'mime': mime});
+
   Future<bool> a11yEnabled() async => (await _call<bool>('a11yEnabled')) ?? false;
   Future<void> openA11ySettings() => _call('openA11ySettings');
   Future<String> currentPackage() async => (await _call<String>('currentPackage')) ?? '';

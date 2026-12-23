@@ -6,6 +6,7 @@ import json, os
 TOOLS = {
  'web_search': ('جستجوی وب', 'Web search'),
  'fetch_url': ('خواندن صفحهٔ وب', 'Read web page'),
+ 'generate_image': ('ساخت تصویر', 'Generate image'),
  'file_list': ('فهرست فایل‌ها', 'List files'),
  'file_read': ('خواندن فایل', 'Read file'),
  'file_write': ('نوشتن فایل', 'Write file'),
@@ -89,6 +90,7 @@ STRINGS = {
  'confirmTitle': ('اجازهٔ «{tool}»؟', 'Allow “{tool}”?', {'tool': {'type': 'String'}}),
  'confirmBody': ('ایجنت می‌خواهد این کار را با ورودی زیر انجام دهد:', 'The agent wants to run this with:', None),
  'allowOnce': ('اجازه', 'Allow', None),
+ 'allowAlways': ('همیشه برای این ابزار اجازه بده', 'Always allow this tool', None),
  'deny': ('رد', 'Deny', None),
  'language': ('زبان', 'Language', None),
  'langSystem': ('سیستم', 'System', None),
@@ -177,6 +179,24 @@ STRINGS = {
  'undo': ('بازگردانی', 'Undo', None),
  'riskHigh': ('حساس: می‌تواند روی گوشی یا سرور شما تغییر ایجاد کند', 'Sensitive: can change things on your phone or servers', None),
  'riskNormal': ('فقط خواندنی یا کم‌خطر', 'Read-only or low risk', None),
+ # 0.1.3: attachments + image generation
+ 'attach': ('پیوست فایل یا عکس', 'Attach files or photos', None),
+ 'removeAttachment': ('حذف پیوست', 'Remove attachment', None),
+ 'attachRejected': ('این فایل‌ها پشتیبانی نمی‌شوند یا خیلی بزرگ‌اند: {names}', 'Not supported or too large: {names}', {'names': {'type': 'String'}}),
+ 'attachLimit': ('حداکثر ۴ تصویر و ۸ فایل در هر پیام', 'Up to 4 images and 8 files per message', None),
+ 'attachFailed': ('انتخاب فایل ممکن نشد', 'Could not open the file picker', None),
+ 'noVision': ('این مدل نمی‌تواند تصویر ببیند. یک مدل یا سرویس دارای قابلیت دید (vision) انتخاب کنید، یا پیام را بدون عکس بفرستید.',
+              "This model can't see images. Pick a vision-capable model or provider, or send the message without photos.", None),
+ 'imageGen': ('ساخت تصویر', 'Image generation', None),
+ 'imageGenOff': ('خاموش', 'Off', None),
+ 'imageGenProvider': ('سرویس‌دهنده', 'Provider', None),
+ 'imageGenModel': ('نام مدل تصویر', 'Image model', None),
+ 'imageGenModelHelp': ('مثلاً gpt-image-1 یا dall-e-3', 'e.g. gpt-image-1 or dall-e-3', None),
+ 'imageGenHint': ('ابزار «ساخت تصویر» نشانی ‎/images/generations‎ همین سرویس را با همان کلید API صدا می‌زند. ساخت هر تصویر هزینه دارد، پس به‌طور پیش‌فرض هر بار از شما اجازه می‌گیرد.',
+                  'The "Generate image" tool calls this provider\'s /images/generations endpoint with the same API key. Every image costs money, so by default it asks you first.', None),
+ 'saveToPhone': ('ذخیره در گوشی', 'Save to phone', None),
+ 'saved': ('ذخیره شد', 'Saved', None),
+ 'imageMissing': ('تصویر پیدا نشد', 'Image not found', None),
 }
 
 def build(i, locale):

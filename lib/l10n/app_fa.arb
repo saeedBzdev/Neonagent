@@ -40,7 +40,7 @@
   "errorPrefix": "خطا در دریافت پاسخ:",
   "arguments": "ورودی",
   "result": "نتیجه",
-  "toolLabel": "{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_read_screen{خواندن صفحهٔ گوشی} phone_tap{لمس صفحه} phone_swipe{کشیدن روی صفحه} phone_type{تایپ در فیلد} phone_key{دکمهٔ سیستم} phone_open_app{باز کردن برنامه} other{{name}}}",
+  "toolLabel": "{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_read_screen{خواندن صفحهٔ گوشی} phone_tap{لمس صفحه} phone_swipe{کشیدن روی صفحه} phone_type{تایپ در فیلد} phone_key{دکمهٔ سیستم} phone_open_app{باز کردن برنامه} other{{name}}}",
   "@toolLabel": {
     "placeholders": {
       "name": {
@@ -175,5 +175,27 @@
   "chatDeleted": "گفتگو حذف شد",
   "undo": "بازگردانی",
   "riskHigh": "حساس: می‌تواند روی گوشی یا سرور شما تغییر ایجاد کند",
-  "riskNormal": "فقط خواندنی یا کم‌خطر"
+  "riskNormal": "فقط خواندنی یا کم‌خطر",
+  "attach": "پیوست فایل یا عکس",
+  "removeAttachment": "حذف پیوست",
+  "attachRejected": "این فایل‌ها پشتیبانی نمی‌شوند یا خیلی بزرگ‌اند: {names}",
+  "@attachRejected": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "attachLimit": "حداکثر ۴ تصویر و ۸ فایل در هر پیام",
+  "attachFailed": "انتخاب فایل ممکن نشد",
+  "noVision": "این مدل نمی‌تواند تصویر ببیند. یک مدل یا سرویس دارای قابلیت دید (vision) انتخاب کنید، یا پیام را بدون عکس بفرستید.",
+  "imageGen": "ساخت تصویر",
+  "imageGenOff": "خاموش",
+  "imageGenProvider": "سرویس‌دهنده",
+  "imageGenModel": "نام مدل تصویر",
+  "imageGenModelHelp": "مثلاً gpt-image-1 یا dall-e-3",
+  "imageGenHint": "ابزار «ساخت تصویر» نشانی ‎/images/generations‎ همین سرویس را با همان کلید API صدا می‌زند. ساخت هر تصویر هزینه دارد، پس به‌طور پیش‌فرض هر بار از شما اجازه می‌گیرد.",
+  "saveToPhone": "ذخیره در گوشی",
+  "saved": "ذخیره شد",
+  "imageMissing": "تصویر پیدا نشد"
 }

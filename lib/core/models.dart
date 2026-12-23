@@ -40,12 +40,135 @@ class ToolCallRec {
   }
 }
 
+/// A file the user attached to a message. The file itself is a copy inside
+/// the app workspace (e.g. `uploads/…`); [path] is relative to the workspace.
+class Attachment {
+  final String path;
+  final String name;
+  final String mime;
+  final String kind; // image | text | pdf
+  final int size;
+
+  /// Extracted text of a PDF (a sidecar file in the workspace), if any.
+  final String? textPath;
+
+  const Attachment({required this.path, required this.name, this.mime = '', required this.kind, this.size = 0, this.textPath});
+
+  bool get isImage => kind == 'image';
+
+  Map<String, dynamic> toJson() => {
+    'path': path,
+    'name': name,
+    'mime': mime,
+    'kind': kind,
+    'size': size,
+    if (textPath != null) 'textPath': textPath,
+  };
+
+  factory Attachment.fromJson(Map<String, dynamic> j) => Attachment(
+    path: j['path'] as String? ?? '',
+    name: j['name'] as String? ?? '',
+    mime: j['mime'] as String? ?? '',
+    kind: j['kind'] as String? ?? 'text',
+    size: (j['size'] as num?)?.toInt() ?? 0,
+    textPath: j['textPath'] as String?,
+  );
+}
+
+/// At most this many files (of which at most 4 images) per message.
+const kMaxAttachments = 8;
+
+const kImageExtensions = {'jpg', 'jpeg', 'png', 'webp'};
+const kTextExtensions = {
+  'txt',
+  'md',
+  'markdown',
+  'csv',
+  'tsv',
+  'json',
+  'jsonl',
+  'xml',
+  'yaml',
+  'yml',
+  'toml',
+  'ini',
+  'cfg',
+  'conf',
+  'log',
+  'env',
+  'html',
+  'htm',
+  'css',
+  'scss',
+  'js',
+  'mjs',
+  'cjs',
+  'ts',
+  'tsx',
+  'jsx',
+  'dart',
+  'py',
+  'java',
+  'kt',
+  'kts',
+  'gradle',
+  'c',
+  'h',
+  'cc',
+  'cpp',
+  'hpp',
+  'cs',
+  'go',
+  'rs',
+  'rb',
+  'php',
+  'swift',
+  'm',
+  'sh',
+  'bash',
+  'zsh',
+  'ps1',
+  'bat',
+  'sql',
+  'r',
+  'lua',
+  'pl',
+  'scala',
+  'vue',
+  'svelte',
+  'tex',
+  'srt',
+  'vtt',
+  'properties',
+  'gitignore',
+  'dockerfile',
+  'makefile',
+};
+
+/// image | pdf | text, or null when the file is not supported as an attachment.
+/// [binary] is the native side's guess from the first bytes (NUL bytes found).
+String? attachmentKind(String name, String? mime, {bool binary = false}) {
+  final n = name.toLowerCase();
+  final dot = n.lastIndexOf('.');
+  final ext = dot >= 0 ? n.substring(dot + 1) : n;
+  final m = (mime ?? '').toLowerCase();
+  if (kImageExtensions.contains(ext) || m == 'image/jpeg' || m == 'image/png' || m == 'image/webp') return 'image';
+  if (ext == 'pdf' || m == 'application/pdf') return 'pdf';
+  if (binary) return null;
+  if (kTextExtensions.contains(ext) || m.startsWith('text/') || m.contains('json') || m.contains('xml') || m.contains('yaml')) {
+    return 'text';
+  }
+  // Unknown extension but no NUL bytes: plain text in practice (code files often come as octet-stream).
+  return m.startsWith('image/') || m.startsWith('video/') || m.startsWith('audio/') ? null : 'text';
+}
+
 class ChatMessage {
   final String id;
   final String role; // user | assistant
   String content;
   String reasoning;
   final List<ToolCallRec> toolCalls;
+  final List<Attachment> attachments;
   String? error;
   String? provider; // which provider answered
   final DateTime at;
@@ -56,11 +179,13 @@ class ChatMessage {
     this.content = '',
     this.reasoning = '',
     List<ToolCallRec>? toolCalls,
+    List<Attachment>? attachments,
     this.error,
     this.provider,
     DateTime? at,
   }) : id = id ?? newId(),
        toolCalls = toolCalls ?? [],
+       attachments = attachments ?? [],
        at = at ?? DateTime.now();
 
   Map<String, dynamic> toJson() => {
@@ -69,6 +194,7 @@ class ChatMessage {
     'content': content,
     if (reasoning.isNotEmpty) 'reasoning': reasoning,
     if (toolCalls.isNotEmpty) 'toolCalls': toolCalls.map((t) => t.toJson()).toList(),
+    if (attachments.isNotEmpty) 'attachments': attachments.map((a) => a.toJson()).toList(),
     if (error != null) 'error': error,
     if (provider != null) 'provider': provider,
     'at': at.millisecondsSinceEpoch,
@@ -80,6 +206,7 @@ class ChatMessage {
     content: j['content'] as String? ?? '',
     reasoning: j['reasoning'] as String? ?? '',
     toolCalls: [for (final t in (j['toolCalls'] as List? ?? [])) ToolCallRec.fromJson(Map<String, dynamic>.from(t as Map))],
+    attachments: [for (final a in (j['attachments'] as List? ?? [])) Attachment.fromJson(Map<String, dynamic>.from(a as Map))],
     error: j['error'] as String?,
     provider: j['provider'] as String?,
     at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int? ?? 0),
@@ -140,14 +267,27 @@ class ProviderConfig {
     presetId: j['presetId'] as String?,
   );
 
-  /// `<base>/chat/completions`, tolerant of a trailing slash or a pasted full path.
-  Uri get chatUri {
+  String get _trimmedBase {
     var b = baseUrl.trim();
     while (b.endsWith('/')) {
       b = b.substring(0, b.length - 1);
     }
+    return b;
+  }
+
+  /// `<base>/chat/completions`, tolerant of a trailing slash or a pasted full path.
+  Uri get chatUri {
+    final b = _trimmedBase;
     if (b.endsWith('/chat/completions')) return Uri.parse(b);
     return Uri.parse('$b/chat/completions');
+  }
+
+  /// `<base>/images/generations`; a pasted chat URL has its `/chat/completions` stripped first.
+  Uri get imagesUri {
+    var b = _trimmedBase;
+    if (b.endsWith('/images/generations')) return Uri.parse(b);
+    if (b.endsWith('/chat/completions')) b = b.substring(0, b.length - '/chat/completions'.length);
+    return Uri.parse('$b/images/generations');
   }
 }
 
@@ -262,6 +402,10 @@ class AppSettings {
   Map<String, ToolPolicy> policies;
   List<String> denyList;
 
+  /// Image generation: which configured provider (by id) and which model. Empty = off.
+  String? imageProviderId;
+  String imageModel;
+
   AppSettings({
     this.language = 'system',
     this.theme = 'neon',
@@ -269,6 +413,8 @@ class AppSettings {
     this.systemPrompt = '',
     Map<String, ToolPolicy>? policies,
     List<String>? denyList,
+    this.imageProviderId,
+    this.imageModel = '',
   }) : policies = policies ?? {},
        denyList = denyList ?? List.of(kDefaultDenyList);
 
@@ -285,6 +431,8 @@ class AppSettings {
     'systemPrompt': systemPrompt,
     'policies': policies.map((k, v) => MapEntry(k, v.name)),
     'denyList': denyList,
+    if (imageProviderId != null) 'imageProviderId': imageProviderId,
+    'imageModel': imageModel,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -297,5 +445,7 @@ class AppSettings {
         e.key as String: ToolPolicy.values.firstWhere((p) => p.name == e.value, orElse: () => ToolPolicy.ask),
     },
     denyList: (j['denyList'] as List?)?.cast<String>(),
+    imageProviderId: j['imageProviderId'] as String?,
+    imageModel: j['imageModel'] as String? ?? '',
   );
 }

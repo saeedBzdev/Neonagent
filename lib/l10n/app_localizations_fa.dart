@@ -116,6 +116,7 @@ class LFa extends L {
     String _temp0 = intl.Intl.selectLogic(name, {
       'web_search': 'جستجوی وب',
       'fetch_url': 'خواندن صفحهٔ وب',
+      'generate_image': 'ساخت تصویر',
       'file_list': 'فهرست فایل‌ها',
       'file_read': 'خواندن فایل',
       'file_write': 'نوشتن فایل',
@@ -422,4 +423,53 @@ class LFa extends L {
 
   @override
   String get riskNormal => 'فقط خواندنی یا کم‌خطر';
+
+  @override
+  String get attach => 'پیوست فایل یا عکس';
+
+  @override
+  String get removeAttachment => 'حذف پیوست';
+
+  @override
+  String attachRejected(String names) {
+    return 'این فایل‌ها پشتیبانی نمی‌شوند یا خیلی بزرگ‌اند: $names';
+  }
+
+  @override
+  String get attachLimit => 'حداکثر ۴ تصویر و ۸ فایل در هر پیام';
+
+  @override
+  String get attachFailed => 'انتخاب فایل ممکن نشد';
+
+  @override
+  String get noVision =>
+      'این مدل نمی‌تواند تصویر ببیند. یک مدل یا سرویس دارای قابلیت دید (vision) انتخاب کنید، یا پیام را بدون عکس بفرستید.';
+
+  @override
+  String get imageGen => 'ساخت تصویر';
+
+  @override
+  String get imageGenOff => 'خاموش';
+
+  @override
+  String get imageGenProvider => 'سرویس‌دهنده';
+
+  @override
+  String get imageGenModel => 'نام مدل تصویر';
+
+  @override
+  String get imageGenModelHelp => 'مثلاً gpt-image-1 یا dall-e-3';
+
+  @override
+  String get imageGenHint =>
+      'ابزار «ساخت تصویر» نشانی ‎/images/generations‎ همین سرویس را با همان کلید API صدا می‌زند. ساخت هر تصویر هزینه دارد، پس به‌طور پیش‌فرض هر بار از شما اجازه می‌گیرد.';
+
+  @override
+  String get saveToPhone => 'ذخیره در گوشی';
+
+  @override
+  String get saved => 'ذخیره شد';
+
+  @override
+  String get imageMissing => 'تصویر پیدا نشد';
 }

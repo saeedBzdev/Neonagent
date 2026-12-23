@@ -116,6 +116,7 @@ class LEn extends L {
     String _temp0 = intl.Intl.selectLogic(name, {
       'web_search': 'Web search',
       'fetch_url': 'Read web page',
+      'generate_image': 'Generate image',
       'file_list': 'List files',
       'file_read': 'Read file',
       'file_write': 'Write file',
@@ -421,4 +422,52 @@ class LEn extends L {
 
   @override
   String get riskNormal => 'Read-only or low risk';
+
+  @override
+  String get attach => 'Attach files or photos';
+
+  @override
+  String get removeAttachment => 'Remove attachment';
+
+  @override
+  String attachRejected(String names) {
+    return 'Not supported or too large: $names';
+  }
+
+  @override
+  String get attachLimit => 'Up to 4 images and 8 files per message';
+
+  @override
+  String get attachFailed => 'Could not open the file picker';
+
+  @override
+  String get noVision => 'This model can\'t see images. Pick a vision-capable model or provider, or send the message without photos.';
+
+  @override
+  String get imageGen => 'Image generation';
+
+  @override
+  String get imageGenOff => 'Off';
+
+  @override
+  String get imageGenProvider => 'Provider';
+
+  @override
+  String get imageGenModel => 'Image model';
+
+  @override
+  String get imageGenModelHelp => 'e.g. gpt-image-1 or dall-e-3';
+
+  @override
+  String get imageGenHint =>
+      'The \"Generate image\" tool calls this provider\'s /images/generations endpoint with the same API key. Every image costs money, so by default it asks you first.';
+
+  @override
+  String get saveToPhone => 'Save to phone';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get imageMissing => 'Image not found';
 }

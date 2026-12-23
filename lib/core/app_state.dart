@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import '../tools/file_tools.dart';
+import '../tools/image_tools.dart';
 import '../tools/phone_tools.dart';
 import '../tools/system_tools.dart';
 import '../tools/tool.dart';
@@ -23,6 +24,7 @@ import 'secrets.dart';
 const kToolNames = <String>[
   'web_search',
   'fetch_url',
+  'generate_image',
   'file_list',
   'file_read',
   'file_write',
@@ -66,7 +68,7 @@ class AppState extends ChangeNotifier {
     pool = ProviderPool(providers: () => providers, keyFor: (id) => secrets.read(apiKeyId(id)), clientFactory: httpClient)
       ..onStatusChange = notifyListeners;
     gate = PermissionGate(policyOf: (t) => settings.policyFor(t));
-    agent = Agent(pool: pool, tools: buildTools, gate: gate);
+    agent = Agent(pool: pool, tools: buildTools, gate: gate, workspace: () => workspaceDir);
   }
 
   String get workspaceDir => p.join(dataDir, 'workspace');
@@ -94,6 +96,8 @@ class AppState extends ChangeNotifier {
   List<AgentTool> buildTools() => [
     WebSearchTool(client: httpClient),
     FetchUrlTool(client: httpClient),
+    if (imageGenConfig() != null)
+      GenerateImageTool(config: imageGenConfig, keyFor: (id) => secrets.read(apiKeyId(id)), root: () => workspaceDir, client: httpClient),
     FileListTool(() => workspaceDir),
     FileReadTool(() => workspaceDir),
     FileWriteTool(() => workspaceDir),
@@ -111,6 +115,77 @@ class AppState extends ChangeNotifier {
     PhoneKeyTool(native, () => settings.denyList),
     PhoneOpenAppTool(native, () => settings.denyList),
   ].where((t) => settings.policyFor(t.name) != ToolPolicy.deny).toList();
+
+  /// The provider + model chosen for image generation, or null if not set up
+  /// (no provider picked, it was deleted, or no model name).
+  ImageGenConfig? imageGenConfig() {
+    final id = settings.imageProviderId;
+    final model = settings.imageModel.trim();
+    if (id == null || model.isEmpty) return null;
+    for (final pc in providers) {
+      if (pc.id == id) return (provider: pc, model: model);
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- attachments
+
+  String get uploadsDir => p.join(workspaceDir, 'uploads');
+
+  /// Opens the system picker and copies the chosen files into `uploads/`.
+  /// Returns the usable attachments and the names of files that were refused
+  /// (unsupported type, too large, unreadable).
+  Future<({List<Attachment> files, List<String> rejected})> pickAttachments() async {
+    await Directory(uploadsDir).create(recursive: true);
+    final raw = await native.pickAttachments(dir: uploadsDir, maxImageBytes: kMaxImageBytes);
+    final files = <Attachment>[];
+    final rejected = <String>[];
+    for (final r in raw) {
+      final name = r['name']?.toString() ?? 'file';
+      final path = r['path']?.toString();
+      if (r['error'] != null || path == null) {
+        rejected.add(name);
+        continue;
+      }
+      final mime = r['mime']?.toString() ?? '';
+      final kind = r['kind'] == 'image' ? 'image' : attachmentKind(name, mime, binary: r['binary'] == true && r['kind'] != 'pdf');
+      if (kind == null || (kind == 'image' && r['kind'] != 'image')) {
+        // Unsupported (binary) file, or an image Android could not decode.
+        rejected.add(name);
+        try {
+          await File(path).delete();
+        } catch (_) {}
+        continue;
+      }
+      String? textPath;
+      final pdfText = r['pdfText'];
+      if (kind == 'pdf' && pdfText is String && pdfText.trim().isNotEmpty) {
+        final side = File('$path.txt');
+        await side.writeAsString(pdfText);
+        textPath = p.relative(side.path, from: workspaceDir);
+      }
+      files.add(
+        Attachment(
+          path: p.relative(path, from: workspaceDir),
+          name: name,
+          mime: mime,
+          kind: kind,
+          size: (r['size'] as num?)?.toInt() ?? 0,
+          textPath: textPath,
+        ),
+      );
+    }
+    return (files: files, rejected: rejected);
+  }
+
+  /// Deletes the workspace copy of an attachment removed before sending.
+  Future<void> discardAttachment(Attachment a) async {
+    for (final rel in [a.path, if (a.textPath != null) a.textPath!]) {
+      try {
+        await File(p.join(workspaceDir, rel)).delete();
+      } catch (_) {}
+    }
+  }
 
   // ---------------------------------------------------------------- settings
 
@@ -180,17 +255,19 @@ class AppState extends ChangeNotifier {
     _saveDebounce = Timer(const Duration(milliseconds: 600), () => _persist(c));
   }
 
-  /// Sends [text] in the current chat (a new chat if none) and runs the agent.
-  Future<void> send(String text, {required String defaultPrompt}) async {
+  /// Sends [text] (and any [attachments]) in the current chat (a new chat if
+  /// none) and runs the agent.
+  Future<void> send(String text, {required String defaultPrompt, List<Attachment> attachments = const []}) async {
     final t = text.trim();
-    if (t.isEmpty || isRunning) return;
+    if ((t.isEmpty && attachments.isEmpty) || isRunning) return;
     var c = current;
     if (c == null) {
-      c = Chat(title: t.length > 40 ? '${t.substring(0, 40)}…' : t);
+      final title = t.isNotEmpty ? t : attachments.first.name;
+      c = Chat(title: title.length > 40 ? '${title.substring(0, 40)}…' : title);
       chats[c.id] = c;
       currentId = c.id;
     }
-    c.messages.add(ChatMessage(role: 'user', content: t));
+    c.messages.add(ChatMessage(role: 'user', content: t, attachments: List.of(attachments)));
     await _run(c, defaultPrompt);
   }
 

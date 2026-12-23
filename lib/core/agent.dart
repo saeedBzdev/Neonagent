@@ -13,7 +13,10 @@ class Agent {
   final List<AgentTool> Function() tools;
   final PermissionGate gate;
 
-  Agent({required this.pool, required this.tools, required this.gate});
+  /// App workspace, to resolve attachment paths when building the request.
+  final String Function()? workspace;
+
+  Agent({required this.pool, required this.tools, required this.gate, this.workspace});
 
   Future<void> run({
     required Chat chat,
@@ -30,9 +33,10 @@ class Agent {
       chat.messages.add(msg);
       onUpdate();
       TurnResult r;
+      final wire = toWire(systemPrompt, chat.messages.sublist(0, chat.messages.length - 1), workspace: workspace?.call());
       try {
         r = await pool.complete(
-          messages: toWire(systemPrompt, chat.messages.sublist(0, chat.messages.length - 1)),
+          messages: wire,
           tools: schemas,
           cancel: cancel,
           onDelta: (acc, provider) {
@@ -47,7 +51,8 @@ class Agent {
         onUpdate();
         return;
       } on ProviderError catch (e) {
-        msg.error = e.message;
+        // A model without vision answers image parts with a 4xx; say so plainly.
+        msg.error = wireHasImages(wire) && isVisionRejection(e.status, e.message) ? 'no-vision\n${e.message}' : e.message;
         onUpdate();
         return;
       } catch (e) {

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -42,15 +43,23 @@ class FileReadTool extends AgentTool {
   @override
   String get name => 'file_read';
   @override
-  String get description => 'Read a text file from the app workspace.';
+  String get description =>
+      'Read a text file from the app workspace. Files the user attached are in uploads/; for a PDF this returns its extracted text when available.';
   @override
   Map<String, dynamic> get parameters => obj({'path': str('file path relative to workspace')}, ['path']);
   @override
   Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
-    final f = File(safeJoin(root(), argStr(args, 'path')));
+    var f = File(safeJoin(root(), argStr(args, 'path')));
     if (!await f.exists()) throw ToolFailure('no such file');
+    if (f.path.toLowerCase().endsWith('.pdf')) {
+      final side = File('${f.path}.txt'); // text extracted when the PDF was attached
+      if (!await side.exists()) throw ToolFailure('PDF text is not available on this device (no text could be extracted)');
+      f = side;
+    }
     if (await f.length() > 2 << 20) throw ToolFailure('file larger than 2 MB');
-    return clip(await f.readAsString());
+    final bytes = await f.readAsBytes();
+    if (bytes.take(4096).contains(0)) throw ToolFailure('binary file (${bytes.length} bytes), not text');
+    return clip(utf8.decode(bytes, allowMalformed: true));
   }
 }
 

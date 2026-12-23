@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3] - 2026-12-23
+- Attachments: a new button in the composer picks one or more files or photos (JPG/PNG/WebP images; PDF, TXT, MD, CSV, JSON and code files). They show as removable thumbnails/chips above the input and as thumbnails in the sent message (tap an image to view it full screen and save it to the phone).
+- Attached files are copied into the app workspace (`uploads/`) and stored with the message. Images are downscaled on the phone (max 1600 px, ~1.5 MB) and sent to the model as OpenAI multimodal `image_url` parts (max 4 per message); text files are inlined with their name (clipped at 30,000 characters); PDF text is extracted on Android 15+ and is also readable through the file_read tool.
+- If the model rejects images, the chat says clearly that this model can't see images instead of showing a raw error.
+- New tool `generate_image` ("Generate image"): calls the chosen provider's OpenAI-compatible `/images/generations` endpoint, saves the PNG/JPEG in `workspace/images/` and shows it inside the tool card (tap for full screen + save to phone). Asks before every use by default, since images cost money.
+- Settings → Image generation: choose which configured provider (its saved API key is used) and which image model.
+
 ## [0.1.2] - 2026-12-23
 - Permissions: "Allow" now covers that tool for the rest of the chat, so the agent stops asking at every step.
 - Permission sheet no longer shows the raw tool input; only the tool and its risk level.

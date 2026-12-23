@@ -6,8 +6,11 @@ import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
+import '../core/llm.dart' show kMaxImagesPerMessage;
 import '../core/models.dart';
 import '../l10n/app_localizations.dart';
+import '../tools/image_tools.dart' show imagePathsIn;
+import 'attachments.dart';
 import 'composer.dart';
 import 'markdown_style.dart';
 import 'motion.dart';
@@ -80,11 +83,47 @@ class _ChatPageState extends State<ChatPage> {
     return a != PermissionAnswer.deny;
   }
 
+  /// Files picked for the next message (already copied into the workspace).
+  final List<Attachment> _pending = [];
+
+  Future<void> _attach() async {
+    final l = L.of(context);
+    try {
+      final r = await s.pickAttachments();
+      if (!mounted) return;
+      var limited = false;
+      for (final a in r.files) {
+        final images = _pending.where((x) => x.isImage).length;
+        if (_pending.length >= kMaxAttachments || (a.isImage && images >= kMaxImagesPerMessage)) {
+          limited = true;
+          s.discardAttachment(a);
+          continue;
+        }
+        _pending.add(a);
+      }
+      setState(() {});
+      if (r.rejected.isNotEmpty) {
+        showToast(context, Icons.error_outline, l.attachRejected(r.rejected.join(', ')));
+      } else if (limited) {
+        showToast(context, Icons.info_outline, l.attachLimit);
+      }
+    } catch (_) {
+      if (mounted) showToast(context, Icons.error_outline, l.attachFailed);
+    }
+  }
+
+  void _removeAttachment(Attachment a) {
+    setState(() => _pending.remove(a));
+    s.discardAttachment(a);
+  }
+
   void _send() {
     final t = _input.text;
-    if (t.trim().isEmpty) return;
+    if ((t.trim().isEmpty && _pending.isEmpty) || s.isRunning) return;
+    final files = List.of(_pending);
     _input.clear();
-    s.send(t, defaultPrompt: L.of(context).defaultSystemPrompt);
+    setState(_pending.clear);
+    s.send(t, defaultPrompt: L.of(context).defaultSystemPrompt, attachments: files);
   }
 
   @override
@@ -133,9 +172,10 @@ class _ChatPageState extends State<ChatPage> {
                           return EnterFade(
                             key: ValueKey(m.id),
                             child: m.role == 'user'
-                                ? _UserBubble(msg: m)
+                                ? _UserBubble(msg: m, workspace: s.workspaceDir)
                                 : _AssistantBlock(
                                     msg: m,
+                                    workspace: s.workspaceDir,
                                     streaming: isLast && s.isRunning,
                                     canRegenerate: isLast && !s.isRunning,
                                     onRegenerate: () => s.regenerate(defaultPrompt: l.defaultSystemPrompt),
@@ -144,7 +184,16 @@ class _ChatPageState extends State<ChatPage> {
                         },
                       ),
               ),
-              Composer(controller: _input, running: s.isRunning, onSend: _send, onStop: s.stop),
+              Composer(
+                controller: _input,
+                running: s.isRunning,
+                onSend: _send,
+                onStop: s.stop,
+                onAttach: _attach,
+                attachments: _pending,
+                onRemoveAttachment: _removeAttachment,
+                workspace: s.workspaceDir,
+              ),
             ],
           ),
         );
@@ -363,7 +412,8 @@ class _Welcome extends StatelessWidget {
 
 class _UserBubble extends StatelessWidget {
   final ChatMessage msg;
-  const _UserBubble({required this.msg});
+  final String workspace;
+  const _UserBubble({required this.msg, required this.workspace});
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
@@ -383,10 +433,28 @@ class _UserBubble extends StatelessWidget {
             bottomEnd: Radius.circular(4),
           ),
         ),
-        child: SelectableText(
-          msg.content,
-          textDirection: dirOf(msg.content, dir),
-          style: TextStyle(color: pal.text, height: 1.6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (msg.attachments.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(bottom: msg.content.isEmpty ? 0 : 8),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final a in msg.attachments) AttachmentThumb(attachment: a, workspace: workspace, size: a.isImage ? 112 : 48),
+                  ],
+                ),
+              ),
+            if (msg.content.isNotEmpty)
+              SelectableText(
+                msg.content,
+                textDirection: dirOf(msg.content, dir),
+                style: TextStyle(color: pal.text, height: 1.6),
+              ),
+          ],
         ),
       ),
     );
@@ -395,10 +463,17 @@ class _UserBubble extends StatelessWidget {
 
 class _AssistantBlock extends StatelessWidget {
   final ChatMessage msg;
+  final String workspace;
   final bool streaming;
   final bool canRegenerate;
   final VoidCallback onRegenerate;
-  const _AssistantBlock({required this.msg, required this.streaming, required this.canRegenerate, required this.onRegenerate});
+  const _AssistantBlock({
+    required this.msg,
+    required this.workspace,
+    required this.streaming,
+    required this.canRegenerate,
+    required this.onRegenerate,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -430,7 +505,7 @@ class _AssistantBlock extends StatelessWidget {
           for (final t in msg.toolCalls)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: ToolCard(call: t),
+              child: ToolCard(call: t, workspace: workspace),
             ),
           if (msg.error != null) _ErrorBox(error: msg.error!),
           if (!streaming && (msg.content.isNotEmpty || msg.error != null))
@@ -471,6 +546,7 @@ class _ErrorBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final text = switch (error) {
+      _ when error.startsWith('no-vision') => '${l.noVision}\n\n${error.substring('no-vision'.length).trim()}'.trim(),
       'stopped' => l.stopped,
       'max-steps' => l.maxStepsReached,
       'no-providers' => l.noProviderTitle,
@@ -638,6 +714,7 @@ IconData toolIcon(String name) {
   if (name.startsWith('phone_')) return Icons.phone_android;
   return switch (name) {
     'web_search' => Icons.travel_explore,
+    'generate_image' => Icons.image_outlined,
     'fetch_url' => Icons.language,
     'shell' => Icons.terminal,
     'ssh_run' => Icons.dns_outlined,
@@ -661,7 +738,10 @@ String prettyJson(String raw) {
 class ToolCard extends StatefulWidget {
   final ToolCallRec call;
   final bool initiallyOpen;
-  const ToolCard({super.key, required this.call, this.initiallyOpen = false});
+
+  /// App workspace, to show images a tool produced (generate_image).
+  final String? workspace;
+  const ToolCard({super.key, required this.call, this.initiallyOpen = false, this.workspace});
   @override
   State<ToolCard> createState() => _ToolCardState();
 }
@@ -747,6 +827,8 @@ class _ToolCardState extends State<ToolCard> {
                 ),
               ),
             ),
+            if (c.name == 'generate_image' && c.status == ToolStatus.done && widget.workspace != null && imagePathsIn(c.result).isNotEmpty)
+              GeneratedImages(paths: imagePathsIn(c.result), workspace: widget.workspace!),
             // AnimatedSize asserts with a zero duration, so reduced motion swaps the body directly.
             if (m.reduced)
               open
