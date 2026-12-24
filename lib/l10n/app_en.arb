@@ -253,5 +253,17 @@
   "bgFailed": "The run stopped with an error",
   "bgNeedsYou": "Waiting for your permission",
   "bgChannelRuns": "Running tasks",
-  "bgChannelReplies": "Replies"
+  "bgChannelReplies": "Replies",
+  "voiceInput": "Voice input",
+  "stopListening": "Stop listening",
+  "micDenied": "Microphone access was not allowed. You can turn it on in Android Settings → Apps → Neon Agent → Permissions.",
+  "sttUnavailable": "Speech recognition is not available on this phone.",
+  "sttNoSpeech": "Didn't catch that. Try again.",
+  "sttNetwork": "Speech recognition needed the network and couldn't connect.",
+  "sttNoLanguage": "Speech recognition for this language isn't installed on the phone.",
+  "sttFailed": "Speech recognition stopped.",
+  "readAloud": "Read aloud",
+  "stopReading": "Stop reading",
+  "ttsUnavailable": "No text-to-speech engine is available on this phone.",
+  "ttsNoVoice": "No voice for this language is installed. Add one in Android Settings → Text-to-speech."
 }

@@ -331,6 +331,19 @@ STRINGS = {
  'bgNeedsYou': ('منتظر اجازهٔ شماست', 'Waiting for your permission', None),
  'bgChannelRuns': ('کارهای در حال اجرا', 'Running tasks', None),
  'bgChannelReplies': ('پاسخ\u200cها', 'Replies', None),
+ # 0.1.8: voice input and read aloud
+ 'voiceInput': ('ورودی صوتی', 'Voice input', None),
+ 'stopListening': ('توقف شنیدن', 'Stop listening', None),
+ 'micDenied': ('اجازهٔ میکروفون داده نشد. می\u200cتوانید آن را در تنظیمات اندروید ← برنامه\u200cها ← Neon Agent ← مجوزها روشن کنید.', 'Microphone access was not allowed. You can turn it on in Android Settings → Apps → Neon Agent → Permissions.', None),
+ 'sttUnavailable': ('تشخیص گفتار روی این گوشی در دسترس نیست.', 'Speech recognition is not available on this phone.', None),
+ 'sttNoSpeech': ('صدایی شنیده نشد. دوباره امتحان کنید.', "Didn't catch that. Try again.", None),
+ 'sttNetwork': ('تشخیص گفتار به اینترنت نیاز داشت و وصل نشد.', "Speech recognition needed the network and couldn't connect.", None),
+ 'sttNoLanguage': ('تشخیص گفتار برای این زبان روی گوشی نصب نیست.', "Speech recognition for this language isn't installed on the phone.", None),
+ 'sttFailed': ('تشخیص گفتار متوقف شد.', 'Speech recognition stopped.', None),
+ 'readAloud': ('خواندن با صدا', 'Read aloud', None),
+ 'stopReading': ('توقف خواندن', 'Stop reading', None),
+ 'ttsUnavailable': ('موتور تبدیل متن به گفتار روی این گوشی در دسترس نیست.', 'No text-to-speech engine is available on this phone.', None),
+ 'ttsNoVoice': ('صدایی برای این زبان نصب نیست. در تنظیمات اندروید ← تبدیل متن به گفتار یکی اضافه کنید.', 'No voice for this language is installed. Add one in Android Settings → Text-to-speech.', None),
 }
 
 def build(i, locale):

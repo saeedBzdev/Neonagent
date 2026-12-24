@@ -42,6 +42,9 @@ class MainActivity : FlutterActivity() {
     // A "reply ready" notification was tapped: the chat to open.
     private var pendingOpenChat: String? = null
     private var pendingNotifPermission: MethodChannel.Result? = null
+    private var pendingMic: Pair<MethodChannel.Result, String>? = null
+    // Voice input / read-aloud (system SpeechRecognizer and TextToSpeech).
+    private val voice by lazy { VoiceController(this) { name, args -> events?.invokeMethod(name, args) } }
     // Native -> Dart nudges ("shareReceived", "openChat").
     private var events: MethodChannel? = null
 
@@ -58,6 +61,11 @@ class MainActivity : FlutterActivity() {
         if (i?.action != RunNotifications.ACTION_OPEN_CHAT) return null
         if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         return i.getStringExtra(RunNotifications.EXTRA_CHAT)?.takeIf { it.length in 1..64 }
+    }
+
+    override fun onDestroy() {
+        voice.shutdown()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -117,6 +125,21 @@ class MainActivity : FlutterActivity() {
                 pendingNotifPermission = result
                 requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
             }
+            "sttStart" -> {
+                val lang = call.argument<String>("lang") ?: "en-US"
+                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    result.success(voice.startListening(lang))
+                    return
+                }
+                // Asked at runtime, only when the user taps the mic.
+                if (pendingMic != null) { result.success("busy"); return }
+                pendingMic = Pair(result, lang)
+                requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_MIC)
+            }
+            "sttStop" -> { voice.stopListening(); result.success(true) }
+            "sttCancel" -> { voice.cancelListening(); result.success(true) }
+            "ttsSpeak" -> voice.speak(call.argument<String>("text") ?: "", call.argument<String>("lang") ?: "en-US", result)
+            "ttsStop" -> { voice.stopSpeaking(); result.success(true) }
             "takeSharedText" -> {
                 val t = pendingShare
                 pendingShare = null
@@ -229,10 +252,17 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        val granted = grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (requestCode == REQ_MIC) {
+            val (r, lang) = pendingMic ?: return
+            pendingMic = null
+            r.success(if (granted) voice.startListening(lang) else "denied")
+            return
+        }
         if (requestCode != REQ_NOTIF) return
         val r = pendingNotifPermission ?: return
         pendingNotifPermission = null
-        r.success(grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        r.success(granted)
     }
 
     @Deprecated("Deprecated in Java")
@@ -554,6 +584,7 @@ class MainActivity : FlutterActivity() {
         private const val REQ_ATTACH = 4103
         private const val REQ_CAMERA = 4104
         private const val REQ_NOTIF = 4105
+        private const val REQ_MIC = 4106
         private const val MAX_ATTACH = 10
     }
 }

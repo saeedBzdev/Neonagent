@@ -892,4 +892,46 @@ class LEn extends L {
 
   @override
   String get bgChannelReplies => 'Replies';
+
+  @override
+  String get voiceInput => 'Voice input';
+
+  @override
+  String get stopListening => 'Stop listening';
+
+  @override
+  String get micDenied =>
+      'Microphone access was not allowed. You can turn it on in Android Settings → Apps → Neon Agent → Permissions.';
+
+  @override
+  String get sttUnavailable =>
+      'Speech recognition is not available on this phone.';
+
+  @override
+  String get sttNoSpeech => 'Didn\'t catch that. Try again.';
+
+  @override
+  String get sttNetwork =>
+      'Speech recognition needed the network and couldn\'t connect.';
+
+  @override
+  String get sttNoLanguage =>
+      'Speech recognition for this language isn\'t installed on the phone.';
+
+  @override
+  String get sttFailed => 'Speech recognition stopped.';
+
+  @override
+  String get readAloud => 'Read aloud';
+
+  @override
+  String get stopReading => 'Stop reading';
+
+  @override
+  String get ttsUnavailable =>
+      'No text-to-speech engine is available on this phone.';
+
+  @override
+  String get ttsNoVoice =>
+      'No voice for this language is installed. Add one in Android Settings → Text-to-speech.';
 }

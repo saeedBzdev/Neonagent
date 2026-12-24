@@ -182,6 +182,7 @@ void main() {
       'android.permission.FOREGROUND_SERVICE',
       'android.permission.FOREGROUND_SERVICE_DATA_SYNC',
       'android.permission.POST_NOTIFICATIONS',
+      'android.permission.RECORD_AUDIO', // item 5 (voice input)
     });
     final svc = RegExp(r'<service[\s\S]*?/>').firstMatch(m)![0]!;
     expect(svc, contains('.AgentRunService'));

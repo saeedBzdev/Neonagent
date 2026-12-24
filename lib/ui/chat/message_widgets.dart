@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models.dart';
+import '../../core/voice.dart';
 import '../../l10n/app_localizations.dart';
 import '../artifact_view.dart';
 import '../attachments.dart';
@@ -13,6 +14,7 @@ import '../markdown_extras.dart';
 import '../motion.dart';
 import '../theme.dart';
 import '../tokens.dart';
+import '../voice_widgets.dart';
 import 'chat_text.dart';
 import 'tool_card.dart';
 
@@ -96,7 +98,11 @@ class AssistantBlock extends StatelessWidget {
   final bool canRegenerate;
   final bool afterUser;
   final VoidCallback onRegenerate;
+
+  /// Read-aloud for the finished reply (null hides the action).
+  final SpeechOutput? tts;
   const AssistantBlock({super.key, 
+    this.tts,
     required this.msg,
     required this.workspace,
     required this.streaming,
@@ -159,6 +165,7 @@ class AssistantBlock extends StatelessWidget {
                         showToast(context, Icons.check_circle_outline, l.copied);
                       },
                     ),
+                  if (tts != null && msg.content.trim().isNotEmpty) ReadAloudButton(tts: tts!, messageId: msg.id, text: msg.content),
                   if (canRegenerate) _SmallAction(tooltip: l.regenerate, icon: Icons.refresh_rounded, onTap: onRegenerate),
                   const Spacer(),
                   if (msg.provider != null)

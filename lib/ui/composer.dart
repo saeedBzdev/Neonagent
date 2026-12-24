@@ -22,6 +22,9 @@ class Composer extends StatefulWidget {
   final ValueChanged<Attachment>? onRemoveAttachment;
   final String workspace;
 
+  /// Optional voice-input button, shown before send while nothing runs.
+  final Widget? voiceButton;
+
   /// The input holds an edit of the last message; shows a small banner with cancel.
   final bool editing;
   final VoidCallback? onCancelEdit;
@@ -37,6 +40,7 @@ class Composer extends StatefulWidget {
     this.attachments = const [],
     this.onRemoveAttachment,
     this.workspace = '',
+    this.voiceButton,
   });
   @override
   State<Composer> createState() => _ComposerState();
@@ -188,6 +192,8 @@ class _ComposerState extends State<Composer> {
                         ),
                       ),
                     ),
+                    if (widget.voiceButton != null && !widget.running)
+                      Padding(padding: const EdgeInsets.only(bottom: 2), child: widget.voiceButton!),
                     const SizedBox(width: 6),
                     _SendStopButton(
                       running: widget.running,

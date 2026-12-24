@@ -887,4 +887,43 @@ class LFa extends L {
 
   @override
   String get bgChannelReplies => 'پاسخ‌ها';
+
+  @override
+  String get voiceInput => 'ورودی صوتی';
+
+  @override
+  String get stopListening => 'توقف شنیدن';
+
+  @override
+  String get micDenied =>
+      'اجازهٔ میکروفون داده نشد. می‌توانید آن را در تنظیمات اندروید ← برنامه‌ها ← Neon Agent ← مجوزها روشن کنید.';
+
+  @override
+  String get sttUnavailable => 'تشخیص گفتار روی این گوشی در دسترس نیست.';
+
+  @override
+  String get sttNoSpeech => 'صدایی شنیده نشد. دوباره امتحان کنید.';
+
+  @override
+  String get sttNetwork => 'تشخیص گفتار به اینترنت نیاز داشت و وصل نشد.';
+
+  @override
+  String get sttNoLanguage => 'تشخیص گفتار برای این زبان روی گوشی نصب نیست.';
+
+  @override
+  String get sttFailed => 'تشخیص گفتار متوقف شد.';
+
+  @override
+  String get readAloud => 'خواندن با صدا';
+
+  @override
+  String get stopReading => 'توقف خواندن';
+
+  @override
+  String get ttsUnavailable =>
+      'موتور تبدیل متن به گفتار روی این گوشی در دسترس نیست.';
+
+  @override
+  String get ttsNoVoice =>
+      'صدایی برای این زبان نصب نیست. در تنظیمات اندروید ← تبدیل متن به گفتار یکی اضافه کنید.';
 }

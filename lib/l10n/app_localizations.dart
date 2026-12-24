@@ -1617,6 +1617,78 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'پاسخ‌ها'**
   String get bgChannelReplies;
+
+  /// No description provided for @voiceInput.
+  ///
+  /// In fa, this message translates to:
+  /// **'ورودی صوتی'**
+  String get voiceInput;
+
+  /// No description provided for @stopListening.
+  ///
+  /// In fa, this message translates to:
+  /// **'توقف شنیدن'**
+  String get stopListening;
+
+  /// No description provided for @micDenied.
+  ///
+  /// In fa, this message translates to:
+  /// **'اجازهٔ میکروفون داده نشد. می‌توانید آن را در تنظیمات اندروید ← برنامه‌ها ← Neon Agent ← مجوزها روشن کنید.'**
+  String get micDenied;
+
+  /// No description provided for @sttUnavailable.
+  ///
+  /// In fa, this message translates to:
+  /// **'تشخیص گفتار روی این گوشی در دسترس نیست.'**
+  String get sttUnavailable;
+
+  /// No description provided for @sttNoSpeech.
+  ///
+  /// In fa, this message translates to:
+  /// **'صدایی شنیده نشد. دوباره امتحان کنید.'**
+  String get sttNoSpeech;
+
+  /// No description provided for @sttNetwork.
+  ///
+  /// In fa, this message translates to:
+  /// **'تشخیص گفتار به اینترنت نیاز داشت و وصل نشد.'**
+  String get sttNetwork;
+
+  /// No description provided for @sttNoLanguage.
+  ///
+  /// In fa, this message translates to:
+  /// **'تشخیص گفتار برای این زبان روی گوشی نصب نیست.'**
+  String get sttNoLanguage;
+
+  /// No description provided for @sttFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'تشخیص گفتار متوقف شد.'**
+  String get sttFailed;
+
+  /// No description provided for @readAloud.
+  ///
+  /// In fa, this message translates to:
+  /// **'خواندن با صدا'**
+  String get readAloud;
+
+  /// No description provided for @stopReading.
+  ///
+  /// In fa, this message translates to:
+  /// **'توقف خواندن'**
+  String get stopReading;
+
+  /// No description provided for @ttsUnavailable.
+  ///
+  /// In fa, this message translates to:
+  /// **'موتور تبدیل متن به گفتار روی این گوشی در دسترس نیست.'**
+  String get ttsUnavailable;
+
+  /// No description provided for @ttsNoVoice.
+  ///
+  /// In fa, this message translates to:
+  /// **'صدایی برای این زبان نصب نیست. در تنظیمات اندروید ← تبدیل متن به گفتار یکی اضافه کنید.'**
+  String get ttsNoVoice;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

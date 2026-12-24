@@ -8,6 +8,7 @@ import '../core/llm.dart' show CancelToken, kMaxImagesPerMessage;
 import '../core/models.dart';
 import '../core/native.dart' show NativeEvents;
 import '../core/share_inbox.dart';
+import '../core/voice.dart';
 import '../l10n/app_localizations.dart';
 import 'chat/chat_drawer.dart';
 import 'chat/chat_text.dart';
@@ -19,6 +20,7 @@ import 'motion.dart';
 import 'permission_sheet.dart';
 import 'settings_page.dart';
 import 'theme.dart';
+import 'voice_widgets.dart';
 
 export 'chat/chat_drawer.dart';
 export 'chat/chat_text.dart';
@@ -40,6 +42,8 @@ class _ChatPageState extends State<ChatPage> {
   AppState get s => widget.state;
   int _lastLen = -1;
   late final ShareInbox _share = ShareInbox(take: s.native.takeSharedText, onText: _onShared);
+  late final SpeechInput _speech = SpeechInput(s.native);
+  late final SpeechOutput _tts = SpeechOutput(s.native);
 
   @override
   void initState() {
@@ -67,6 +71,10 @@ class _ChatPageState extends State<ChatPage> {
   void dispose() {
     s.removeListener(_autoscroll);
     _share.dispose();
+    _speech.dispose();
+    _tts
+      ..stop()
+      ..dispose();
     NativeEvents.cancel('openChat', _openNotifiedChat);
     _input.dispose();
     _scroll.dispose();
@@ -302,6 +310,7 @@ class _ChatPageState extends State<ChatPage> {
                                         onEdit: lastUser && !s.isRunning && m.content.isNotEmpty ? () => _startEdit(m) : null,
                                       )
                                     : AssistantBlock(
+                                        tts: _tts,
                                         msg: m,
                                         workspace: s.workspaceDir,
                                         afterUser: prevUser,
@@ -329,6 +338,7 @@ class _ChatPageState extends State<ChatPage> {
                     attachments: _pending,
                     onRemoveAttachment: _removeAttachment,
                     workspace: s.workspaceDir,
+                    voiceButton: MicButton(speech: _speech, controller: _input),
                   ),
                 ),
               ),

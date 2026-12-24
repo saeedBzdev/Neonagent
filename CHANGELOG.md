@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.8] - 2026-12-24
+Test build (Priority 1 features). No release.
+
+- **Tables and math**: Markdown tables use their content's width, scroll sideways instead of squeezing, and follow the reply's direction (a Persian table reads right to left). LaTeX math renders inline (`$..$`, `\(..\)`) and as display blocks (`$$..$$`, `\[..\]`), always left to right and scrollable, also inside Persian replies, in light and dark. Prices like "$5 and $10" stay plain text, a formula still streaming stays text until it closes, and a formula that does not parse shows its source.
+- **Search and pins**: search box in the chats drawer (titles and message text) with highlighted matches and a short excerpt; Persian and Arabic letter forms and digits match each other. Pin / Unpin from a chat's options; pinned chats stay on top. Pins are stored with the chat in the encrypted database.
+- **Share to Neon**: share text or a link from any app to Neon Agent; it opens in a new chat (or the open chat, if you choose) as a draft in the message box. It is never sent by itself, and invisible control/direction characters are removed.
+- **Keeps working in the background**: a running reply or tool continues when you switch apps (a quiet "Neon Agent is working" notification while it runs). When it finishes, fails or needs your permission while you are away, a notification tells you (chat title only, never the reply); tapping it opens the chat. Android 13+ asks once for notifications on the first run; if you say no, runs still continue, just without the notice.
+- **Voice**: a mic button in the message box types what you say (Persian or English, following the app language) using the phone's own speech recognizer, on-device when available; the microphone permission is asked on the first tap only. Replies have a "Read aloud" action using the phone's text-to-speech (Persian or English by the reply's language); if no voice is installed for that language you are told how to add one.
+- **New Android permissions**: FOREGROUND_SERVICE and FOREGROUND_SERVICE_DATA_SYNC (keep a run alive in the background), POST_NOTIFICATIONS (finish notices; runtime, once), RECORD_AUDIO (voice input; runtime, on first mic tap).
+
+فارسی:
+- **جدول و فرمول**: جدول‌های مارک‌داون به اندازهٔ محتوای خود هستند، به‌جای فشرده شدن به پهلو اسکرول می‌شوند و جهت پاسخ را دنبال می‌کنند (جدول فارسی راست‌به‌چپ است). فرمول‌های LaTeX درون‌خطی (`$..$`، `\(..\)`) و بلوکی (`$$..$$`، `\[..\]`) نمایش داده می‌شوند؛ همیشه چپ‌به‌راست و قابل اسکرول، حتی در پاسخ فارسی، در حالت روشن و تیره. قیمت‌هایی مثل «$5 و $10» متن عادی می‌مانند، فرمولی که هنوز در حال دریافت است تا بسته شدن متن می‌ماند و فرمول نادرست متن اصلی‌اش را نشان می‌دهد.
+- **جستجو و سنجاق**: کادر جستجو در کشوی گفتگوها (عنوان و متن پیام‌ها) با برجسته شدن نتیجه و یک گزیدهٔ کوتاه؛ شکل‌های عربی و فارسی حروف و ارقام با هم یکی گرفته می‌شوند. سنجاق کردن / برداشتن سنجاق از گزینه‌های هر گفتگو؛ گفتگوهای سنجاق‌شده بالای فهرست می‌مانند و همراه گفتگو در پایگاه دادهٔ رمزنگاری‌شده ذخیره می‌شوند.
+- **اشتراک با نئون**: متن یا پیوند را از هر برنامه‌ای با Neon Agent به اشتراک بگذارید؛ در یک گفتگوی جدید (یا گفتگوی باز، اگر انتخاب کنید) به‌صورت پیش‌نویس در کادر پیام قرار می‌گیرد. هرگز خودکار ارسال نمی‌شود و نویسه‌های کنترلی و جهت‌دهی نامرئی حذف می‌شوند.
+- **ادامهٔ کار در پس‌زمینه**: پاسخ یا ابزار در حال اجرا با رفتن به برنامهٔ دیگر قطع نمی‌شود (در این مدت یک اعلان آرام «نئون ایجنت در حال کار است» دیده می‌شود). اگر در نبود شما کار تمام شود، با خطا متوقف شود یا به اجازهٔ شما نیاز داشته باشد، یک اعلان خبر می‌دهد (فقط عنوان گفتگو، هرگز متن پاسخ) و با لمس آن گفتگو باز می‌شود. اندروید ۱۳ به بالا در اولین اجرا یک بار اجازهٔ اعلان می‌خواهد؛ اگر رد کنید کار باز هم ادامه می‌یابد، فقط اعلانی نمی‌آید.
+- **صدا**: دکمهٔ میکروفون در کادر پیام گفتهٔ شما را (فارسی یا انگلیسی، مطابق زبان برنامه) با تشخیص گفتار خود گوشی و در صورت امکان روی خود دستگاه می‌نویسد؛ اجازهٔ میکروفون فقط در اولین لمس پرسیده می‌شود. پاسخ‌ها گزینهٔ «خواندن با صدا» با موتور تبدیل متن به گفتار گوشی دارند (فارسی یا انگلیسی بر اساس زبان پاسخ)؛ اگر صدایی برای آن زبان نصب نباشد، راه افزودنش گفته می‌شود.
+- **مجوزهای تازهٔ اندروید**: FOREGROUND_SERVICE و FOREGROUND_SERVICE_DATA_SYNC (زنده نگه داشتن اجرا در پس‌زمینه)، POST_NOTIFICATIONS (اعلان پایان کار؛ هنگام اجرا و یک بار)، RECORD_AUDIO (ورودی صوتی؛ هنگام اجرا و در اولین لمس میکروفون).
+
 ## [0.1.7] - 2026-12-24
 Test build (Phase 2: architecture + default language; Phase 3: UI polish, launch, images and video). No release.
 

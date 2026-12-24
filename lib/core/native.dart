@@ -36,6 +36,16 @@ class NativeBridge {
 
   Future<void> cancelChatNotice(String chatId) => _call<bool>('cancelChatNotice', {'chatId': chatId});
 
+  /// Starts voice input in [lang] (fa-IR / en-US). Asks for RECORD_AUDIO on the
+  /// first use. Returns started | denied | unavailable | busy.
+  Future<String> sttStart(String lang) async => (await _call<String>('sttStart', {'lang': lang})) ?? 'unavailable';
+  Future<void> sttStop() => _call<bool>('sttStop');
+  Future<void> sttCancel() => _call<bool>('sttCancel');
+
+  /// Reads [text] aloud in [lang]. Returns ok | nolang | unavailable | busy.
+  Future<String> ttsSpeak(String text, String lang) async => (await _call<String>('ttsSpeak', {'text': text, 'lang': lang})) ?? 'unavailable';
+  Future<void> ttsStop() => _call<bool>('ttsStop');
+
   /// Android 13+: asks for POST_NOTIFICATIONS (no-op before 13). True when notifications can be shown.
   Future<bool> requestNotifications() async => (await _call<bool>('requestNotifications')) ?? false;
 
@@ -93,20 +103,34 @@ class NativeBridge {
   Future<bool> launch(String pkg) async => (await _call<bool>('launch', {'pkg': pkg})) ?? false;
 }
 
-/// Calls from the Kotlin side (`neonagent/events`): shareReceived, openChat.
-/// One handler for the channel, any number of listeners per method.
+/// Calls from the Kotlin side (`neonagent/events`): shareReceived, openChat,
+/// sttPartial / sttFinal / sttError / sttEnd, ttsDone. One handler for the
+/// channel, any number of listeners per method.
 class NativeEvents {
   static const _ch = MethodChannel('neonagent/events');
   static final Map<String, List<Future<void> Function()>> _on = {};
+  static final Map<String, List<void Function(Object? args)>> _onArgs = {};
 
   static void listen(String method, Future<void> Function() f) {
     _on.putIfAbsent(method, () => []).add(f);
-    _ch.setMethodCallHandler(_dispatch);
+    _ch.setMethodCallHandler(dispatch);
   }
 
   static void cancel(String method, Future<void> Function() f) => _on[method]?.remove(f);
 
-  static Future<Object?> _dispatch(MethodCall call) async {
+  /// Like [listen], for events that carry a value.
+  static void listenArgs(String method, void Function(Object? args) f) {
+    _onArgs.putIfAbsent(method, () => []).add(f);
+    _ch.setMethodCallHandler(dispatch);
+  }
+
+  static void cancelArgs(String method, void Function(Object? args) f) => _onArgs[method]?.remove(f);
+
+  /// Delivers one event (the channel handler; tests call it directly).
+  static Future<Object?> dispatch(MethodCall call) async {
+    for (final f in List.of(_onArgs[call.method] ?? const <void Function(Object?)>[])) {
+      f(call.arguments);
+    }
     for (final f in List.of(_on[call.method] ?? const <Future<void> Function()>[])) {
       await f();
     }
