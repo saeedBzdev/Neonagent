@@ -189,7 +189,7 @@ class McpClient {
   Future<Map<String, String>> _headers() async => {
     'Content-Type': 'application/json',
     'Accept': 'application/json, text/event-stream',
-    'User-Agent': 'NeonAgent/0.1.5',
+    'User-Agent': 'NeonAgent/0.1.6',
     'Mcp-Session-Id': ?sessionId,
     if (serverName.isNotEmpty) 'MCP-Protocol-Version': kMcpProtocolVersion,
     ...mcpAuthHeaders(config, await token()),
@@ -225,7 +225,7 @@ class McpClient {
   static const _initParams = {
     'protocolVersion': kMcpProtocolVersion,
     'capabilities': <String, dynamic>{},
-    'clientInfo': {'name': 'neon-agent', 'title': kAppTitle, 'version': '0.1.5'},
+    'clientInfo': {'name': 'neon-agent', 'title': kAppTitle, 'version': '0.1.6'},
   };
 
   Future<List<McpToolInfo>> listTools() async {

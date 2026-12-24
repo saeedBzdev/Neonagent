@@ -248,7 +248,7 @@ class SettingsPage extends StatelessWidget {
               SettingsGroup(
                 children: [
                   ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(l.privacyTitle), subtitle: Text(l.privacyBody)),
-                  ListTile(leading: const Icon(Icons.info_outline), title: const Text('Neon Agent'), subtitle: Text(l.version('0.1.5'))),
+                  ListTile(leading: const Icon(Icons.info_outline), title: const Text('Neon Agent'), subtitle: Text(l.version('0.1.6'))),
                 ],
               ),
             ],

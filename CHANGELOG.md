@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.6] - 2026-12-24
+Test build (Phase 1: bugs and security). No release.
+
+- **Permissions**: the permission sheet shows the exact call (command, SSH host, arguments). Shell, SSH, file writing, clipboard writing, phone control and MCP tools ask every time and can never be "always allowed". Reading files and web pages now asks by default. Stop closes an open permission sheet as a denial. Tool results reach the model marked as untrusted data, not instructions.
+- **MCP**: a legacy SSE server can only send its endpoint on its own origin (the token never goes elsewhere). Tool definitions are pinned; a changed tool is paused until you tap "Trust new versions". Remote MCP servers, providers and image generation need https (plain http only on the local network). MCP images are size-capped.
+- **Local network protection**: fetch_url asks before reading a loopback/LAN/link-local address, checks every redirect hop (including names that resolve to a local address), never sends local or private-looking URLs to the proxy, and caps pages at 5 MB. Settings → Web search → Advanced has a "Use the Neon proxy" switch with a short disclosure.
+- **Storage**: chats and settings are encrypted on the phone (key in the Android Keystore); old data is migrated once. If the key is lost, the unreadable data is reset with a new key and you see a one-time notice. Cloud backup and device transfer of app data are off. A chat deleted while it is running no longer comes back.
+- **Website preview**: only the site's own folder is served (never the workspace root or uploads), symbolic links cannot escape, the page can only send data to its own folder (strict Content-Security-Policy), and links out open in the browser only from the main page.
+- **Accessibility**: messaging apps are on the default deny list, one-time codes are masked, and the deny list is checked again at the moment of every tap or typing.
+
+فارسی:
+- **مجوزها**: برگهٔ اجازه، فراخوانی دقیق را نشان می‌دهد (دستور، میزبان SSH، آرگومان‌ها). شل، SSH، نوشتن فایل، نوشتن در کلیپ‌بورد، کنترل گوشی و ابزارهای MCP هر بار اجازه می‌گیرند و هرگز «همیشه مجاز» نمی‌شوند. خواندن فایل و صفحهٔ وب اکنون به‌طور پیش‌فرض اجازه می‌گیرد. دکمهٔ توقف، برگهٔ اجازهٔ باز را به‌عنوان «رد» می‌بندد. خروجی ابزارها به‌صورت دادهٔ نامطمئن به مدل می‌رسد، نه دستور.
+- **MCP**: سرور SSE قدیمی فقط روی مبدأ خودش می‌تواند نشانی endpoint بدهد (توکن جای دیگری نمی‌رود). تعریف ابزارها سنجاق می‌شود؛ ابزار تغییرکرده تا زدن «اعتماد به نسخه‌های جدید» متوقف می‌ماند. سرورهای MCP دوردست، ارائه‌دهندگان و ساخت تصویر باید https باشند (http ساده فقط در شبکهٔ محلی). اندازهٔ تصویرهای MCP محدود است.
+- **محافظت از شبکهٔ محلی**: fetch_url پیش از خواندن نشانی loopback/شبکهٔ محلی/link-local اجازه می‌گیرد، هر مرحلهٔ تغییر مسیر را بررسی می‌کند (حتی نام‌هایی که به نشانی محلی می‌رسند)، نشانی‌های محلی یا خصوصی را هرگز به پراکسی نمی‌فرستد و صفحه‌ها را به ۵ مگابایت محدود می‌کند. در تنظیمات ← جستجوی وب ← پیشرفته، کلید «استفاده از پراکسی نئون» با توضیح کوتاه اضافه شد.
+- **ذخیره‌سازی**: گفتگوها و تنظیمات روی گوشی رمزنگاری می‌شوند (کلید در Android Keystore) و داده‌های قدیمی یک بار منتقل می‌شوند. اگر کلید از دست برود، داده‌های غیرقابل‌خواندن با کلید تازه بازنشانی می‌شوند و یک پیام یک‌باره نمایش داده می‌شود. پشتیبان‌گیری ابری و انتقال داده به دستگاه دیگر خاموش است. گفتگویی که هنگام اجرا حذف شود دیگر برنمی‌گردد.
+- **پیش‌نمایش وب‌سایت**: فقط پوشهٔ خود سایت ارائه می‌شود (هرگز ریشهٔ فضای کار یا uploads)، پیوندهای نمادین راه فرار ندارند، صفحه فقط به پوشهٔ خودش می‌تواند داده بفرستد (Content-Security-Policy سخت‌گیرانه) و پیوندهای بیرونی فقط از صفحهٔ اصلی در مرورگر باز می‌شوند.
+- **دسترس‌پذیری**: برنامه‌های پیام‌رسان در فهرست ممنوع پیش‌فرض هستند، کدهای یک‌بارمصرف پوشانده می‌شوند و فهرست ممنوع در لحظهٔ هر لمس یا تایپ دوباره بررسی می‌شود.
+
 ## [0.1.5] - 2026-12-23
 - **Gemini works as a provider** (Google AI Studio key, OpenAI-compatible endpoint):
   - New **Gemini** preset in Add provider: base URL `https://generativelanguage.googleapis.com/v1beta/openai`, key from https://aistudio.google.com/api-keys, suggested chat models as chips: gemini-3.8-flash, gemini-3.6-flash, gemini-3.5-flash-lite, gemini-helium, gemini-4-neon.
