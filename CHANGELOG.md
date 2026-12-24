@@ -9,6 +9,7 @@ Test build (Phase 1: bugs and security). No release.
 - **Storage**: chats and settings are encrypted on the phone (key in the Android Keystore); old data is migrated once. If the key is lost, the unreadable data is reset with a new key and you see a one-time notice. Cloud backup and device transfer of app data are off. A chat deleted while it is running no longer comes back.
 - **Website preview**: only the site's own folder is served (never the workspace root or uploads), symbolic links cannot escape, the page can only send data to its own folder (strict Content-Security-Policy), and links out open in the browser only from the main page.
 - **Accessibility**: messaging apps are on the default deny list, one-time codes are masked, and the deny list is checked again at the moment of every tap or typing.
+- **Accessibility (build 8)**: phone control can never act on Neon Agent itself. Every tap, swipe, typing and key is refused when the app in front, the target field or the window under the finger is Neon Agent or cannot be identified. Neon's own windows (including the permission sheet) are left out of screen reads, nothing runs while a permission sheet is open, and after you allow a phone action the app you were working in is brought back first (or the action stops after 3 seconds).
 
 فارسی:
 - **مجوزها**: برگهٔ اجازه، فراخوانی دقیق را نشان می‌دهد (دستور، میزبان SSH، آرگومان‌ها). شل، SSH، نوشتن فایل، نوشتن در کلیپ‌بورد، کنترل گوشی و ابزارهای MCP هر بار اجازه می‌گیرند و هرگز «همیشه مجاز» نمی‌شوند. خواندن فایل و صفحهٔ وب اکنون به‌طور پیش‌فرض اجازه می‌گیرد. دکمهٔ توقف، برگهٔ اجازهٔ باز را به‌عنوان «رد» می‌بندد. خروجی ابزارها به‌صورت دادهٔ نامطمئن به مدل می‌رسد، نه دستور.
@@ -17,6 +18,7 @@ Test build (Phase 1: bugs and security). No release.
 - **ذخیره‌سازی**: گفتگوها و تنظیمات روی گوشی رمزنگاری می‌شوند (کلید در Android Keystore) و داده‌های قدیمی یک بار منتقل می‌شوند. اگر کلید از دست برود، داده‌های غیرقابل‌خواندن با کلید تازه بازنشانی می‌شوند و یک پیام یک‌باره نمایش داده می‌شود. پشتیبان‌گیری ابری و انتقال داده به دستگاه دیگر خاموش است. گفتگویی که هنگام اجرا حذف شود دیگر برنمی‌گردد.
 - **پیش‌نمایش وب‌سایت**: فقط پوشهٔ خود سایت ارائه می‌شود (هرگز ریشهٔ فضای کار یا uploads)، پیوندهای نمادین راه فرار ندارند، صفحه فقط به پوشهٔ خودش می‌تواند داده بفرستد (Content-Security-Policy سخت‌گیرانه) و پیوندهای بیرونی فقط از صفحهٔ اصلی در مرورگر باز می‌شوند.
 - **دسترس‌پذیری**: برنامه‌های پیام‌رسان در فهرست ممنوع پیش‌فرض هستند، کدهای یک‌بارمصرف پوشانده می‌شوند و فهرست ممنوع در لحظهٔ هر لمس یا تایپ دوباره بررسی می‌شود.
+- **دسترس‌پذیری (ساخت ۸)**: کنترل گوشی هرگز روی خود Neon Agent کار نمی‌کند. هر لمس، کشیدن، تایپ و کلید وقتی برنامهٔ جلو، فیلد هدف یا پنجرهٔ زیر انگشت خود Neon Agent باشد یا قابل شناسایی نباشد رد می‌شود. پنجره‌های خود نئون (از جمله برگهٔ اجازه) در خواندن صفحه نمی‌آیند، تا برگهٔ اجازه باز است هیچ کاری اجرا نمی‌شود و پس از اجازه دادن به یک کار گوشی، ابتدا برنامه‌ای که در آن کار می‌کردید برگردانده می‌شود (وگرنه کار پس از ۳ ثانیه متوقف می‌شود).
 
 ## [0.1.5] - 2026-12-23
 - **Gemini works as a provider** (Google AI Studio key, OpenAI-compatible endpoint):

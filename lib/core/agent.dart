@@ -93,6 +93,29 @@ class Agent {
           onUpdate();
           continue;
         }
+        // Nothing runs while a permission sheet is open (another chat's).
+        await gate.whenIdle(cancel);
+        if (cancel.isCancelled) {
+          call.status = ToolStatus.denied;
+          call.result = 'cancelled by user';
+          onUpdate();
+          continue;
+        }
+        final prep = gate.beforeRun;
+        if (prep != null) {
+          String? err;
+          try {
+            err = await prep(call, cancel);
+          } catch (e) {
+            err = '$e';
+          }
+          if (err != null) {
+            call.result = 'error: $err';
+            call.status = ToolStatus.error;
+            onUpdate();
+            continue;
+          }
+        }
         call.status = ToolStatus.running;
         onUpdate();
         try {

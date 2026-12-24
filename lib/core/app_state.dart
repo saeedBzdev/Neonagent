@@ -72,7 +72,12 @@ class AppState extends ChangeNotifier {
   AppState({required this.secrets, this.native = const NativeBridge(), this.httpClient}) {
     pool = ProviderPool(providers: () => providers, keyFor: (id) => secrets.read(apiKeyId(id)), clientFactory: httpClient)
       ..onStatusChange = notifyListeners;
-    gate = PermissionGate(policyOf: (t) => settings.policyFor(t));
+    gate = PermissionGate(
+      policyOf: (t) => settings.policyFor(t),
+      // After Allow, a phone_* action must not land on NeonAgent's own
+      // screen: bring the target app back first, or fail closed.
+      beforeRun: (call, cancel) async => needsTargetInFront(call.name) ? bringTargetForward(native, settings.denyList, cancel: cancel) : null,
+    );
     agent = Agent(pool: pool, tools: buildTools, gate: gate, workspace: () => workspaceDir);
     mcp = McpManager(
       servers: () => mcpServers,
@@ -117,8 +122,7 @@ class AppState extends ChangeNotifier {
   /// Asks the user (always, never remembered) before `fetch_url` reads a
   /// loopback / LAN / link-local address, in the chat whose run asked.
   Future<bool> _askLocalNetwork(Uri target, CancelToken cancel) async {
-    final ask = gate.ask;
-    if (ask == null || cancel.isCancelled) return false;
+    if (gate.ask == null || cancel.isCancelled) return false;
     String chatId = '';
     for (final e in running.entries) {
       if (identical(e.value, cancel)) chatId = e.key;
@@ -128,7 +132,7 @@ class AppState extends ChangeNotifier {
       name: kFetchLocalTool,
       args: jsonEncode({'url': target.toString(), 'network': 'local'}),
     );
-    return ask(call, chatId: chatId, cancel: cancel);
+    return gate.askUser(call, chatId: chatId, cancel: cancel);
   }
 
   /// Secure-storage id of the 32-byte Hive encryption key.
@@ -250,12 +254,12 @@ class AppState extends ChangeNotifier {
     ClipboardReadTool(),
     ClipboardWriteTool(),
     DateTimeTool(),
-    PhoneReadScreenTool(native, () => settings.denyList),
-    PhoneTapTool(native, () => settings.denyList),
-    PhoneSwipeTool(native, () => settings.denyList),
-    PhoneTypeTool(native, () => settings.denyList),
-    PhoneKeyTool(native, () => settings.denyList),
-    PhoneOpenAppTool(native, () => settings.denyList),
+    PhoneReadScreenTool(native, () => settings.denyList, sheetOpen: () => gate.sheetPending),
+    PhoneTapTool(native, () => settings.denyList, sheetOpen: () => gate.sheetPending),
+    PhoneSwipeTool(native, () => settings.denyList, sheetOpen: () => gate.sheetPending),
+    PhoneTypeTool(native, () => settings.denyList, sheetOpen: () => gate.sheetPending),
+    PhoneKeyTool(native, () => settings.denyList, sheetOpen: () => gate.sheetPending),
+    PhoneOpenAppTool(native, () => settings.denyList, sheetOpen: () => gate.sheetPending),
   ].where((t) => settings.policyFor(t.name) != ToolPolicy.deny).toList();
 
   /// The provider + model chosen for image generation, or null if not set up
@@ -529,8 +533,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Model ids offered by [pc] (`GET <base>/models` with its saved key).
-  Future<List<String>> fetchModels(ProviderConfig pc) async =>
-      fetchModelList(pc, await secrets.read(apiKeyId(pc.id)), client: httpClient?.call());
+  Future<List<String>> fetchModels(ProviderConfig pc) async => fetchModelList(pc, await secrets.read(apiKeyId(pc.id)), client: httpClient?.call());
 
   /// One tiny non-tool request to check a provider and its key.
   Future<String?> testProvider(ProviderConfig pc) async {

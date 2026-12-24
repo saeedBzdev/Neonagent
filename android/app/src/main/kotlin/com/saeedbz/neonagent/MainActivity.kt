@@ -141,6 +141,10 @@ class MainActivity : FlutterActivity() {
                 result.success(null)
             }
             "currentPackage" -> result.success(a11y()?.currentPackage() ?: "")
+            "selfPackage" -> result.success(packageName)
+            "lastTargetPackage" -> result.success(a11y()?.lastTargetPackage ?: "")
+            // Sends NeonAgent's task behind the app the agent was working in (after a permission sheet).
+            "moveToBack" -> result.success(moveTaskToBack(true))
             "dumpScreen" -> {
                 val s = a11y()
                 if (s == null) result.success(mapOf("error" to "accessibility service is off")) else result.success(s.dump())

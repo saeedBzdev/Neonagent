@@ -45,8 +45,7 @@ class NativeBridge {
   }
 
   /// SAF "save as" for an existing file (e.g. a generated image). Returns the content URI or null.
-  Future<String?> saveFileFrom(String path, String name, String mime) =>
-      _call<String>('saveFileFrom', {'path': path, 'name': name, 'mime': mime});
+  Future<String?> saveFileFrom(String path, String name, String mime) => _call<String>('saveFileFrom', {'path': path, 'name': name, 'mime': mime});
 
   /// Hands a workspace file to another app: "Open with…" chooser, or the
   /// share sheet when [share] is true (FileProvider content URI, read-only).
@@ -60,12 +59,20 @@ class NativeBridge {
   Future<void> openA11ySettings() => _call('openA11ySettings');
   Future<String> currentPackage() async => (await _call<String>('currentPackage')) ?? '';
 
+  /// This app's own package name (never a valid target for phone control).
+  Future<String> selfPackage() async => (await _call<String>('selfPackage')) ?? '';
+
+  /// The last app (not NeonAgent) seen in the foreground: the agent's target.
+  Future<String> lastTargetPackage() async => (await _call<String>('lastTargetPackage')) ?? '';
+
+  /// Moves NeonAgent's task to the back, revealing the app behind it.
+  Future<bool> moveToBack() async => (await _call<bool>('moveToBack')) ?? false;
+
   /// {pkg, text}: the active window as an indented text tree.
   Future<Map<String, dynamic>> dumpScreen() async => Map<String, dynamic>.from((await _call<Map>('dumpScreen')) ?? {});
   // [deny] is re-checked natively against the foreground app at the moment
   // the gesture or text is sent (no gap between the check and the action).
-  Future<String> tap(int x, int y, {List<String> deny = const []}) async =>
-      (await _call<String>('tap', {'x': x, 'y': y, 'deny': deny})) ?? '';
+  Future<String> tap(int x, int y, {List<String> deny = const []}) async => (await _call<String>('tap', {'x': x, 'y': y, 'deny': deny})) ?? '';
   Future<String> swipe(int x1, int y1, int x2, int y2, int ms, {List<String> deny = const []}) async =>
       (await _call<String>('swipe', {'x1': x1, 'y1': y1, 'x2': x2, 'y2': y2, 'ms': ms, 'deny': deny})) ?? '';
   Future<String> typeText(int node, String text, {List<String> deny = const []}) async =>
