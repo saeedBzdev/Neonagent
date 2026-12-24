@@ -333,5 +333,12 @@
   "groupPersonal": "شخصی‌سازی",
   "chatsToday": "امروز",
   "chatsEarlier": "قبل‌تر",
-  "tapToSkip": "برای رد شدن لمس کنید"
+  "tapToSkip": "برای رد شدن لمس کنید",
+  "searchChats": "جستجو در گفتگوها",
+  "clearSearch": "پاک کردن جستجو",
+  "noSearchResults": "چیزی پیدا نشد",
+  "pinnedChats": "سنجاق‌شده",
+  "pinChat": "سنجاق کردن",
+  "unpinChat": "برداشتن سنجاق",
+  "pinnedLabel": "سنجاق‌شده"
 }

@@ -249,7 +249,11 @@ class Chat {
   DateTime updatedAt;
   final List<ChatMessage> messages;
 
-  Chat({String? id, this.title = '', DateTime? createdAt, DateTime? updatedAt, List<ChatMessage>? messages})
+  /// Kept at the top of the drawer; [pinnedAt] orders the pinned ones.
+  bool pinned;
+  DateTime? pinnedAt;
+
+  Chat({String? id, this.title = '', DateTime? createdAt, DateTime? updatedAt, List<ChatMessage>? messages, this.pinned = false, this.pinnedAt})
     : id = id ?? newId(),
       createdAt = createdAt ?? DateTime.now(),
       updatedAt = updatedAt ?? DateTime.now(),
@@ -261,6 +265,8 @@ class Chat {
     'createdAt': createdAt.millisecondsSinceEpoch,
     'updatedAt': updatedAt.millisecondsSinceEpoch,
     'messages': messages.map((m) => m.toJson()).toList(),
+    if (pinned) 'pinned': true,
+    if (pinned && pinnedAt != null) 'pinnedAt': pinnedAt!.millisecondsSinceEpoch,
   };
 
   factory Chat.fromJson(Map<String, dynamic> j) => Chat(
@@ -269,6 +275,8 @@ class Chat {
     createdAt: DateTime.fromMillisecondsSinceEpoch(j['createdAt'] as int? ?? 0),
     updatedAt: DateTime.fromMillisecondsSinceEpoch(j['updatedAt'] as int? ?? 0),
     messages: [for (final m in (j['messages'] as List? ?? [])) ChatMessage.fromJson(Map<String, dynamic>.from(m as Map))],
+    pinned: j['pinned'] == true,
+    pinnedAt: j['pinnedAt'] is int ? DateTime.fromMillisecondsSinceEpoch(j['pinnedAt'] as int) : null,
   );
 }
 

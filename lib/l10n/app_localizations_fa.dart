@@ -832,4 +832,25 @@ class LFa extends L {
 
   @override
   String get tapToSkip => 'برای رد شدن لمس کنید';
+
+  @override
+  String get searchChats => 'جستجو در گفتگوها';
+
+  @override
+  String get clearSearch => 'پاک کردن جستجو';
+
+  @override
+  String get noSearchResults => 'چیزی پیدا نشد';
+
+  @override
+  String get pinnedChats => 'سنجاق‌شده';
+
+  @override
+  String get pinChat => 'سنجاق کردن';
+
+  @override
+  String get unpinChat => 'برداشتن سنجاق';
+
+  @override
+  String get pinnedLabel => 'سنجاق‌شده';
 }

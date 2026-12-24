@@ -1509,6 +1509,48 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'برای رد شدن لمس کنید'**
   String get tapToSkip;
+
+  /// No description provided for @searchChats.
+  ///
+  /// In fa, this message translates to:
+  /// **'جستجو در گفتگوها'**
+  String get searchChats;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In fa, this message translates to:
+  /// **'پاک کردن جستجو'**
+  String get clearSearch;
+
+  /// No description provided for @noSearchResults.
+  ///
+  /// In fa, this message translates to:
+  /// **'چیزی پیدا نشد'**
+  String get noSearchResults;
+
+  /// No description provided for @pinnedChats.
+  ///
+  /// In fa, this message translates to:
+  /// **'سنجاق‌شده'**
+  String get pinnedChats;
+
+  /// No description provided for @pinChat.
+  ///
+  /// In fa, this message translates to:
+  /// **'سنجاق کردن'**
+  String get pinChat;
+
+  /// No description provided for @unpinChat.
+  ///
+  /// In fa, this message translates to:
+  /// **'برداشتن سنجاق'**
+  String get unpinChat;
+
+  /// No description provided for @pinnedLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'سنجاق‌شده'**
+  String get pinnedLabel;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

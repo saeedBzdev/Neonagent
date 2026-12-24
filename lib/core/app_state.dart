@@ -17,6 +17,7 @@ import '../tools/video_tools.dart';
 import '../tools/web_tools.dart';
 import 'agent.dart';
 import 'artifacts.dart';
+import 'chat_search.dart';
 import 'llm.dart';
 import 'mcp.dart';
 import 'models.dart';
@@ -399,7 +400,8 @@ class AppState extends ChangeNotifier {
 
   // ---------------------------------------------------------------- chats
 
-  List<Chat> get chatList => chats.values.toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+  /// Pinned chats first, then by last update (see [sortChats]).
+  List<Chat> get chatList => sortChats(chats.values);
   Chat? get current => currentId == null ? null : chats[currentId];
   bool get isRunning => currentId != null && running.containsKey(currentId);
 
@@ -506,6 +508,18 @@ class AppState extends ChangeNotifier {
     final t = title.trim();
     if (c == null || t.isEmpty) return;
     c.title = t.length > 80 ? t.substring(0, 80) : t;
+    notifyListeners();
+    await _chats.put(c.id, jsonEncode(c.toJson()));
+  }
+
+  /// Pins or unpins a chat (kept in the encrypted chats box; the chat's
+  /// last-update time is left alone so it keeps its place when unpinned).
+  Future<void> setPinned(String id, bool pinned) async {
+    final c = chats[id];
+    if (c == null || c.pinned == pinned) return;
+    c
+      ..pinned = pinned
+      ..pinnedAt = pinned ? DateTime.now() : null;
     notifyListeners();
     await _chats.put(c.id, jsonEncode(c.toJson()));
   }

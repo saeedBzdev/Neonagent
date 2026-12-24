@@ -837,4 +837,25 @@ class LEn extends L {
 
   @override
   String get tapToSkip => 'Tap to skip';
+
+  @override
+  String get searchChats => 'Search chats';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get noSearchResults => 'No matches';
+
+  @override
+  String get pinnedChats => 'Pinned';
+
+  @override
+  String get pinChat => 'Pin';
+
+  @override
+  String get unpinChat => 'Unpin';
+
+  @override
+  String get pinnedLabel => 'Pinned';
 }

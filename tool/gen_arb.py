@@ -310,6 +310,14 @@ STRINGS = {
  'chatsToday': ('امروز', 'Today', None),
  'chatsEarlier': ('قبل‌تر', 'Earlier', None),
  'tapToSkip': ('برای رد شدن لمس کنید', 'Tap to skip', None),
+ # 0.1.8: chat search and pins
+ 'searchChats': ('جستجو در گفتگوها', 'Search chats', None),
+ 'clearSearch': ('پاک کردن جستجو', 'Clear search', None),
+ 'noSearchResults': ('چیزی پیدا نشد', 'No matches', None),
+ 'pinnedChats': ('سنجاق\u200cشده', 'Pinned', None),
+ 'pinChat': ('سنجاق کردن', 'Pin', None),
+ 'unpinChat': ('برداشتن سنجاق', 'Unpin', None),
+ 'pinnedLabel': ('سنجاق\u200cشده', 'Pinned', None),
 }
 
 def build(i, locale):

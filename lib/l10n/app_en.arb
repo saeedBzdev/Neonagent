@@ -235,5 +235,12 @@
   "groupPersonal": "Personalization",
   "chatsToday": "Today",
   "chatsEarlier": "Earlier",
-  "tapToSkip": "Tap to skip"
+  "tapToSkip": "Tap to skip",
+  "searchChats": "Search chats",
+  "clearSearch": "Clear search",
+  "noSearchResults": "No matches",
+  "pinnedChats": "Pinned",
+  "pinChat": "Pin",
+  "unpinChat": "Unpin",
+  "pinnedLabel": "Pinned"
 }
