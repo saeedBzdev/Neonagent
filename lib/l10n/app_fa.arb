@@ -340,5 +340,9 @@
   "pinnedChats": "سنجاق‌شده",
   "pinChat": "سنجاق کردن",
   "unpinChat": "برداشتن سنجاق",
-  "pinnedLabel": "سنجاق‌شده"
+  "pinnedLabel": "سنجاق‌شده",
+  "sharedTextTitle": "متن اشتراکی",
+  "shareToNewChat": "گفتگوی جدید",
+  "shareToCurrentChat": "افزودن به همین گفتگو",
+  "sharedDraftReady": "متن اشتراکی در کادر پیام است؛ پیش از ارسال آن را بررسی کنید."
 }

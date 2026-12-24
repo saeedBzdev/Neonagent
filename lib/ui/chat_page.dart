@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_state.dart';
 import '../core/llm.dart' show CancelToken, kMaxImagesPerMessage;
 import '../core/models.dart';
+import '../core/share_inbox.dart';
 import '../l10n/app_localizations.dart';
 import 'chat/chat_drawer.dart';
 import 'chat/chat_text.dart';
@@ -35,12 +36,16 @@ class _ChatPageState extends State<ChatPage> {
   final _scroll = ScrollController();
   AppState get s => widget.state;
   int _lastLen = -1;
+  late final ShareInbox _share = ShareInbox(take: s.native.takeSharedText, onText: _onShared);
 
   @override
   void initState() {
     super.initState();
     s.gate.ask = _ask;
     s.addListener(_autoscroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _share.start();
+    });
     if (s.pendingDataResetNotice) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -55,6 +60,7 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void dispose() {
     s.removeListener(_autoscroll);
+    _share.dispose();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -156,6 +162,26 @@ class _ChatPageState extends State<ChatPage> {
   void _cancelEdit() {
     setState(() => _editing = false);
     _input.clear();
+  }
+
+  /// Text shared from another app: into the composer of a new chat (or the
+  /// open one, if the user picks it) as a draft. It is never sent by itself.
+  Future<void> _onShared(String text) async {
+    if (!mounted) return;
+    final l = L.of(context);
+    var target = 'new';
+    final cur = s.current;
+    if (cur != null && cur.messages.isNotEmpty) {
+      final picked = await showSharedTargetSheet(context, text);
+      if (picked == null || !mounted) return;
+      target = picked;
+    }
+    if (_editing) _cancelEdit();
+    if (target == 'new') s.openChat(null);
+    final before = _input.text.trimRight();
+    _input.text = before.isEmpty ? text : '$before\n\n$text';
+    _input.selection = TextSelection.collapsed(offset: _input.text.length);
+    showToast(context, Icons.ios_share_rounded, l.sharedDraftReady);
   }
 
   void _send() {

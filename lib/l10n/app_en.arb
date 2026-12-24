@@ -242,5 +242,9 @@
   "pinnedChats": "Pinned",
   "pinChat": "Pin",
   "unpinChat": "Unpin",
-  "pinnedLabel": "Pinned"
+  "pinnedLabel": "Pinned",
+  "sharedTextTitle": "Shared text",
+  "shareToNewChat": "New chat",
+  "shareToCurrentChat": "Add to this chat",
+  "sharedDraftReady": "The shared text is in the message box. Check it before you send."
 }

@@ -1551,6 +1551,30 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'سنجاق‌شده'**
   String get pinnedLabel;
+
+  /// No description provided for @sharedTextTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'متن اشتراکی'**
+  String get sharedTextTitle;
+
+  /// No description provided for @shareToNewChat.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگوی جدید'**
+  String get shareToNewChat;
+
+  /// No description provided for @shareToCurrentChat.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن به همین گفتگو'**
+  String get shareToCurrentChat;
+
+  /// No description provided for @sharedDraftReady.
+  ///
+  /// In fa, this message translates to:
+  /// **'متن اشتراکی در کادر پیام است؛ پیش از ارسال آن را بررسی کنید.'**
+  String get sharedDraftReady;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -9,6 +9,7 @@ import android.graphics.pdf.PdfRenderer
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.provider.OpenableColumns
@@ -36,9 +37,29 @@ class MainActivity : FlutterActivity() {
     private var attachMaxDim = 1600
     private var attachMaxFile = 20 shl 20
     private var cameraFile: File? = null
+    // Text shared from another app, waiting for Dart to take it (see ShareIntake).
+    private var pendingShare: String? = null
+    // Native -> Dart nudges ("shareReceived").
+    private var events: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Cold start from the share sheet. Not after a process restore, which replays the old intent.
+        if (savedInstanceState == null) pendingShare = ShareIntake.fromForward(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // Warm start (singleTop): keep the text and tell Dart to come and take it.
+        val text = ShareIntake.fromForward(intent) ?: return
+        pendingShare = text
+        events?.invokeMethod("shareReceived", null)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        events = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "neonagent/events")
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "neonagent/native").setMethodCallHandler { call, result ->
             try {
                 handle(call, result)
@@ -51,6 +72,11 @@ class MainActivity : FlutterActivity() {
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "filesDir" -> result.success(filesDir.absolutePath)
+            "takeSharedText" -> {
+                val t = pendingShare
+                pendingShare = null
+                result.success(t)
+            }
             "pickFile" -> {
                 if (pendingPick != null) { result.error("busy", "picker already open", null); return }
                 pendingPick = result

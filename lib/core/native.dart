@@ -10,6 +10,9 @@ class NativeBridge {
 
   Future<String> filesDir() async => (await _call<String>('filesDir')) ?? '';
 
+  /// Text another app shared to Neon (share sheet), once; null when none is waiting.
+  Future<String?> takeSharedText() => _call<String>('takeSharedText');
+
   /// Opens the system file picker (SAF). Returns {name, size, text} or null if cancelled.
   Future<Map<String, dynamic>?> pickFile({int maxBytes = 1 << 20}) async {
     final r = await _call<Map>('pickFile', {'maxBytes': maxBytes});

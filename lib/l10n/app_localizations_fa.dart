@@ -853,4 +853,17 @@ class LFa extends L {
 
   @override
   String get pinnedLabel => 'سنجاق‌شده';
+
+  @override
+  String get sharedTextTitle => 'متن اشتراکی';
+
+  @override
+  String get shareToNewChat => 'گفتگوی جدید';
+
+  @override
+  String get shareToCurrentChat => 'افزودن به همین گفتگو';
+
+  @override
+  String get sharedDraftReady =>
+      'متن اشتراکی در کادر پیام است؛ پیش از ارسال آن را بررسی کنید.';
 }

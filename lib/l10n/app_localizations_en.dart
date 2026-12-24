@@ -858,4 +858,17 @@ class LEn extends L {
 
   @override
   String get pinnedLabel => 'Pinned';
+
+  @override
+  String get sharedTextTitle => 'Shared text';
+
+  @override
+  String get shareToNewChat => 'New chat';
+
+  @override
+  String get shareToCurrentChat => 'Add to this chat';
+
+  @override
+  String get sharedDraftReady =>
+      'The shared text is in the message box. Check it before you send.';
 }

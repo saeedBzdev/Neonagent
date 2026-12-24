@@ -31,6 +31,22 @@
             </intent-filter>
         </activity>
 
+        <!-- Share target: plain text and links from other apps. A no-UI trampoline that forwards the
+             text to MainActivity in its own task, where it opens as a draft (never auto-sent). -->
+        <activity
+            android:name=".ShareReceiverActivity"
+            android:exported="true"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+
 
         <!-- "Open with…" / Share for files the agent made, and the camera's output file. -->
         <provider

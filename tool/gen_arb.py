@@ -318,6 +318,11 @@ STRINGS = {
  'pinChat': ('سنجاق کردن', 'Pin', None),
  'unpinChat': ('برداشتن سنجاق', 'Unpin', None),
  'pinnedLabel': ('سنجاق\u200cشده', 'Pinned', None),
+ # 0.1.8: share target
+ 'sharedTextTitle': ('متن اشتراکی', 'Shared text', None),
+ 'shareToNewChat': ('گفتگوی جدید', 'New chat', None),
+ 'shareToCurrentChat': ('افزودن به همین گفتگو', 'Add to this chat', None),
+ 'sharedDraftReady': ('متن اشتراکی در کادر پیام است؛ پیش از ارسال آن را بررسی کنید.', 'The shared text is in the message box. Check it before you send.', None),
 }
 
 def build(i, locale):

@@ -1,4 +1,4 @@
-/// Attach sheet and the shared yes/no confirm dialog.
+/// Attach sheet, the shared yes/no confirm dialog and the shared-text target sheet.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../motion.dart';
 import '../theme.dart';
+import 'chat_text.dart';
 
 /// Bottom sheet behind the composer's + button. Returns gallery | camera | files.
 Future<String?> showAttachSheet(BuildContext context) {
@@ -71,4 +72,52 @@ Future<bool> confirm(BuildContext context, String q, String yes) async {
     ),
   );
   return r ?? false;
+}
+
+/// Where text shared from another app goes: a new chat (first, the default)
+/// or the open one. Shows the start of the text. Returns `new`, `current` or null.
+Future<String?> showSharedTargetSheet(BuildContext context, String text) {
+  final l = L.of(context);
+  return showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) {
+      final pal = ctx.pal;
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(l.sharedTextTitle, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: pal.text)),
+            ),
+            Container(
+              margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(14)),
+              child: Text(
+                text,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                textDirection: dirOf(text, Directionality.of(ctx)),
+                style: TextStyle(fontSize: 13.5, height: 1.5, color: pal.muted),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.add_comment_outlined),
+              title: Text(l.shareToNewChat),
+              onTap: () => Navigator.pop(ctx, 'new'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.chat_bubble_outline_rounded),
+              title: Text(l.shareToCurrentChat),
+              onTap: () => Navigator.pop(ctx, 'current'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      );
+    },
+  );
 }
