@@ -475,9 +475,22 @@ class SshHost {
   );
 }
 
+/// Messaging apps (SMS and chat): one-time codes arrive there.
+const kMessagingDenyList = <String>[
+  'com.google.android.apps.messaging',
+  'com.android.mms',
+  'com.android.messaging',
+  'com.samsung.android.messaging',
+  'org.telegram',
+  'org.thunderdog.challegram',
+  'com.whatsapp',
+  'org.thoughtcrime.securesms',
+];
+
 /// Package names (or parts of them) phone control refuses to touch.
-/// Bank, wallet, 2FA/authenticator and email apps only. User-editable.
+/// Bank, wallet, 2FA/authenticator, email and messaging apps. User-editable.
 const kDefaultDenyList = <String>[
+  ...kMessagingDenyList,
   'bank',
   'wallet',
   'authenticator',
@@ -494,6 +507,15 @@ const kDefaultDenyList = <String>[
   'com.binance.dev',
   'com.paypal.android.p2pmobile',
 ];
+
+/// Version of [kDefaultDenyList]; 2 added the messaging apps.
+const kDenyListVersion = 2;
+
+/// A deny list saved before messaging apps were added gets them once.
+List<String>? _migrateDenyList(List<String>? saved, int version) {
+  if (saved == null || version >= 2) return saved;
+  return [...saved, for (final m in kMessagingDenyList) if (!saved.contains(m)) m];
+}
 
 bool isDenied(String pkg, List<String> deny) {
   final p = pkg.toLowerCase();
@@ -568,6 +590,7 @@ class AppSettings {
     if (searchProxyUrl.isNotEmpty) 'searchProxyUrl': searchProxyUrl,
     'policies': policies.map((k, v) => MapEntry(k, v.name)),
     'denyList': denyList,
+    'denyListVersion': kDenyListVersion,
     if (imageProviderId != null) 'imageProviderId': imageProviderId,
     'imageModel': imageModel,
     if (mcpPins.isNotEmpty) 'mcpPins': mcpPins,
@@ -584,7 +607,7 @@ class AppSettings {
       for (final e in (j['policies'] as Map? ?? {}).entries)
         e.key as String: ToolPolicy.values.firstWhere((p) => p.name == e.value, orElse: () => ToolPolicy.ask),
     },
-    denyList: (j['denyList'] as List?)?.cast<String>(),
+    denyList: _migrateDenyList((j['denyList'] as List?)?.cast<String>(), j['denyListVersion'] as int? ?? 1),
     imageProviderId: j['imageProviderId'] as String?,
     imageModel: j['imageModel'] as String? ?? '',
     mcpPins: {for (final e in (j['mcpPins'] as Map? ?? {}).entries) e.key as String: e.value.toString()},

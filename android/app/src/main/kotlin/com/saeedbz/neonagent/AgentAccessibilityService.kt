@@ -4,7 +4,10 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.InputType
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -13,10 +16,29 @@ import android.view.accessibility.AccessibilityNodeInfo
  * Phone control for the agent. Runs only while the user has enabled it in
  * Settings > Accessibility. It never acts on its own: every call comes from
  * the app, after the permission gate (ask-every-time by default).
- * Password fields are masked in dumps and refused for typing.
+ * Password fields are masked in dumps and refused for typing; numbers that
+ * look like one-time codes are masked; node references from the last dump
+ * are dropped after 30 seconds; the deny list is re-checked against the
+ * foreground app at the moment each gesture or text is sent.
  */
 class AgentAccessibilityService : AccessibilityService() {
     private var lastNodes: List<AccessibilityNodeInfo> = emptyList()
+    private val handler = Handler(Looper.getMainLooper())
+    private val clearNodes = Runnable { releaseNodes() }
+
+    @Suppress("DEPRECATION")
+    private fun releaseNodes() {
+        val old = lastNodes
+        lastNodes = emptyList()
+        if (Build.VERSION.SDK_INT < 33) {
+            for (n in old) {
+                try {
+                    n.recycle()
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -24,6 +46,8 @@ class AgentAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(clearNodes)
+        releaseNodes()
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -37,6 +61,14 @@ class AgentAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {}
 
     fun currentPackage(): String = rootInActiveWindow?.packageName?.toString() ?: ""
+
+    /** Why [pkg] may not be touched, or null. Same rule as the app's isDenied(). */
+    private fun deniedReason(pkg: String, deny: List<String>): String? {
+        val p = pkg.lowercase()
+        if (p.isEmpty()) return null
+        val hit = deny.any { d -> d.isNotBlank() && p.contains(d.trim().lowercase()) }
+        return if (hit) "error: refused: foreground app $pkg is on the deny list" else null
+    }
 
     private fun isPassword(n: AccessibilityNodeInfo): Boolean {
         if (n.isPassword) return true
@@ -55,8 +87,8 @@ class AgentAccessibilityService : AccessibilityService() {
         fun walk(n: AccessibilityNodeInfo?, depth: Int) {
             if (n == null || nodes.size >= MAX_NODES) return
             if (!n.isVisibleToUser) return
-            val text = n.text?.toString()?.replace('\n', ' ')?.take(160)
-            val desc = n.contentDescription?.toString()?.replace('\n', ' ')?.take(120)
+            val text = n.text?.toString()?.replace('\n', ' ')?.take(160)?.let { maskOtp(it) }
+            val desc = n.contentDescription?.toString()?.replace('\n', ' ')?.take(120)?.let { maskOtp(it) }
             val vid = n.viewIdResourceName?.substringAfter(":id/")
             val pw = isPassword(n)
             val useful = !text.isNullOrBlank() || !desc.isNullOrBlank() || n.isClickable || n.isEditable || n.isScrollable || n.isCheckable
@@ -88,7 +120,10 @@ class AgentAccessibilityService : AccessibilityService() {
             for (i in 0 until n.childCount) walk(n.getChild(i), childDepth)
         }
         walk(root, 0)
+        handler.removeCallbacks(clearNodes)
+        releaseNodes()
         lastNodes = nodes
+        handler.postDelayed(clearNodes, NODE_TTL_MS)
         if (nodes.size >= MAX_NODES) sb.append("…(truncated at $MAX_NODES nodes)\n")
         return mapOf("pkg" to (root.packageName?.toString() ?: ""), "text" to sb.toString())
     }
@@ -102,18 +137,23 @@ class AgentAccessibilityService : AccessibilityService() {
         if (!ok) done("error: gesture not dispatched")
     }
 
-    fun tap(x: Int, y: Int, done: (String) -> Unit) {
+    fun tap(x: Int, y: Int, deny: List<String>, done: (String) -> Unit) {
         if (x < 0 || y < 0) { done("error: bad coordinates"); return }
+        deniedReason(currentPackage(), deny)?.let { done(it); return }
         gesture(Path().apply { moveTo(x.toFloat(), y.toFloat()) }, 60, done)
     }
 
-    fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long, done: (String) -> Unit) {
+    fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long, deny: List<String>, done: (String) -> Unit) {
+        deniedReason(currentPackage(), deny)?.let { done(it); return }
         gesture(Path().apply { moveTo(x1.toFloat(), y1.toFloat()); lineTo(x2.toFloat(), y2.toFloat()) }, ms.coerceIn(50, 3000), done)
     }
 
-    fun type(nodeId: Int, text: String): String {
+    fun type(nodeId: Int, text: String, deny: List<String>): String {
+        deniedReason(currentPackage(), deny)?.let { return it }
         val n = lastNodes.getOrNull(nodeId) ?: return "error: unknown node id (read the screen again)"
-        n.refresh()
+        if (!n.refresh()) return "error: the field is gone (read the screen again)"
+        val nodePkg = n.packageName?.toString() ?: n.window?.root?.packageName?.toString() ?: ""
+        deniedReason(nodePkg, deny)?.let { return it }
         if (isPassword(n)) return "error: refused: password field"
         if (!n.isEditable) return "error: node $nodeId is not editable"
         n.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
@@ -135,5 +175,13 @@ class AgentAccessibilityService : AccessibilityService() {
         @Volatile
         var instance: AgentAccessibilityService? = null
         private const val MAX_NODES = 400
+        private const val NODE_TTL_MS = 30_000L
+
+        private val OTP_HINT = Regex("(?i)(code|otp|verif|passcode|pin\\b|token|کد|رمز|گذرواژه)")
+        private val OTP_DIGITS = Regex("(?<![\\d])(?:\\d[ -]?){3,7}\\d(?![\\d])")
+
+        /** Masks 4–8 digit numbers in text that mentions a code / OTP / رمز. */
+        fun maskOtp(s: String): String =
+            if (OTP_HINT.containsMatchIn(s)) OTP_DIGITS.replace(s) { m -> "•".repeat(m.value.count { it.isDigit() }) } else s
     }
 }

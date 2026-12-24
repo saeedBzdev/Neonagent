@@ -7,12 +7,42 @@ import '../core/llm.dart';
 import '../core/native.dart';
 import 'tool.dart';
 
-/// Resolves [rel] inside [root]; refuses anything that escapes it.
+/// Resolves [rel] inside [root]; refuses anything that escapes it, also
+/// through a symbolic link (the deepest existing part of the path is
+/// resolved and must still be inside the real root).
 String safeJoin(String root, String rel) {
   final r = p.normalize(p.absolute(root));
   final full = p.normalize(p.join(r, rel.replaceFirst(RegExp(r'^/+'), '')));
   if (full != r && !p.isWithin(r, full)) throw ToolFailure('path outside workspace');
+  if (!isInsideReal(r, full)) throw ToolFailure('path outside workspace (symbolic link)');
   return full;
+}
+
+/// True when [path] (absolute, normalized) stays inside [root] once every
+/// symbolic link is resolved. For a path that does not exist yet, its
+/// nearest existing ancestor is checked.
+bool isInsideReal(String root, String path) {
+  String realRoot;
+  try {
+    realRoot = Directory(root).existsSync() ? Directory(root).resolveSymbolicLinksSync() : p.normalize(root);
+  } on FileSystemException {
+    realRoot = p.normalize(root);
+  }
+  var probe = path;
+  var tail = <String>[];
+  while (FileSystemEntity.typeSync(probe, followLinks: false) == FileSystemEntityType.notFound) {
+    final parent = p.dirname(probe);
+    if (parent == probe) return false;
+    tail = [p.basename(probe), ...tail];
+    probe = parent;
+  }
+  String real;
+  try {
+    real = p.normalize(p.joinAll([File(probe).resolveSymbolicLinksSync(), ...tail]));
+  } on FileSystemException {
+    return false; // dangling link
+  }
+  return real == realRoot || p.isWithin(realRoot, real);
 }
 
 class FileListTool extends AgentTool {

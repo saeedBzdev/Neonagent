@@ -62,10 +62,14 @@ class NativeBridge {
 
   /// {pkg, text}: the active window as an indented text tree.
   Future<Map<String, dynamic>> dumpScreen() async => Map<String, dynamic>.from((await _call<Map>('dumpScreen')) ?? {});
-  Future<String> tap(int x, int y) async => (await _call<String>('tap', {'x': x, 'y': y})) ?? '';
-  Future<String> swipe(int x1, int y1, int x2, int y2, int ms) async =>
-      (await _call<String>('swipe', {'x1': x1, 'y1': y1, 'x2': x2, 'y2': y2, 'ms': ms})) ?? '';
-  Future<String> typeText(int node, String text) async => (await _call<String>('type', {'node': node, 'text': text})) ?? '';
+  // [deny] is re-checked natively against the foreground app at the moment
+  // the gesture or text is sent (no gap between the check and the action).
+  Future<String> tap(int x, int y, {List<String> deny = const []}) async =>
+      (await _call<String>('tap', {'x': x, 'y': y, 'deny': deny})) ?? '';
+  Future<String> swipe(int x1, int y1, int x2, int y2, int ms, {List<String> deny = const []}) async =>
+      (await _call<String>('swipe', {'x1': x1, 'y1': y1, 'x2': x2, 'y2': y2, 'ms': ms, 'deny': deny})) ?? '';
+  Future<String> typeText(int node, String text, {List<String> deny = const []}) async =>
+      (await _call<String>('type', {'node': node, 'text': text, 'deny': deny})) ?? '';
   Future<String> globalAction(String action) async => (await _call<String>('global', {'action': action})) ?? '';
 
   /// Launcher apps whose label or package contains [name].

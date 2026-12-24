@@ -10,8 +10,11 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../core/artifacts.dart';
 import '../core/native.dart';
+import '../core/net_guard.dart' show isLocalHostLiteral;
 import '../core/site_server.dart';
 import '../l10n/app_localizations.dart';
+import '../tools/file_tools.dart' show isInsideReal, safeJoin;
+import '../tools/tool.dart' show ToolFailure;
 import 'attachments.dart' show openImageViewer;
 import 'markdown_style.dart';
 import 'motion.dart';
@@ -19,13 +22,13 @@ import 'theme.dart';
 
 /// Builds the live web preview. Tests and screenshots replace it, since a
 /// platform WebView cannot render there.
-typedef WebPreviewBuilder = Widget Function(BuildContext context, String file, {required bool interactive});
+typedef WebPreviewBuilder = Widget Function(BuildContext context, String file, {required bool interactive, String? workspace});
 
 WebPreviewBuilder webPreviewBuilder = _platformWebPreview;
 
-Widget _platformWebPreview(BuildContext context, String file, {required bool interactive}) {
+Widget _platformWebPreview(BuildContext context, String file, {required bool interactive, String? workspace}) {
   if (kIsWeb || !Platform.isAndroid) return SitePlaceholder(file: file);
-  return SiteWebView(file: file, interactive: interactive);
+  return SiteWebView(file: file, interactive: interactive, workspace: workspace);
 }
 
 String artifactLabel(L l, ArtifactKind k) => switch (k) {
@@ -52,10 +55,49 @@ String _size(int b) => b < 1024
     ? '${(b / 1024).toStringAsFixed(b < 10240 ? 1 : 0)} KB'
     : '${(b / 1024 / 1024).toStringAsFixed(1)} MB';
 
+/// Where a navigation inside a site preview may go.
+enum PreviewNav { stay, external, block }
+
+/// Decides a preview navigation to [target] for a page served at [served]:
+/// the same loopback origin and token folder stays; public http(s) links
+/// open outside; any other port on this phone, other schemes (intent:,
+/// file:, content:, javascript:, …) and other local folders are blocked.
+PreviewNav previewNavigation(String target, Uri served) {
+  if (target == 'about:blank' || target.startsWith('about:srcdoc')) return PreviewNav.stay;
+  final u = Uri.tryParse(target);
+  if (u == null) return PreviewNav.block;
+  if (u.scheme == 'data' || u.scheme == 'blob') return PreviewNav.stay;
+  if (u.scheme != 'http' && u.scheme != 'https') return PreviewNav.block;
+  final tokenPrefix = served.pathSegments.isEmpty ? '' : '/${served.pathSegments.first}/';
+  if (u.host == served.host && u.port == served.port && u.scheme == served.scheme) {
+    return u.path.startsWith(tokenPrefix) ? PreviewNav.stay : PreviewNav.block;
+  }
+  if (isLocalHostLiteral(u.host)) return PreviewNav.block;
+  return PreviewNav.external;
+}
+
+/// The absolute path of a workspace file named by a link or card: relative
+/// paths are joined safely; absolute ones must already be inside the
+/// workspace. Null when it would escape (`..`, other app folders, symlinks).
+String? resolveWorkspaceFile(String workspace, String rel) {
+  if (workspace.isEmpty) return null;
+  try {
+    if (p.isAbsolute(rel)) {
+      final ws = p.normalize(p.absolute(workspace));
+      final full = p.normalize(rel);
+      if (!p.isWithin(ws, full) || !isInsideReal(ws, full)) return null;
+      return full;
+    }
+    return safeJoin(workspace, rel);
+  } on ToolFailure {
+    return null;
+  }
+}
+
 /// Opens a workspace file full screen in the app (site, image, text, code).
 Future<void> openArtifact(BuildContext context, String workspace, String rel, {NativeBridge native = const NativeBridge()}) {
-  final full = p.isAbsolute(rel) ? rel : p.join(workspace, rel);
-  if (!File(full).existsSync()) {
+  final full = resolveWorkspaceFile(workspace, rel);
+  if (full == null || !File(full).existsSync()) {
     showToast(context, Icons.error_outline, L.of(context).artifactMissing);
     return Future.value();
   }
@@ -111,7 +153,7 @@ class ArtifactCard extends StatelessWidget {
       preview = switch (kind) {
         ArtifactKind.html => SizedBox(
           height: 200,
-          child: IgnorePointer(child: webPreviewBuilder(context, full, interactive: false)),
+          child: IgnorePointer(child: webPreviewBuilder(context, full, interactive: false, workspace: workspace)),
         ),
         ArtifactKind.image => ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 260),
@@ -310,7 +352,10 @@ class SiteWebView extends StatefulWidget {
   final String file;
   final bool interactive;
   final void Function(WebViewController c)? onController;
-  const SiteWebView({super.key, required this.file, this.interactive = true, this.onController});
+
+  /// The app workspace: decides whether the page's folder may be served.
+  final String? workspace;
+  const SiteWebView({super.key, required this.file, this.interactive = true, this.onController, this.workspace});
   @override
   State<SiteWebView> createState() => _SiteWebViewState();
 }
@@ -328,7 +373,7 @@ class _SiteWebViewState extends State<SiteWebView> {
 
   Future<void> _load() async {
     try {
-      final url = await SiteServer.instance.urlFor(widget.file);
+      final url = await SiteServer.instance.urlFor(widget.file, workspace: widget.workspace);
       final c = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(Colors.white)
@@ -338,13 +383,16 @@ class _SiteWebViewState extends State<SiteWebView> {
               if (mounted) setState(() => _progress = v);
             },
             onNavigationRequest: (r) {
-              final u = Uri.tryParse(r.url);
-              // The preview stays on the site; links out open in the browser (full view only).
-              if (u != null && u.host != '127.0.0.1' && (u.scheme == 'http' || u.scheme == 'https')) {
-                if (widget.interactive) const NativeBridge().openUrl(r.url);
-                return NavigationDecision.prevent;
+              switch (previewNavigation(r.url, url)) {
+                case PreviewNav.stay:
+                  return NavigationDecision.navigate;
+                case PreviewNav.external:
+                  // Links out open in the browser (full view only).
+                  if (widget.interactive) const NativeBridge().openUrl(r.url);
+                  return NavigationDecision.prevent;
+                case PreviewNav.block:
+                  return NavigationDecision.prevent;
               }
-              return NavigationDecision.navigate;
             },
           ),
         );
@@ -402,8 +450,8 @@ class _ArtifactViewerPageState extends State<ArtifactViewerPage> {
     switch (kind) {
       case ArtifactKind.html when !_source:
         body = kIsWeb || !Platform.isAndroid
-            ? webPreviewBuilder(context, full, interactive: true)
-            : SiteWebView(file: full, onController: (c) => _web = c);
+            ? webPreviewBuilder(context, full, interactive: true, workspace: widget.workspace)
+            : SiteWebView(file: full, workspace: widget.workspace, onController: (c) => _web = c);
       case ArtifactKind.markdown when !_source:
         String md;
         try {

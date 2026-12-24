@@ -228,7 +228,9 @@ void main() {
     expect(isDenied('com.google.android.apps.authenticator2', kDefaultDenyList), isTrue);
     expect(isDenied('io.metamask', kDefaultDenyList), isTrue);
     expect(isDenied('com.android.chrome', kDefaultDenyList), isFalse);
-    expect(isDenied('org.telegram.messenger', kDefaultDenyList), isFalse);
+    expect(isDenied('org.telegram.messenger', kDefaultDenyList), isTrue); // messaging apps: one-time codes
+    expect(isDenied('com.google.android.apps.messaging', kDefaultDenyList), isTrue);
+    expect(isDenied('com.whatsapp', kDefaultDenyList), isTrue);
     expect(isDenied('', kDefaultDenyList), isFalse);
   });
 }

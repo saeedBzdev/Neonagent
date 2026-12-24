@@ -91,8 +91,9 @@ class AppState extends ChangeNotifier {
   Future<void> init(String dir) async {
     dataDir = dir;
     Hive.init(p.join(dir, 'db'));
-    _cfg = await Hive.openBox<String>('config');
-    _chats = await Hive.openBox<String>('chats');
+    final cipher = HiveAesCipher(await _dbKey());
+    _cfg = await openEncryptedBox('config', cipher);
+    _chats = await openEncryptedBox('chats', cipher);
     final s = _cfg.get('settings');
     if (s != null) settings = AppSettings.fromJson(jsonDecode(s) as Map<String, dynamic>);
     final pr = _cfg.get('providers');
@@ -126,6 +127,51 @@ class AppState extends ChangeNotifier {
       args: jsonEncode({'url': target.toString(), 'network': 'local'}),
     );
     return ask(call, chatId: chatId, cancel: cancel);
+  }
+
+  /// Secure-storage id of the 32-byte Hive encryption key.
+  static const kDbKeyId = 'hive:key';
+
+  /// The database key from secure storage (Android Keystore); made on first launch.
+  Future<List<int>> _dbKey() async {
+    final saved = await secrets.read(kDbKeyId);
+    if (saved != null) {
+      try {
+        final k = base64Decode(saved);
+        if (k.length == 32) return k;
+      } catch (_) {}
+    }
+    final k = Hive.generateSecureKey();
+    await secrets.write(kDbKeyId, base64Encode(k));
+    return k;
+  }
+
+  /// Opens the encrypted box `<name>_enc`. A plain box `<name>` left by an
+  /// older version is copied into it and then deleted (one-time migration;
+  /// if the app dies half-way the plain box is still there and the copy
+  /// simply runs again). An encrypted box that cannot be opened with the
+  /// key (the key was lost) is unreadable anyway and starts empty.
+  static Future<Box<String>> openEncryptedBox(String name, HiveCipher cipher) async {
+    final encName = '${name}_enc';
+    Box<String> box;
+    try {
+      box = await Hive.openBox<String>(encName, encryptionCipher: cipher);
+    } catch (e) {
+      debugPrint('NeonAgent: encrypted box $encName unreadable ($e); starting it empty');
+      await Hive.deleteBoxFromDisk(encName);
+      box = await Hive.openBox<String>(encName, encryptionCipher: cipher);
+    }
+    if (await Hive.boxExists(name)) {
+      final old = await Hive.openBox<String>(name);
+      final data = <String, String>{
+        for (final k in old.keys)
+          if (old.get(k) != null) k.toString(): old.get(k)!,
+      };
+      await box.putAll(data);
+      await box.flush();
+      await old.deleteFromDisk();
+    }
+    return box;
   }
 
   List<AgentTool> buildTools() {
@@ -303,6 +349,7 @@ class AppState extends ChangeNotifier {
   Future<void> deleteChat(String id) async {
     running.remove(id)?.cancel();
     chats.remove(id);
+    _saveTimers.remove(id)?.cancel();
     await _chats.delete(id);
     if (currentId == id) currentId = null;
     notifyListeners();
@@ -315,16 +362,23 @@ class AppState extends ChangeNotifier {
     await _chats.put(c.id, jsonEncode(c.toJson()));
   }
 
+  /// Saves [c], unless it was deleted meanwhile (a run that ends after the
+  /// user deleted its chat must not write it back; [restoreChat] re-adds it).
   Future<void> _persist(Chat c) async {
+    if (!identical(chats[c.id], c)) return;
     c.updatedAt = DateTime.now();
     await _chats.put(c.id, jsonEncode(c.toJson()));
   }
 
-  Timer? _saveDebounce;
+  /// Debounced saves, one timer per chat so two running chats never cancel each other's save.
+  final Map<String, Timer> _saveTimers = {};
   void _changed(Chat c) {
     notifyListeners();
-    _saveDebounce?.cancel();
-    _saveDebounce = Timer(const Duration(milliseconds: 600), () => _persist(c));
+    _saveTimers[c.id]?.cancel();
+    _saveTimers[c.id] = Timer(const Duration(milliseconds: 600), () {
+      _saveTimers.remove(c.id);
+      _persist(c);
+    });
   }
 
   /// Sends [text] (and any [attachments]) in the current chat (a new chat if
@@ -415,7 +469,7 @@ class AppState extends ChangeNotifier {
             ..addAll(found);
         }
       } catch (_) {}
-      _saveDebounce?.cancel();
+      _saveTimers.remove(c.id)?.cancel();
       await _persist(c);
       notifyListeners();
     }

@@ -28,6 +28,20 @@ abstract class PhoneTool extends AgentTool {
   }
 }
 
+final _otpHint = RegExp(r'(code|otp|verif|passcode|pin\b|token|کد|رمز|گذرواژه)', caseSensitive: false);
+final _otpDigits = RegExp(r'(?<!\d)(?:\d[ -]?){3,7}\d(?!\d)');
+
+/// Masks 4–8 digit numbers on a screen line that mentions a code / OTP
+/// (also done natively; this is the second line of defence). The node's
+/// "(x,y)" coordinates are kept.
+String maskOtp(String line) {
+  if (!_otpHint.hasMatch(line)) return line;
+  final coords = RegExp(r' \(\d+,\d+\)').firstMatch(line);
+  final head = coords == null ? line : line.substring(0, coords.start);
+  final tail = coords == null ? '' : line.substring(coords.start);
+  return head.replaceAllMapped(_otpDigits, (m) => '•' * m[0]!.replaceAll(RegExp(r'\D'), '').length) + tail;
+}
+
 class PhoneReadScreenTool extends PhoneTool {
   PhoneReadScreenTool(super.native, super.denyList);
   @override
@@ -43,7 +57,8 @@ class PhoneReadScreenTool extends PhoneTool {
     final r = await native.dumpScreen();
     if (r['error'] != null) throw ToolFailure(r['error'].toString());
     if (isDenied(r['pkg']?.toString() ?? '', denyList())) throw ToolFailure('refused: app is on the deny list');
-    return clip('app: ${r['pkg']}\n${r['text']}', 16000);
+    final text = (r['text']?.toString() ?? '').split('\n').map(maskOtp).join('\n');
+    return clip('app: ${r['pkg']}\n$text', 16000);
   }
 }
 
@@ -58,7 +73,7 @@ class PhoneTapTool extends PhoneTool {
   @override
   Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
     await guard();
-    return checked(await native.tap(argInt(args, 'x', -1), argInt(args, 'y', -1)));
+    return checked(await native.tap(argInt(args, 'x', -1), argInt(args, 'y', -1), deny: denyList()));
   }
 }
 
@@ -83,6 +98,7 @@ class PhoneSwipeTool extends PhoneTool {
         argInt(args, 'x2', 0),
         argInt(args, 'y2', 0),
         argInt(args, 'duration_ms', 300).clamp(50, 3000),
+        deny: denyList(),
       ),
     );
   }
@@ -99,7 +115,7 @@ class PhoneTypeTool extends PhoneTool {
   @override
   Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
     await guard();
-    return checked(await native.typeText(argInt(args, 'node', -1), argStr(args, 'text')));
+    return checked(await native.typeText(argInt(args, 'node', -1), argStr(args, 'text'), deny: denyList()));
   }
 }
 

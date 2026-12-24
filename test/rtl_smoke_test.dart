@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neonagent/core/app_state.dart';
 import 'package:neonagent/core/models.dart';
@@ -61,7 +62,9 @@ void main() {
     // Let the real disk write finish, then check the stored settings record.
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
     await tester.pump();
-    final stored = File('$dir/db/config.hive').readAsBytesSync();
-    expect(String.fromCharCodes(stored), contains('"language":"en"'));
+    // The box on disk is encrypted: read the record back through Hive, and the raw file holds no plaintext.
+    expect(Hive.box<String>('config_enc').get('settings'), contains('"language":"en"'));
+    final stored = File('$dir/db/config_enc.hive').readAsBytesSync();
+    expect(String.fromCharCodes(stored), isNot(contains('"language":"en"')));
   });
 }

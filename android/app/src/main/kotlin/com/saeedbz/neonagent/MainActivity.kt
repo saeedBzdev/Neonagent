@@ -145,15 +145,16 @@ class MainActivity : FlutterActivity() {
                 val s = a11y()
                 if (s == null) result.success(mapOf("error" to "accessibility service is off")) else result.success(s.dump())
             }
-            "tap" -> withService(result) { it.tap(call.argument<Int>("x") ?: -1, call.argument<Int>("y") ?: -1) { r -> result.success(r) } }
+            "tap" -> withService(result) { it.tap(call.argument<Int>("x") ?: -1, call.argument<Int>("y") ?: -1, call.argument<List<String>>("deny") ?: emptyList()) { r -> result.success(r) } }
             "swipe" -> withService(result) {
                 it.swipe(
                     call.argument<Int>("x1") ?: 0, call.argument<Int>("y1") ?: 0,
                     call.argument<Int>("x2") ?: 0, call.argument<Int>("y2") ?: 0,
-                    (call.argument<Int>("ms") ?: 300).toLong()
+                    (call.argument<Int>("ms") ?: 300).toLong(),
+                    call.argument<List<String>>("deny") ?: emptyList()
                 ) { r -> result.success(r) }
             }
-            "type" -> withService(result) { result.success(it.type(call.argument<Int>("node") ?: -1, call.argument<String>("text") ?: "")) }
+            "type" -> withService(result) { result.success(it.type(call.argument<Int>("node") ?: -1, call.argument<String>("text") ?: "", call.argument<List<String>>("deny") ?: emptyList())) }
             "global" -> withService(result) { result.success(it.global(call.argument<String>("action") ?: "")) }
             "findApps" -> result.success(findApps(call.argument<String>("name") ?: ""))
             "launch" -> {
