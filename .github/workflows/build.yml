@@ -161,9 +161,10 @@ jobs:
 
       # Pure Kotlin guard logic (A11yGuard: own-package / unknown-target refusal,
       # window under a point, snapshot filter). Runs after the upload so a test
-      # failure still fails the run but leaves the APK for inspection.
+      # failure still fails the run but leaves the APK for inspection. AGP 9 creates
+      # unit-test tasks only for the debug (testBuildType) variant.
       - name: Kotlin unit tests (A11yGuard)
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew :app:testReleaseUnitTest --no-daemon --console=plain
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
