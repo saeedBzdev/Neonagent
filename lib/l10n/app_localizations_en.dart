@@ -683,6 +683,13 @@ class LEn extends L {
   String get searchProxy => 'Search proxy URL';
 
   @override
+  String get useSearchProxy => 'Use the Neon proxy';
+
+  @override
+  String get useSearchProxyHint =>
+      'When on, your search queries and the addresses of pages you read go first to Neon Agent\'s server (saeedbzdev.cv), which passes them to Keenable. Links carrying tokens or keys and local addresses are always opened directly. Turn off to go straight to Keenable and the other engines.';
+
+  @override
   String get searchProxyDefault => 'Default: Neon Agent\'s proxy';
 
   @override

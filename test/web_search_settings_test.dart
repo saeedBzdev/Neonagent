@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neonagent/core/app_state.dart';
+import 'package:neonagent/core/models.dart';
 import 'package:neonagent/core/secrets.dart';
 import 'package:neonagent/main.dart';
 import 'package:neonagent/tools/web_tools.dart';
@@ -75,5 +76,20 @@ void main() {
     await tester.tap(find.text('Reset to default'));
     await tester.pumpAndSettle();
     expect(state.settings.searchProxyUrl, '');
+  });
+
+  testWidgets('the Neon proxy can be turned off, with a plain disclosure (M3)', (tester) async {
+    final (state, _) = await open(tester);
+    await tester.tap(find.text('Web search'));
+    await tester.pumpAndSettle();
+    final sw = find.byKey(const ValueKey('use-search-proxy'));
+    await tester.ensureVisible(sw);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('saeedbzdev.cv'), findsOneWidget);
+    expect(state.settings.useSearchProxy, isTrue);
+    await tester.tap(find.descendant(of: sw, matching: find.byType(Switch)));
+    await tester.pumpAndSettle();
+    expect(state.settings.useSearchProxy, isFalse);
+    expect(AppSettings.fromJson(state.settings.toJson()).useSearchProxy, isFalse);
   });
 }

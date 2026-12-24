@@ -519,6 +519,19 @@ class _WebSearchPageState extends State<WebSearchPage> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _editProxy,
               ),
+              SwitchListTile(
+                key: const ValueKey('use-search-proxy'),
+                secondary: const Icon(Icons.shield_outlined),
+                title: Text(l.useSearchProxy),
+                subtitle: Text(l.useSearchProxyHint, style: const TextStyle(height: 1.6)),
+                isThreeLine: true,
+                value: widget.state.settings.useSearchProxy,
+                onChanged: (v) async {
+                  Haptics.tap();
+                  setState(() => widget.state.settings.useSearchProxy = v);
+                  await widget.state.saveSettings();
+                },
+              ),
             ],
           ),
         ],

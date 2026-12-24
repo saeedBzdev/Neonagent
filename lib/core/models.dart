@@ -543,6 +543,9 @@ class AppSettings {
 
   /// Advanced: another Keenable proxy URL (empty = the app's own).
   String searchProxyUrl;
+
+  /// Send searches and page reads through the Neon proxy first (disclosed in Settings).
+  bool useSearchProxy;
   Map<String, ToolPolicy> policies;
   List<String> denyList;
 
@@ -560,6 +563,7 @@ class AppSettings {
     this.systemPrompt = '',
     this.customInstructions = '',
     this.searchProxyUrl = '',
+    this.useSearchProxy = true,
     Map<String, ToolPolicy>? policies,
     List<String>? denyList,
     this.imageProviderId,
@@ -588,6 +592,7 @@ class AppSettings {
     'systemPrompt': systemPrompt,
     if (customInstructions.isNotEmpty) 'customInstructions': customInstructions,
     if (searchProxyUrl.isNotEmpty) 'searchProxyUrl': searchProxyUrl,
+    'useSearchProxy': useSearchProxy,
     'policies': policies.map((k, v) => MapEntry(k, v.name)),
     'denyList': denyList,
     'denyListVersion': kDenyListVersion,
@@ -603,6 +608,7 @@ class AppSettings {
     systemPrompt: j['systemPrompt'] as String? ?? '',
     customInstructions: j['customInstructions'] as String? ?? '',
     searchProxyUrl: j['searchProxyUrl'] as String? ?? '',
+    useSearchProxy: j['useSearchProxy'] as bool? ?? true,
     policies: {
       for (final e in (j['policies'] as Map? ?? {}).entries)
         e.key as String: ToolPolicy.values.firstWhere((p) => p.name == e.value, orElse: () => ToolPolicy.ask),

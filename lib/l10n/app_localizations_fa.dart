@@ -681,6 +681,13 @@ class LFa extends L {
   String get searchProxy => 'نشانی پراکسی جستجو';
 
   @override
+  String get useSearchProxy => 'استفاده از پراکسی نئون';
+
+  @override
+  String get useSearchProxyHint =>
+      'وقتی روشن است، متن جستجوها و نشانی صفحه‌هایی که می‌خوانید اول به سرور نئون ایجنت (saeedbzdev.cv) و از آن‌جا به Keenable فرستاده می‌شود. نشانی‌های دارای توکن یا کلید و آدرس‌های محلی همیشه مستقیم باز می‌شوند. خاموش کنید تا مستقیم به Keenable و موتورهای دیگر برود.';
+
+  @override
   String get searchProxyDefault => 'پیش‌فرض: پراکسی نئون ایجنت';
 
   @override

@@ -183,8 +183,14 @@ class AppState extends ChangeNotifier {
   }
 
   List<AgentTool> _ownTools() => [
-    WebSearchTool(client: httpClient, keyFor: secrets.read, proxyUrl: () => settings.searchProxyUrl),
-    FetchUrlTool(client: httpClient, keyFor: secrets.read, proxyUrl: () => settings.searchProxyUrl, allowLocal: _askLocalNetwork),
+    WebSearchTool(client: httpClient, keyFor: secrets.read, proxyUrl: () => settings.searchProxyUrl, useProxy: () => settings.useSearchProxy),
+    FetchUrlTool(
+      client: httpClient,
+      keyFor: secrets.read,
+      proxyUrl: () => settings.searchProxyUrl,
+      useProxy: () => settings.useSearchProxy,
+      allowLocal: _askLocalNetwork,
+    ),
     if (imageGenConfig() != null)
       GenerateImageTool(config: imageGenConfig, keyFor: (id) => secrets.read(apiKeyId(id)), root: () => workspaceDir, client: httpClient),
     FileListTool(() => workspaceDir),

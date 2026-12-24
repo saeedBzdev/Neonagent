@@ -1246,6 +1246,18 @@ abstract class L {
   /// **'نشانی پراکسی جستجو'**
   String get searchProxy;
 
+  /// No description provided for @useSearchProxy.
+  ///
+  /// In fa, this message translates to:
+  /// **'استفاده از پراکسی نئون'**
+  String get useSearchProxy;
+
+  /// No description provided for @useSearchProxyHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'وقتی روشن است، متن جستجوها و نشانی صفحه‌هایی که می‌خوانید اول به سرور نئون ایجنت (saeedbzdev.cv) و از آن‌جا به Keenable فرستاده می‌شود. نشانی‌های دارای توکن یا کلید و آدرس‌های محلی همیشه مستقیم باز می‌شوند. خاموش کنید تا مستقیم به Keenable و موتورهای دیگر برود.'**
+  String get useSearchProxyHint;
+
   /// No description provided for @searchProxyDefault.
   ///
   /// In fa, this message translates to:

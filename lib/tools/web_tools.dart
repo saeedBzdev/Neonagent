@@ -43,6 +43,34 @@ const kKeenableApi = 'https://api.keenable.ai';
 const kNeonAppHeader = {'X-Neon-App': 'neonagent'};
 const kKeenableTitle = {'X-Keenable-Title': 'Neon Agent'};
 
+/// Query / fragment keys that usually carry credentials or private ids.
+final _sensitiveKey = RegExp(
+  r'(^|[_\-.])(key|sig|auth|session|sess|sid|code|pass|pwd|jwt|bearer|access|otp|nonce|ticket|credential|credentials)($|[_\-.])|'
+  r'token|secret|password|signature|apikey|api_key|accesskey|access_key',
+  caseSensitive: false,
+);
+
+/// True when [u]'s query or fragment looks private (credential-like names,
+/// or a long opaque value). Such URLs are fetched directly, never through
+/// the Neon proxy or Keenable.
+bool hasSensitiveParts(Uri u) {
+  if (u.fragment.isNotEmpty && (u.fragment.contains('=') || u.fragment.length > 32)) return true;
+  if (!u.hasQuery) return false;
+  Map<String, List<String>> qp;
+  try {
+    qp = u.queryParametersAll;
+  } catch (_) {
+    return true;
+  }
+  for (final e in qp.entries) {
+    if (_sensitiveKey.hasMatch(e.key)) return true;
+    for (final v in e.value) {
+      if (v.length >= 24 && RegExp(r'^[A-Za-z0-9_\-\.~%+/=]+$').hasMatch(v) && RegExp(r'\d').hasMatch(v)) return true;
+    }
+  }
+  return false;
+}
+
 /// The three ways to reach Keenable, in the order they are tried.
 enum KeenableRoute { proxy, key, public }
 
@@ -228,7 +256,10 @@ class WebSearchTool extends AgentTool {
 
   /// Settings override of [kKeenableProxyUrl]; empty = the default.
   final String Function()? proxyUrl;
-  WebSearchTool({http.Client Function()? client, this.keyFor, this.proxyUrl}) : client = client ?? http.Client.new;
+
+  /// Settings → Web search → "Use the Neon proxy" (default on).
+  final bool Function()? useProxy;
+  WebSearchTool({http.Client Function()? client, this.keyFor, this.proxyUrl, this.useProxy}) : client = client ?? http.Client.new;
   @override
   String get name => 'web_search';
   @override
@@ -265,7 +296,7 @@ class WebSearchTool extends AgentTool {
 
     final searx = kSearxInstances[DateTime.now().minute % kSearxInstances.length];
     return [
-      keenable(KeenableRoute.proxy),
+      if (useProxy?.call() ?? true) keenable(KeenableRoute.proxy),
       if (keen != null && keen.isNotEmpty) keenable(KeenableRoute.key),
       keenable(KeenableRoute.public),
       if (brave != null && brave.isNotEmpty)
@@ -546,6 +577,9 @@ class FetchUrlTool extends AgentTool {
   final Future<String?> Function(String id)? keyFor;
   final String Function()? proxyUrl;
 
+  /// Settings → Web search → "Use the Neon proxy" (default on).
+  final bool Function()? useProxy;
+
   /// Asks the user before reading a loopback / LAN / link-local address
   /// (the first URL or any redirect hop). Null = always refuse.
   final Future<bool> Function(Uri target, CancelToken cancel)? allowLocal;
@@ -553,7 +587,7 @@ class FetchUrlTool extends AgentTool {
   /// DNS lookup used by the guard (tests inject one).
   final HostLookup? lookup;
 
-  FetchUrlTool({http.Client Function()? client, this.keyFor, this.proxyUrl, this.allowLocal, this.lookup})
+  FetchUrlTool({http.Client Function()? client, this.keyFor, this.proxyUrl, this.useProxy, this.allowLocal, this.lookup})
     : client = client ?? http.Client.new;
 
   static const maxRedirects = 5;
@@ -582,7 +616,9 @@ class FetchUrlTool extends AgentTool {
     final max = argInt(args, 'max_chars', 8000).clamp(500, 30000);
     final approved = <String>{};
     await _guard(u, approved, cancel);
-    final local = approved.contains(u.host);
+    // Local addresses and URLs with private-looking query/fragment go straight to the site.
+    final direct = approved.contains(u.host) || hasSensitiveParts(u);
+    final proxy = useProxy?.call() ?? true;
     final c = client();
     cancel.onCancel(c.close);
     final notes = <String>[];
@@ -596,11 +632,11 @@ class FetchUrlTool extends AgentTool {
         'urls': [u.toString()],
         'content': {'max_chars': max},
       });
-      // A local address is never sent to a remote reader: only the direct GET can reach it.
+      // Never sent to a remote reader: local addresses and private-looking URLs (direct GET only).
       for (final route in [
-        if (!local) KeenableRoute.proxy,
-        if (!local && key != null && key.isNotEmpty) KeenableRoute.key,
-        if (!local) KeenableRoute.public,
+        if (!direct && proxy) KeenableRoute.proxy,
+        if (!direct && key != null && key.isNotEmpty) KeenableRoute.key,
+        if (!direct) KeenableRoute.public,
       ]) {
         if (cancel.isCancelled) break;
         try {
