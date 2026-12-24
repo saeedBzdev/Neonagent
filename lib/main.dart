@@ -1,12 +1,15 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/app_locale.dart';
 import 'core/app_state.dart';
 import 'core/native.dart';
 import 'core/secrets.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/chat_page.dart';
 import 'ui/theme.dart';
+
+export 'core/app_locale.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,17 +22,6 @@ Future<void> main() async {
   runApp(NeonAgentApp(state: state));
 }
 
-const kSupportedLocales = [Locale('fa'), Locale('en')];
-
-/// 'system' follows the phone's languages (fa or en); anything else falls back to Persian.
-Locale resolveAppLocale(String setting, List<Locale>? device) {
-  if (setting == 'fa' || setting == 'en') return Locale(setting);
-  for (final l in device ?? const <Locale>[]) {
-    if (l.languageCode == 'fa' || l.languageCode == 'en') return Locale(l.languageCode);
-  }
-  return const Locale('fa');
-}
-
 class NeonAgentApp extends StatelessWidget {
   final AppState state;
   final Widget? home; // screenshots / tests
@@ -37,8 +29,10 @@ class NeonAgentApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Only theme / language changes rebuild the app shell; chat streaming
+    // notifies [AppState] and is listened to by the pages that show it.
     return ListenableBuilder(
-      listenable: state,
+      listenable: state.appearance,
       builder: (context, _) {
         final lang = state.settings.language;
         return MaterialApp(
@@ -50,7 +44,10 @@ class NeonAgentApp extends StatelessWidget {
           themeMode: themeModeOf(state.settings.theme),
           builder: (context, child) =>
               AnnotatedRegion<SystemUiOverlayStyle>(value: overlayStyleFor(context.pal), child: child ?? const SizedBox.shrink()),
-          locale: lang == 'system' ? null : Locale(lang),
+          // Always resolved through [resolveAppLocale]: `system` follows the
+          // phone's primary language live (fa → Persian, anything else →
+          // English); WidgetsApp re-runs the callback when it changes.
+          locale: lang == 'fa' || lang == 'en' ? Locale(lang) : null,
           supportedLocales: kSupportedLocales,
           localizationsDelegates: const [L.delegate, ...GlobalMaterialLocalizations.delegates],
           localeListResolutionCallback: (device, supported) => resolveAppLocale(lang, device),

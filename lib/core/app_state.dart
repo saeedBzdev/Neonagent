@@ -59,6 +59,10 @@ class AppState extends ChangeNotifier {
   String? currentId;
   final Map<String, CancelToken> running = {};
 
+  /// Bumped when theme or language change: the only thing the app shell
+  /// (MaterialApp) listens to, so streaming tokens never rebuild it.
+  final ValueNotifier<int> appearance = ValueNotifier<int>(0);
+
   late final ProviderPool pool;
   late final PermissionGate gate;
   late final Agent agent;
@@ -335,6 +339,7 @@ class AppState extends ChangeNotifier {
   // ---------------------------------------------------------------- settings
 
   Future<void> saveSettings() async {
+    appearance.value++;
     notifyListeners(); // apply instantly, then persist
     await _cfg.put('settings', jsonEncode(settings.toJson()));
   }
@@ -412,15 +417,42 @@ class AppState extends ChangeNotifier {
     await _chats.put(c.id, jsonEncode(c.toJson()));
   }
 
-  /// Debounced saves, one timer per chat so two running chats never cancel each other's save.
+  /// Periodic saves while a chat changes, one timer per chat so two running
+  /// chats never cancel each other's save. Streaming re-arms nothing: the
+  /// first change starts the timer, later ones ride on it (≤ 1 save / 600 ms).
   final Map<String, Timer> _saveTimers = {};
   void _changed(Chat c) {
-    notifyListeners();
-    _saveTimers[c.id]?.cancel();
-    _saveTimers[c.id] = Timer(const Duration(milliseconds: 600), () {
+    _notifyThrottled();
+    _saveTimers[c.id] ??= Timer(const Duration(milliseconds: 600), () {
       _saveTimers.remove(c.id);
-      _persist(c);
+      unawaited(_persist(c));
     });
+  }
+
+  /// Notifies at most once per frame window (~20 fps) while tokens stream:
+  /// the first change notifies at once, the rest coalesce into one trailing
+  /// notify, so a 2000-token answer is ~100 rebuilds and one timer at a time.
+  Timer? _frame;
+  bool _framePending = false;
+  void _notifyThrottled() {
+    if (_frame != null) {
+      _framePending = true;
+      return;
+    }
+    notifyListeners();
+    _frame = Timer(const Duration(milliseconds: 50), () {
+      _frame = null;
+      if (_framePending) {
+        _framePending = false;
+        _notifyThrottled();
+      }
+    });
+  }
+
+  void _flushFrame() {
+    _frame?.cancel();
+    _frame = null;
+    _framePending = false;
   }
 
   /// Sends [text] (and any [attachments]) in the current chat (a new chat if
@@ -513,6 +545,7 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
       _saveTimers.remove(c.id)?.cancel();
       await _persist(c);
+      _flushFrame();
       notifyListeners();
     }
   }

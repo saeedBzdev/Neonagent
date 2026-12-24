@@ -177,15 +177,21 @@ class MainActivity : FlutterActivity() {
                 pendingSaveFrom = null
                 val uri = data?.data
                 if (resultCode != Activity.RESULT_OK || uri == null) { r.success(null); return }
-                try {
-                    contentResolver.openOutputStream(uri, "wt")?.use { out ->
-                        if (from != null) File(from).inputStream().use { it.copyTo(out) }
-                        else out.write(pendingSaveContent.toByteArray(Charsets.UTF_8))
+                val content = pendingSaveContent
+                pendingSaveContent = ""
+                // Copy off the UI thread: a large video or zip would otherwise freeze the app (ANR).
+                Thread {
+                    val err = try {
+                        contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                            if (from != null) File(from).inputStream().use { it.copyTo(out) }
+                            else out.write(content.toByteArray(Charsets.UTF_8))
+                        }
+                        null
+                    } catch (e: Exception) {
+                        e.message ?: e.toString()
                     }
-                    r.success(uri.toString())
-                } catch (e: Exception) {
-                    r.error("save", e.message, null)
-                }
+                    runOnUiThread { if (err == null) r.success(uri.toString()) else r.error("save", err, null) }
+                }.start()
             }
             REQ_CAMERA -> {
                 val r = pendingAttach ?: return

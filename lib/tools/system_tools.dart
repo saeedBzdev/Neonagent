@@ -104,7 +104,7 @@ class SshTool extends AgentTool {
         return false;
       },
     );
-    cancel.onCancel(client.close);
+    final offCancel = cancel.onCancel(client.close);
     try {
       final r = await client.runWithResult(argStr(args, 'command')).timeout(timeout);
       final out = utf8.decode(r.stdout, allowMalformed: true);
@@ -116,6 +116,7 @@ class SshTool extends AgentTool {
       if (mismatch != null) throw ToolFailure('HOST KEY CHANGED for ${h.host} ($mismatch). Refusing to connect.');
       rethrow;
     } finally {
+      offCancel();
       client.close();
     }
   }

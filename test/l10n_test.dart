@@ -60,11 +60,18 @@ void main() {
     }
   });
 
-  test('locale resolution: explicit choice, then device, then Persian', () {
+  test('locale resolution: explicit choice, else Persian only for a Persian phone', () {
     expect(resolveAppLocale('en', const [Locale('fa')]), const Locale('en'));
     expect(resolveAppLocale('fa', const [Locale('en')]), const Locale('fa'));
     expect(resolveAppLocale('system', const [Locale('de'), Locale('en', 'US')]), const Locale('en'));
     expect(resolveAppLocale('system', const [Locale('fa', 'IR')]), const Locale('fa'));
-    expect(resolveAppLocale('system', const [Locale('de')]), const Locale('fa'));
+    // Regression: a non-fa/en phone used to fall back to Persian.
+    expect(resolveAppLocale('system', const [Locale('de')]), const Locale('en'));
+    // Only the primary language counts: fa as a secondary language is not enough.
+    expect(resolveAppLocale('system', const [Locale('de'), Locale('fa')]), const Locale('en'));
+    expect(resolveAppLocale('system', const [Locale('fa'), Locale('en')]), const Locale('fa'));
+    expect(resolveAppLocale('system', null), const Locale('en'));
+    expect(resolveAppLocale('system', const []), const Locale('en'));
+    expect(resolveAppLocale('bogus', const [Locale('fa')]), const Locale('fa'));
   });
 }

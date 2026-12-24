@@ -1,0 +1,366 @@
+/// Message rendering: user bubble, assistant block, reasoning, error box, typing dots.
+library;
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/models.dart';
+import '../../l10n/app_localizations.dart';
+import '../artifact_view.dart';
+import '../attachments.dart';
+import '../error_text.dart';
+import '../markdown_extras.dart';
+import '../motion.dart';
+import '../theme.dart';
+import 'chat_text.dart';
+import 'tool_card.dart';
+
+// --------------------------------------------------------------------------- messages
+
+class UserBubble extends StatelessWidget {
+  final ChatMessage msg;
+  final String workspace;
+  final bool first;
+  final VoidCallback? onEdit;
+  const UserBubble({super.key, required this.msg, required this.workspace, this.first = false, this.onEdit});
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    final dir = Directionality.of(context);
+    final maxW = MediaQuery.sizeOf(context).width.clamp(0, kContentWidth) * .8;
+    return Padding(
+      padding: EdgeInsets.only(top: first ? 12 : 28, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          // Attachments sit above the bubble, like photos in a messenger.
+          if (msg.attachments.isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: msg.content.isEmpty ? 0 : 8),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxW),
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final a in msg.attachments) AttachmentThumb(attachment: a, workspace: workspace, size: a.isImage ? 120 : 52),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (msg.content.isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Container(
+                constraints: BoxConstraints(maxWidth: maxW),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                decoration: BoxDecoration(color: pal.userBubble, borderRadius: BorderRadius.circular(22)),
+                child: SelectableText(
+                  msg.content,
+                  textDirection: dirOf(msg.content, dir),
+                  style: TextStyle(color: pal.text, fontSize: 15.5, height: 1.65),
+                ),
+              ),
+            ),
+          if (onEdit != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: _SmallAction(tooltip: L.of(context).editMessage, icon: Icons.edit_outlined, onTap: onEdit!),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An assistant turn: plain text on the canvas (no bubble), calm tool cards,
+/// and a small row of actions once it has finished.
+class AssistantBlock extends StatelessWidget {
+  final ChatMessage msg;
+  final String workspace;
+  final bool streaming;
+  final bool canRegenerate;
+  final bool afterUser;
+  final VoidCallback onRegenerate;
+  const AssistantBlock({super.key, 
+    required this.msg,
+    required this.workspace,
+    required this.streaming,
+    required this.canRegenerate,
+    required this.onRegenerate,
+    this.afterUser = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final pal = context.pal;
+    final dir = Directionality.of(context);
+    final empty = msg.content.isEmpty && msg.toolCalls.isEmpty && msg.error == null;
+    final working = streaming && msg.error == null && !msg.toolCalls.any((t) => t.status == ToolStatus.running);
+    return Padding(
+      padding: EdgeInsets.only(top: afterUser ? 18 : 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (msg.reasoning.isNotEmpty) _Reasoning(text: msg.reasoning),
+          for (final t in msg.toolCalls)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ToolCard(call: t, workspace: workspace),
+            ),
+          if (msg.content.isNotEmpty)
+            Directionality(
+              textDirection: dirOf(msg.content, dir),
+              child: SelectionArea(
+                child: AssistantMarkdown(data: msg.content, workspace: workspace),
+              ),
+            ),
+          for (final a in msg.artifacts)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: ArtifactCard(key: ValueKey('art-$a'), path: a, workspace: workspace),
+            ),
+          if (working)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(
+                padding: EdgeInsets.only(top: empty ? 4 : 10),
+                child: _TypingDots(label: msg.provider == null ? l.writing : '${msg.provider} · ${l.writing}'),
+              ),
+            ),
+          if (msg.error != null) _ErrorBox(error: msg.error!),
+          if (!streaming && (msg.content.isNotEmpty || msg.error != null || msg.artifacts.isNotEmpty))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  if (msg.content.isNotEmpty)
+                    _SmallAction(
+                      tooltip: l.copy,
+                      icon: Icons.content_copy_rounded,
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: msg.content));
+                        Haptics.tap();
+                        showToast(context, Icons.check_circle_outline, l.copied);
+                      },
+                    ),
+                  if (canRegenerate) _SmallAction(tooltip: l.regenerate, icon: Icons.refresh_rounded, onTap: onRegenerate),
+                  const Spacer(),
+                  if (msg.provider != null)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 4),
+                      child: Text(msg.provider!, style: TextStyle(color: pal.muted, fontSize: 12)),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SmallAction extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+  const _SmallAction({required this.tooltip, required this.icon, required this.onTap});
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    // Keeps a 48 dp target while the glyph stays small.
+    style: IconButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: context.pal.muted),
+    icon: Icon(icon, size: 18),
+    onPressed: onTap,
+  );
+}
+
+class _ErrorBox extends StatelessWidget {
+  final String error;
+  const _ErrorBox({required this.error});
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final pal = context.pal;
+    final text = switch (error) {
+      _ when error.startsWith('no-vision') => '${l.noVision}\n\n${error.substring('no-vision'.length).trim()}'.trim(),
+      'stopped' => l.stopped,
+      'max-steps' => l.maxStepsReached,
+      'no-providers' => l.noProviderTitle,
+      _ => '${l.errorPrefix}\n$error',
+    };
+    final soft = error == 'stopped';
+    if (soft) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Row(
+          children: [
+            Icon(Icons.stop_circle_outlined, color: pal.muted, size: 16),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(text, style: TextStyle(color: pal.muted, fontSize: 13)),
+            ),
+          ],
+        ),
+      );
+    }
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: pal.error.withValues(alpha: pal.dark ? .12 : .07),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.error_outline_rounded, color: pal.error, size: 18),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: ErrorDetailText(
+              text,
+              key: ValueKey(text),
+              collapsedLines: 14,
+              style: TextStyle(color: pal.text, fontSize: 14, height: 1.6),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Reasoning extends StatefulWidget {
+  final String text;
+  const _Reasoning({required this.text});
+  @override
+  State<_Reasoning> createState() => _ReasoningState();
+}
+
+class _ReasoningState extends State<_Reasoning> {
+  bool open = false;
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: () => setState(() => open = !open),
+            borderRadius: BorderRadius.circular(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(4, 6, 10, 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.psychology_outlined, size: 18, color: pal.muted),
+                    const SizedBox(width: 8),
+                    Text(L.of(context).thinking, style: TextStyle(color: pal.muted, fontSize: 13.5)),
+                    const SizedBox(width: 2),
+                    Icon(open ? Icons.expand_less : Icons.expand_more, size: 18, color: pal.muted),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (open)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(16)),
+              child: Text(
+                widget.text,
+                textDirection: dirOf(widget.text, Directionality.of(context)),
+                style: TextStyle(color: pal.muted, fontSize: 13.5, height: 1.7),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Writing…" under a streaming reply: three small dots that wave in
+/// sequence (static when reduced motion is on), no container.
+class _TypingDots extends StatefulWidget {
+  final String label;
+  const _TypingDots({required this.label});
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.of(context).reduced) {
+      c.stop();
+    } else if (!c.isAnimating) {
+      c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedBuilder(
+          animation: c,
+          builder: (_, _) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Builder(
+                  builder: (_) {
+                    final t = ((c.value - i * .18) % 1.0);
+                    final up = t < .5 ? Curves.easeOut.transform(t * 2) : Curves.easeIn.transform((1 - t) * 2);
+                    return Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: pal.accent.withValues(alpha: .35 + .65 * up),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            widget.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: pal.muted, fontSize: 13),
+          ),
+        ),
+      ],
+    );
+  }
+}

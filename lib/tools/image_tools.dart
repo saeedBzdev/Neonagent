@@ -117,7 +117,7 @@ class GenerateImageTool extends AgentTool {
     final key = rawKey == null ? null : cleanConfigText(rawKey);
     final model = cleanConfigText(cfg.model);
     final client = clientFactory();
-    cancel.onCancel(client.close);
+    final offCancel = cancel.onCancel(client.close);
     try {
       final headers = {'Content-Type': 'application/json', if (key != null && key.isNotEmpty) 'Authorization': 'Bearer $key'};
       final http.Response res;
@@ -180,6 +180,7 @@ class GenerateImageTool extends AgentTool {
         'The image is already shown to the user in the chat; do not embed it again.',
       ].join('\n');
     } finally {
+      offCancel();
       client.close();
     }
   }
