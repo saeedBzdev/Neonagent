@@ -221,16 +221,4 @@ void main() {
     final slow = await ShellTool(() => dir).run({'command': 'sleep 5', 'timeout_sec': 1}, c);
     expect(slow, contains('timeout'));
   });
-
-  test('deny list matches package substrings, case-insensitive', () {
-    expect(isDenied('com.google.android.gm', kDefaultDenyList), isTrue);
-    expect(isDenied('ir.mellat.MobileBank', kDefaultDenyList), isTrue);
-    expect(isDenied('com.google.android.apps.authenticator2', kDefaultDenyList), isTrue);
-    expect(isDenied('io.metamask', kDefaultDenyList), isTrue);
-    expect(isDenied('com.android.chrome', kDefaultDenyList), isFalse);
-    expect(isDenied('org.telegram.messenger', kDefaultDenyList), isTrue); // messaging apps: one-time codes
-    expect(isDenied('com.google.android.apps.messaging', kDefaultDenyList), isTrue);
-    expect(isDenied('com.whatsapp', kDefaultDenyList), isTrue);
-    expect(isDenied('', kDefaultDenyList), isFalse);
-  });
 }

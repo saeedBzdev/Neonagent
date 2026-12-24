@@ -51,12 +51,12 @@ void main() {
 
     test('"ask" with no UI attached is a denial', () async {
       final g = PermissionGate(policyOf: (_) => ToolPolicy.ask);
-      expect(await g.check(call('phone_tap')), GateDecision.deniedByUser);
+      expect(await g.check(call('shell')), GateDecision.deniedByUser);
     });
 
     test('default policy: read-only tools allowed, the rest ask', () {
       final s = AppSettings();
-      for (final t in ['shell', 'ssh_run', 'phone_tap', 'phone_read_screen', 'clipboard_read', 'file_write', 'fetch_url', 'file_read']) {
+      for (final t in ['shell', 'ssh_run', 'phone_open_app', 'clipboard_read', 'file_write', 'fetch_url', 'file_read']) {
         expect(s.policyFor(t), ToolPolicy.ask);
       }
       for (final t in ['web_search', 'datetime', 'file_list']) {

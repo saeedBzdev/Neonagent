@@ -24,7 +24,11 @@ Future<void> writeLegacyBoxes(String dir, {required Chat chat, required AppSetti
   Hive.init(p.join(dir, 'db'));
   final cfg = await Hive.openBox<String>('config');
   final chats = await Hive.openBox<String>('chats');
-  await cfg.put('settings', jsonEncode(settings.toJson()..remove('denyListVersion'))); // as v0.1.5 wrote it
+  // As v0.1.5 wrote it: a deny list and policies for screen tools removed since.
+  final legacy = settings.toJson()
+    ..['denyList'] = ['bank']
+    ..['policies'] = {'phone_tap': 'allow', 'phone_read_screen': 'deny', 'shell': 'deny'};
+  await cfg.put('settings', jsonEncode(legacy));
   await chats.put(chat.id, jsonEncode(chat.toJson()));
   await cfg.close();
   await chats.close();
@@ -37,7 +41,7 @@ void main() {
     test('plain boxes from an older version move into encrypted boxes without data loss', () async {
       final d = tempDir();
       final chat = Chat(title: 'SecretTitleXYZ', messages: [ChatMessage(role: 'user', content: 'MyPrivateMessage123')]);
-      final settings = AppSettings(customInstructions: 'I live in Shiraz', denyList: ['bank']);
+      final settings = AppSettings(customInstructions: 'I live in Shiraz');
       await writeLegacyBoxes(d.path, chat: chat, settings: settings);
       final db = Directory(p.join(d.path, 'db'));
       expect(File(p.join(db.path, 'chats.hive')).existsSync(), isTrue);
@@ -59,8 +63,9 @@ void main() {
       expect(fileContains(File(p.join(db.path, 'config_enc.hive')), 'Shiraz'), isFalse);
       // The key lives in secure storage, 32 bytes.
       expect(base64Decode(secrets.data[AppState.kDbKeyId]!), hasLength(32));
-      // An old deny list gets the messaging apps once.
-      expect(s.settings.denyList, containsAll(['bank', 'com.whatsapp', 'org.telegram']));
+      // Removed screen tools and the old deny list are ignored without errors.
+      expect(s.settings.policies, {'shell': ToolPolicy.deny});
+      expect(s.buildTools().map((t) => t.name), isNot(contains('phone_tap')));
 
       // Second launch with the same key reads the encrypted data back.
       await Hive.close();

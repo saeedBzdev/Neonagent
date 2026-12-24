@@ -38,11 +38,6 @@ const kToolNames = <String>[
   'clipboard_read',
   'clipboard_write',
   'datetime',
-  'phone_read_screen',
-  'phone_tap',
-  'phone_swipe',
-  'phone_type',
-  'phone_key',
   'phone_open_app',
 ];
 
@@ -72,12 +67,7 @@ class AppState extends ChangeNotifier {
   AppState({required this.secrets, this.native = const NativeBridge(), this.httpClient}) {
     pool = ProviderPool(providers: () => providers, keyFor: (id) => secrets.read(apiKeyId(id)), clientFactory: httpClient)
       ..onStatusChange = notifyListeners;
-    gate = PermissionGate(
-      policyOf: (t) => settings.policyFor(t),
-      // After Allow, a phone_* action must not land on NeonAgent's own
-      // screen: bring the target app back first, or fail closed.
-      beforeRun: (call, cancel) async => needsTargetInFront(call.name) ? bringTargetForward(native, settings.denyList, cancel: cancel) : null,
-    );
+    gate = PermissionGate(policyOf: (t) => settings.policyFor(t));
     agent = Agent(pool: pool, tools: buildTools, gate: gate, workspace: () => workspaceDir);
     mcp = McpManager(
       servers: () => mcpServers,
@@ -254,12 +244,7 @@ class AppState extends ChangeNotifier {
     ClipboardReadTool(),
     ClipboardWriteTool(),
     DateTimeTool(),
-    PhoneReadScreenTool(native, () => settings.denyList, sheetOpen: () => gate.sheetPending),
-    PhoneTapTool(native, () => settings.denyList, sheetOpen: () => gate.sheetPending),
-    PhoneSwipeTool(native, () => settings.denyList, sheetOpen: () => gate.sheetPending),
-    PhoneTypeTool(native, () => settings.denyList, sheetOpen: () => gate.sheetPending),
-    PhoneKeyTool(native, () => settings.denyList, sheetOpen: () => gate.sheetPending),
-    PhoneOpenAppTool(native, () => settings.denyList, sheetOpen: () => gate.sheetPending),
+    PhoneOpenAppTool(native),
   ].where((t) => settings.policyFor(t.name) != ToolPolicy.deny).toList();
 
   /// The provider + model chosen for image generation, or null if not set up

@@ -13,7 +13,7 @@ abstract class AgentTool {
   String get description;
   Map<String, dynamic> get parameters;
 
-  /// Phone-control tools are grouped in the UI.
+  /// Tool family (built-in "general", or "mcp").
   String get group => 'general';
 
   Map<String, dynamic> get schema => {

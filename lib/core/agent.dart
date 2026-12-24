@@ -101,21 +101,6 @@ class Agent {
           onUpdate();
           continue;
         }
-        final prep = gate.beforeRun;
-        if (prep != null) {
-          String? err;
-          try {
-            err = await prep(call, cancel);
-          } catch (e) {
-            err = '$e';
-          }
-          if (err != null) {
-            call.result = 'error: $err';
-            call.status = ToolStatus.error;
-            onUpdate();
-            continue;
-          }
-        }
         call.status = ToolStatus.running;
         onUpdate();
         try {

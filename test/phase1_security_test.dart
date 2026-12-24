@@ -55,7 +55,7 @@ void main() {
   // ------------------------------------------------------------------ C1 / H1 / M2
   group('C1 consent', () {
     test('high-risk tools are never remembered; a stored allow becomes ask', () {
-      for (final t in ['shell', 'ssh_run', 'phone_tap', 'phone_read_screen', 'mcp__x__y', 'file_write', kFetchLocalTool]) {
+      for (final t in ['shell', 'ssh_run', 'phone_open_app', 'mcp__x__y', 'file_write', kFetchLocalTool]) {
         expect(needsFreshConsent(t), isTrue, reason: t);
       }
       for (final t in ['web_search', 'file_read', 'fetch_url', 'datetime', 'generate_image']) {
@@ -72,7 +72,7 @@ void main() {
     test('describeCall shows exactly what runs', () {
       expect(describeCall(ToolCallRec(id: 'a', name: 'shell', args: '{"command":"rm -rf x"}')), r'$ rm -rf x');
       expect(describeCall(ToolCallRec(id: 'a', name: 'ssh_run', args: '{"host":"prod","command":"ls"}')), 'prod\n\$ ls');
-      expect(describeCall(ToolCallRec(id: 'a', name: 'phone_tap', args: '{"x":10,"y":20}')), contains('"x": 10'));
+      expect(describeCall(ToolCallRec(id: 'a', name: 'phone_open_app', args: '{"name":"Chrome","x":10}')), contains('"x": 10'));
     });
 
     testWidgets('a low-risk tool offers once / this chat / always; a high-risk one only once', (tester) async {

@@ -419,13 +419,18 @@ const kPresets = <ProviderPreset>[
 
 enum ToolPolicy { allow, ask, deny }
 
+/// Screen-access tools removed in 0.1.6+9 (no Accessibility service any
+/// more). Settings saved by older versions may still name them: they are
+/// dropped on load. Older chats that called them load as plain history.
+const kRemovedTools = {'phone_read_screen', 'phone_tap', 'phone_swipe', 'phone_type', 'phone_key'};
+
 /// Tools that can change state on the phone or a server.
 bool isHighRisk(String tool) =>
     tool == 'shell' ||
     tool == 'ssh_run' ||
     tool == 'file_write' ||
     tool == 'clipboard_write' ||
-    (tool.startsWith('phone_') && tool != 'phone_read_screen') ||
+    tool.startsWith('phone_') ||
     tool.startsWith('mcp__');
 
 /// Pseudo-tool asked about when `fetch_url` would reach a local address.
@@ -475,54 +480,6 @@ class SshHost {
   );
 }
 
-/// Messaging apps (SMS and chat): one-time codes arrive there.
-const kMessagingDenyList = <String>[
-  'com.google.android.apps.messaging',
-  'com.android.mms',
-  'com.android.messaging',
-  'com.samsung.android.messaging',
-  'org.telegram',
-  'org.thunderdog.challegram',
-  'com.whatsapp',
-  'org.thoughtcrime.securesms',
-];
-
-/// Package names (or parts of them) phone control refuses to touch.
-/// Bank, wallet, 2FA/authenticator, email and messaging apps. User-editable.
-const kDefaultDenyList = <String>[
-  ...kMessagingDenyList,
-  'bank',
-  'wallet',
-  'authenticator',
-  'authy',
-  'otp',
-  '2fa',
-  'aegis',
-  'mail',
-  'com.google.android.gm',
-  'com.microsoft.office.outlook',
-  'io.metamask',
-  'com.wallet.crypto.trustapp',
-  'com.coinbase.android',
-  'com.binance.dev',
-  'com.paypal.android.p2pmobile',
-];
-
-/// Version of [kDefaultDenyList]; 2 added the messaging apps.
-const kDenyListVersion = 2;
-
-/// A deny list saved before messaging apps were added gets them once.
-List<String>? _migrateDenyList(List<String>? saved, int version) {
-  if (saved == null || version >= 2) return saved;
-  return [...saved, for (final m in kMessagingDenyList) if (!saved.contains(m)) m];
-}
-
-bool isDenied(String pkg, List<String> deny) {
-  final p = pkg.toLowerCase();
-  if (p.isEmpty) return false;
-  return deny.any((d) => d.trim().isNotEmpty && p.contains(d.trim().toLowerCase()));
-}
-
 /// Settings saved by 0.1.0–0.1.3 used neon | amoled | light (neon was the
 /// default). The old default now follows the system; AMOLED was already
 /// black, which is what Dark is now.
@@ -547,7 +504,6 @@ class AppSettings {
   /// Send searches and page reads through the Neon proxy first (disclosed in Settings).
   bool useSearchProxy;
   Map<String, ToolPolicy> policies;
-  List<String> denyList;
 
   /// Approved MCP tool fingerprints (sha256) by agent tool name.
   Map<String, String> mcpPins;
@@ -565,12 +521,10 @@ class AppSettings {
     this.searchProxyUrl = '',
     this.useSearchProxy = true,
     Map<String, ToolPolicy>? policies,
-    List<String>? denyList,
     this.imageProviderId,
     this.imageModel = '',
     Map<String, String>? mcpPins,
   }) : policies = policies ?? {},
-       denyList = denyList ?? List.of(kDefaultDenyList),
        mcpPins = mcpPins ?? {};
 
   /// Read-only tools that neither read private data nor reach arbitrary
@@ -594,8 +548,6 @@ class AppSettings {
     if (searchProxyUrl.isNotEmpty) 'searchProxyUrl': searchProxyUrl,
     'useSearchProxy': useSearchProxy,
     'policies': policies.map((k, v) => MapEntry(k, v.name)),
-    'denyList': denyList,
-    'denyListVersion': kDenyListVersion,
     if (imageProviderId != null) 'imageProviderId': imageProviderId,
     'imageModel': imageModel,
     if (mcpPins.isNotEmpty) 'mcpPins': mcpPins,
@@ -611,9 +563,9 @@ class AppSettings {
     useSearchProxy: j['useSearchProxy'] as bool? ?? true,
     policies: {
       for (final e in (j['policies'] as Map? ?? {}).entries)
-        e.key as String: ToolPolicy.values.firstWhere((p) => p.name == e.value, orElse: () => ToolPolicy.ask),
+        if (!kRemovedTools.contains(e.key))
+          e.key as String: ToolPolicy.values.firstWhere((p) => p.name == e.value, orElse: () => ToolPolicy.ask),
     },
-    denyList: _migrateDenyList((j['denyList'] as List?)?.cast<String>(), j['denyListVersion'] as int? ?? 1),
     imageProviderId: j['imageProviderId'] as String?,
     imageModel: j['imageModel'] as String? ?? '',
     mcpPins: {for (final e in (j['mcpPins'] as Map? ?? {}).entries) e.key as String: e.value.toString()},

@@ -62,7 +62,7 @@ class LEn extends L {
 
   @override
   String get welcomeBody =>
-      'Web search, files, shell, SSH and phone control — every sensitive action asks you first.';
+      'Web search, files, shell and SSH — every sensitive action asks you first.';
 
   @override
   String get idea1 => 'Find a summary of today\'s tech news';
@@ -136,11 +136,6 @@ class LEn extends L {
       'clipboard_read': 'Read clipboard',
       'clipboard_write': 'Write clipboard',
       'datetime': 'Date & time',
-      'phone_read_screen': 'Read phone screen',
-      'phone_tap': 'Tap screen',
-      'phone_swipe': 'Swipe',
-      'phone_type': 'Type text',
-      'phone_key': 'System key',
       'phone_open_app': 'Open app',
       'fetch_url_local': 'Local network access',
       'other': '$name',
@@ -238,7 +233,7 @@ class LEn extends L {
 
   @override
   String get defaultSystemPrompt =>
-      'You are Neon Agent, a personal AI assistant running on the user\'s Android phone. Answer in clear, friendly English unless the user writes in another language. Keep answers short, accurate and practical, and use Markdown. Use the web search and page tools for anything current and cite the source. Before any risky action (shell, SSH, phone control, writing files) briefly say what it is for. Never type or ask for passwords, one-time codes or banking details. If you don\'t know something, say so.';
+      'You are Neon Agent, a personal AI assistant running on the user\'s Android phone. Answer in clear, friendly English unless the user writes in another language. Keep answers short, accurate and practical, and use Markdown. Use the web search and page tools for anything current and cite the source. Before any risky action (shell, SSH, opening an app, writing files) briefly say what it is for. You have no access to the phone screen: you cannot see or read it, tap, swipe or type on it, so never claim you can. Never type or ask for passwords, one-time codes or banking details. If you don\'t know something, say so.';
 
   @override
   String get resetDefault => 'Reset to default';
@@ -263,12 +258,6 @@ class LEn extends L {
     );
     return '$_temp0';
   }
-
-  @override
-  String get phoneControl => 'Phone control';
-
-  @override
-  String get phoneControlSubtitle => 'Accessibility service and app deny list';
 
   @override
   String get about => 'About';
@@ -420,30 +409,6 @@ class LEn extends L {
 
   @override
   String get hostKey => 'Host key';
-
-  @override
-  String get a11yOn => 'Accessibility service is on';
-
-  @override
-  String get a11yOff => 'Accessibility service is off';
-
-  @override
-  String get a11yExplain =>
-      'To read the screen and tap, enable “Neon Agent” in Accessibility settings.';
-
-  @override
-  String get phoneSafety =>
-      '• Every phone-control action asks you first by default.\n• Typing into password fields is always refused.\n• Apps on the deny list (bank, wallet, 2FA, email) are never read or controlled.';
-
-  @override
-  String get denyList => 'App deny list';
-
-  @override
-  String get denyListHint =>
-      'Any app whose package name contains one of these is blocked.';
-
-  @override
-  String get denyAddHint => 'e.g. com.example.bank';
 
   @override
   String get writing => 'Writing…';

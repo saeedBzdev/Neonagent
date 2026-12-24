@@ -12,7 +12,6 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.provider.OpenableColumns
-import android.provider.Settings
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -24,7 +23,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipFile
 
-/** Native side of `neonagent/native`: app dir, SAF/photo/camera pickers, saver, open-with/share, app launcher, accessibility bridge. */
+/** Native side of `neonagent/native`: app dir, SAF/photo/camera pickers, saver, open-with/share, app launcher. */
 class MainActivity : FlutterActivity() {
     private var pendingPick: MethodChannel.Result? = null
     private var pendingPickMax = 1 shl 20
@@ -48,8 +47,6 @@ class MainActivity : FlutterActivity() {
             }
         }
     }
-
-    private fun a11y() = AgentAccessibilityService.instance
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -135,31 +132,6 @@ class MainActivity : FlutterActivity() {
                     result.success(false)
                 }
             }
-            "a11yEnabled" -> result.success(a11y() != null)
-            "openA11ySettings" -> {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                result.success(null)
-            }
-            "currentPackage" -> result.success(a11y()?.currentPackage() ?: "")
-            "selfPackage" -> result.success(packageName)
-            "lastTargetPackage" -> result.success(a11y()?.lastTargetPackage ?: "")
-            // Sends NeonAgent's task behind the app the agent was working in (after a permission sheet).
-            "moveToBack" -> result.success(moveTaskToBack(true))
-            "dumpScreen" -> {
-                val s = a11y()
-                if (s == null) result.success(mapOf("error" to "accessibility service is off")) else result.success(s.dump())
-            }
-            "tap" -> withService(result) { it.tap(call.argument<Int>("x") ?: -1, call.argument<Int>("y") ?: -1, call.argument<List<String>>("deny") ?: emptyList()) { r -> result.success(r) } }
-            "swipe" -> withService(result) {
-                it.swipe(
-                    call.argument<Int>("x1") ?: 0, call.argument<Int>("y1") ?: 0,
-                    call.argument<Int>("x2") ?: 0, call.argument<Int>("y2") ?: 0,
-                    (call.argument<Int>("ms") ?: 300).toLong(),
-                    call.argument<List<String>>("deny") ?: emptyList()
-                ) { r -> result.success(r) }
-            }
-            "type" -> withService(result) { result.success(it.type(call.argument<Int>("node") ?: -1, call.argument<String>("text") ?: "", call.argument<List<String>>("deny") ?: emptyList())) }
-            "global" -> withService(result) { result.success(it.global(call.argument<String>("action") ?: "")) }
             "findApps" -> result.success(findApps(call.argument<String>("name") ?: ""))
             "launch" -> {
                 val i = packageManager.getLaunchIntentForPackage(call.argument<String>("pkg") ?: "")
@@ -171,11 +143,6 @@ class MainActivity : FlutterActivity() {
             }
             else -> result.notImplemented()
         }
-    }
-
-    private inline fun withService(result: MethodChannel.Result, block: (AgentAccessibilityService) -> Unit) {
-        val s = a11y()
-        if (s == null) result.success("error: accessibility service is off") else block(s)
     }
 
     private fun findApps(name: String): List<Map<String, String>> {

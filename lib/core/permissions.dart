@@ -14,19 +14,14 @@ typedef AskUser = Future<bool> Function(ToolCallRec call, {required String chatI
 /// (`ask == null`) an "ask" policy is treated as a denial.
 ///
 /// While a permission sheet is open [sheetPending] is true and the agent loop
-/// waits in [whenIdle] before running anything, so no screen is read and no
-/// tool runs until the user decides. [beforeRun] runs after an allowed
-/// decision and before the tool; a non-null result is an error and the tool
-/// does not run (phone_* tools use it to bring the target app back in front
-/// of NeonAgent).
-typedef BeforeRun = Future<String?> Function(ToolCallRec call, CancelToken cancel);
+/// waits in [whenIdle] before running anything, so no tool runs until the
+/// user decides.
 
 class PermissionGate {
   final ToolPolicy Function(String tool) policyOf;
   AskUser? ask;
-  BeforeRun? beforeRun;
 
-  PermissionGate({required this.policyOf, this.ask, this.beforeRun});
+  PermissionGate({required this.policyOf, this.ask});
 
   int _pending = 0;
   Completer<void>? _idle;

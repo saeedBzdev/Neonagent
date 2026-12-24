@@ -17,11 +17,6 @@ TOOLS = {
  'clipboard_read': ('خواندن کلیپ‌بورد', 'Read clipboard'),
  'clipboard_write': ('نوشتن در کلیپ‌بورد', 'Write clipboard'),
  'datetime': ('تاریخ و ساعت', 'Date & time'),
- 'phone_read_screen': ('خواندن صفحهٔ گوشی', 'Read phone screen'),
- 'phone_tap': ('لمس صفحه', 'Tap screen'),
- 'phone_swipe': ('کشیدن روی صفحه', 'Swipe'),
- 'phone_type': ('تایپ در فیلد', 'Type text'),
- 'phone_key': ('دکمهٔ سیستم', 'System key'),
  'phone_open_app': ('باز کردن برنامه', 'Open app'),
  'fetch_url_local': ('دسترسی به شبکهٔ محلی', 'Local network access'),
 }
@@ -41,12 +36,12 @@ def sel_status(d, i):
 FA_PROMPT = ("تو «نئون ایجنت» هستی، دستیار شخصی هوشمند روی گوشی اندروید کاربر. همیشه به فارسی روان و مؤدبانه پاسخ بده، "
              "مگر کاربر زبان دیگری بخواهد. پاسخ‌ها کوتاه، دقیق و کاربردی باشند و از مارک‌داون استفاده کن. "
              "برای اطلاعات به‌روز از ابزار جستجوی وب و خواندن صفحه استفاده کن و منبع را ذکر کن. "
-             "پیش از هر کار پرخطر (شل، SSH، کنترل گوشی، نوشتن فایل) هدفش را کوتاه توضیح بده. "
+             "پیش از هر کار پرخطر (شل، SSH، باز کردن برنامه، نوشتن فایل) هدفش را کوتاه توضیح بده. تو هیچ دسترسی‌ای به صفحهٔ گوشی نداری: نمی‌توانی صفحه را ببینی یا بخوانی، لمس کنی، بکشی یا تایپ کنی؛ چنین ادعایی نکن. "
              "هرگز رمز عبور، کد تأیید یا اطلاعات بانکی را وارد یا درخواست نکن. اگر چیزی را نمی‌دانی، صادقانه بگو.")
 EN_PROMPT = ("You are Neon Agent, a personal AI assistant running on the user's Android phone. Answer in clear, friendly English "
              "unless the user writes in another language. Keep answers short, accurate and practical, and use Markdown. "
              "Use the web search and page tools for anything current and cite the source. "
-             "Before any risky action (shell, SSH, phone control, writing files) briefly say what it is for. "
+             "Before any risky action (shell, SSH, opening an app, writing files) briefly say what it is for. You have no access to the phone screen: you cannot see or read it, tap, swipe or type on it, so never claim you can. "
              "Never type or ask for passwords, one-time codes or banking details. If you don't know something, say so.")
 
 # key: (fa, en, placeholders)
@@ -65,8 +60,8 @@ STRINGS = {
  'open': ('باز کردن', 'Open', None),
  'forget': ('فراموش کن', 'Forget', None),
  'welcomeTitle': ('سلام! چه کاری انجام بدهم؟', 'Hi! What can I do for you?', None),
- 'welcomeBody': ('جستجو در وب، کار با فایل‌ها، شل، SSH و کنترل گوشی — هر اقدام حساس اول از شما اجازه می‌گیرد.',
-                 'Web search, files, shell, SSH and phone control — every sensitive action asks you first.', None),
+ 'welcomeBody': ('جستجو در وب، کار با فایل‌ها، شل و SSH — هر اقدام حساس اول از شما اجازه می‌گیرد.',
+                 'Web search, files, shell and SSH — every sensitive action asks you first.', None),
  'idea1': ('خلاصهٔ خبرهای امروز فناوری را پیدا کن', "Find a summary of today's tech news", None),
  'idea2': ('یک فایل یادداشت با فهرست خرید این هفته بساز', "Create a notes file with this week's shopping list", None),
  'idea3': ('فضای آزاد و وضعیت سرورم را با SSH بررسی کن', 'Check free disk space on my server over SSH', None),
@@ -115,8 +110,6 @@ STRINGS = {
  'connections': ('اتصال‌ها', 'Connections', None),
  'sshHosts': ('میزبان‌های SSH', 'SSH hosts', None),
  'sshHostsSubtitle': ('{count, plural, =0{هیچ میزبانی ذخیره نشده} other{{count} میزبان}}', '{count, plural, =0{none saved} =1{1 host} other{{count} hosts}}', {'count': {'type': 'int'}}),
- 'phoneControl': ('کنترل گوشی', 'Phone control', None),
- 'phoneControlSubtitle': ('سرویس دسترس‌پذیری و فهرست برنامه‌های ممنوع', 'Accessibility service and app deny list', None),
  'about': ('درباره', 'About', None),
  'privacyTitle': ('بدون آنالیتیکس و ردیابی', 'No analytics, no tracking', None),
  'privacyBody': ('برنامه فقط به سرویس‌دهنده‌های انتخابی شما، ابزارهای وب و میزبان‌های SSH شما وصل می‌شود. کلیدها در Android Keystore نگه داشته می‌شوند.',
@@ -168,16 +161,6 @@ STRINGS = {
  'keyPassphrase': ('عبارت عبور کلید (اختیاری)', 'Key passphrase (optional)', None),
  'secretSaved': ('ذخیره شده؛ برای تغییر مقدار جدید وارد کنید.', 'Saved; type a new value to replace it.', None),
  'hostKey': ('کلید میزبان', 'Host key', None),
- 'a11yOn': ('سرویس دسترس‌پذیری روشن است', 'Accessibility service is on', None),
- 'a11yOff': ('سرویس دسترس‌پذیری خاموش است', 'Accessibility service is off', None),
- 'a11yExplain': ('برای خواندن صفحه و لمس، «Neon Agent» را در تنظیمات دسترس‌پذیری روشن کنید.',
-                 'To read the screen and tap, enable “Neon Agent” in Accessibility settings.', None),
- 'phoneSafety': ('• هر اقدام کنترل گوشی به‌طور پیش‌فرض اول از شما تأیید می‌گیرد.\n• تایپ در فیلدهای رمز عبور همیشه رد می‌شود.\n• برنامه‌های فهرست ممنوع (بانک، کیف پول، احراز هویت دومرحله‌ای، ایمیل) خوانده یا کنترل نمی‌شوند.',
-                 '• Every phone-control action asks you first by default.\n• Typing into password fields is always refused.\n• Apps on the deny list (bank, wallet, 2FA, email) are never read or controlled.', None),
- 'denyList': ('فهرست برنامه‌های ممنوع', 'App deny list', None),
- 'denyListHint': ('هر برنامه‌ای که نام بسته‌اش شامل یکی از این عبارت‌ها باشد ممنوع است.',
-                  'Any app whose package name contains one of these is blocked.', None),
- 'denyAddHint': ('مثلاً com.example.bank', 'e.g. com.example.bank', None),
  'writing': ('در حال نوشتن…', 'Writing…', None),
  'chatDeleted': ('گفتگو حذف شد', 'Chat deleted', None),
  'dataResetNotice': ('داده‌های محلی رمزگشایی نشد و بازنشانی شد.', "Local data couldn't be decrypted and was reset.", None),

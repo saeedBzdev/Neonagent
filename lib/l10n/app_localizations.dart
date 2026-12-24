@@ -181,7 +181,7 @@ abstract class L {
   /// No description provided for @welcomeBody.
   ///
   /// In fa, this message translates to:
-  /// **'جستجو در وب، کار با فایل‌ها، شل، SSH و کنترل گوشی — هر اقدام حساس اول از شما اجازه می‌گیرد.'**
+  /// **'جستجو در وب، کار با فایل‌ها، شل و SSH — هر اقدام حساس اول از شما اجازه می‌گیرد.'**
   String get welcomeBody;
 
   /// No description provided for @idea1.
@@ -295,7 +295,7 @@ abstract class L {
   /// No description provided for @toolLabel.
   ///
   /// In fa, this message translates to:
-  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_read_screen{خواندن صفحهٔ گوشی} phone_tap{لمس صفحه} phone_swipe{کشیدن روی صفحه} phone_type{تایپ در فیلد} phone_key{دکمهٔ سیستم} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} other{{name}}}'**
+  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} other{{name}}}'**
   String toolLabel(String name);
 
   /// No description provided for @toolStatus.
@@ -433,7 +433,7 @@ abstract class L {
   /// No description provided for @defaultSystemPrompt.
   ///
   /// In fa, this message translates to:
-  /// **'تو «نئون ایجنت» هستی، دستیار شخصی هوشمند روی گوشی اندروید کاربر. همیشه به فارسی روان و مؤدبانه پاسخ بده، مگر کاربر زبان دیگری بخواهد. پاسخ‌ها کوتاه، دقیق و کاربردی باشند و از مارک‌داون استفاده کن. برای اطلاعات به‌روز از ابزار جستجوی وب و خواندن صفحه استفاده کن و منبع را ذکر کن. پیش از هر کار پرخطر (شل، SSH، کنترل گوشی، نوشتن فایل) هدفش را کوتاه توضیح بده. هرگز رمز عبور، کد تأیید یا اطلاعات بانکی را وارد یا درخواست نکن. اگر چیزی را نمی‌دانی، صادقانه بگو.'**
+  /// **'تو «نئون ایجنت» هستی، دستیار شخصی هوشمند روی گوشی اندروید کاربر. همیشه به فارسی روان و مؤدبانه پاسخ بده، مگر کاربر زبان دیگری بخواهد. پاسخ‌ها کوتاه، دقیق و کاربردی باشند و از مارک‌داون استفاده کن. برای اطلاعات به‌روز از ابزار جستجوی وب و خواندن صفحه استفاده کن و منبع را ذکر کن. پیش از هر کار پرخطر (شل، SSH، باز کردن برنامه، نوشتن فایل) هدفش را کوتاه توضیح بده. تو هیچ دسترسی‌ای به صفحهٔ گوشی نداری: نمی‌توانی صفحه را ببینی یا بخوانی، لمس کنی، بکشی یا تایپ کنی؛ چنین ادعایی نکن. هرگز رمز عبور، کد تأیید یا اطلاعات بانکی را وارد یا درخواست نکن. اگر چیزی را نمی‌دانی، صادقانه بگو.'**
   String get defaultSystemPrompt;
 
   /// No description provided for @resetDefault.
@@ -465,18 +465,6 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'{count, plural, =0{هیچ میزبانی ذخیره نشده} other{{count} میزبان}}'**
   String sshHostsSubtitle(int count);
-
-  /// No description provided for @phoneControl.
-  ///
-  /// In fa, this message translates to:
-  /// **'کنترل گوشی'**
-  String get phoneControl;
-
-  /// No description provided for @phoneControlSubtitle.
-  ///
-  /// In fa, this message translates to:
-  /// **'سرویس دسترس‌پذیری و فهرست برنامه‌های ممنوع'**
-  String get phoneControlSubtitle;
 
   /// No description provided for @about.
   ///
@@ -759,48 +747,6 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'کلید میزبان'**
   String get hostKey;
-
-  /// No description provided for @a11yOn.
-  ///
-  /// In fa, this message translates to:
-  /// **'سرویس دسترس‌پذیری روشن است'**
-  String get a11yOn;
-
-  /// No description provided for @a11yOff.
-  ///
-  /// In fa, this message translates to:
-  /// **'سرویس دسترس‌پذیری خاموش است'**
-  String get a11yOff;
-
-  /// No description provided for @a11yExplain.
-  ///
-  /// In fa, this message translates to:
-  /// **'برای خواندن صفحه و لمس، «Neon Agent» را در تنظیمات دسترس‌پذیری روشن کنید.'**
-  String get a11yExplain;
-
-  /// No description provided for @phoneSafety.
-  ///
-  /// In fa, this message translates to:
-  /// **'• هر اقدام کنترل گوشی به‌طور پیش‌فرض اول از شما تأیید می‌گیرد.\n• تایپ در فیلدهای رمز عبور همیشه رد می‌شود.\n• برنامه‌های فهرست ممنوع (بانک، کیف پول، احراز هویت دومرحله‌ای، ایمیل) خوانده یا کنترل نمی‌شوند.'**
-  String get phoneSafety;
-
-  /// No description provided for @denyList.
-  ///
-  /// In fa, this message translates to:
-  /// **'فهرست برنامه‌های ممنوع'**
-  String get denyList;
-
-  /// No description provided for @denyListHint.
-  ///
-  /// In fa, this message translates to:
-  /// **'هر برنامه‌ای که نام بسته‌اش شامل یکی از این عبارت‌ها باشد ممنوع است.'**
-  String get denyListHint;
-
-  /// No description provided for @denyAddHint.
-  ///
-  /// In fa, this message translates to:
-  /// **'مثلاً com.example.bank'**
-  String get denyAddHint;
 
   /// No description provided for @writing.
   ///
