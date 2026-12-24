@@ -53,12 +53,14 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Allow'), warnIfMissed: false); // not armed yet
+    await tester.tap(find.text('Allow once'), warnIfMissed: false); // not armed yet
     await tester.pump();
     expect(result, isNull);
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
-    expect(find.textContaining('"command"'), findsNothing); // raw input stays hidden
-    await tester.tap(find.text('Allow'));
+    expect(find.byKey(const ValueKey('perm-args')), findsOneWidget); // exact input is shown
+    expect(find.text('Always allow this tool'), findsNothing); // never "always" for a sensitive tool
+    expect(find.text('Allow in this chat'), findsNothing);
+    await tester.tap(find.text('Allow once'));
     await tester.pumpAndSettle();
     expect(result, PermissionAnswer.once);
 

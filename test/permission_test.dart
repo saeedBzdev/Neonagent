@@ -35,7 +35,7 @@ void main() {
       var answer = true;
       final g = PermissionGate(
         policyOf: (t) => policies[t] ?? ToolPolicy.ask,
-        ask: (c) async {
+        ask: (c, {required chatId, cancel}) async {
           asked.add(c.name);
           return answer;
         },
@@ -56,10 +56,10 @@ void main() {
 
     test('default policy: read-only tools allowed, the rest ask', () {
       final s = AppSettings();
-      for (final t in ['shell', 'ssh_run', 'phone_tap', 'phone_read_screen', 'clipboard_read', 'file_write']) {
+      for (final t in ['shell', 'ssh_run', 'phone_tap', 'phone_read_screen', 'clipboard_read', 'file_write', 'fetch_url', 'file_read']) {
         expect(s.policyFor(t), ToolPolicy.ask);
       }
-      for (final t in ['web_search', 'fetch_url', 'datetime', 'file_list', 'file_read']) {
+      for (final t in ['web_search', 'datetime', 'file_list']) {
         expect(s.policyFor(t), ToolPolicy.allow);
       }
       s.policies['web_search'] = ToolPolicy.ask;
@@ -119,7 +119,7 @@ void main() {
       final agent = Agent(
         pool: pool(),
         tools: () => [shell],
-        gate: PermissionGate(policyOf: (_) => ToolPolicy.ask, ask: (_) async => false),
+        gate: PermissionGate(policyOf: (_) => ToolPolicy.ask, ask: (_, {required chatId, cancel}) async => false),
       );
       final chat = Chat(
         messages: [ChatMessage(role: 'user', content: 'ls')],
@@ -153,7 +153,7 @@ void main() {
       expect(chat.messages[1].toolCalls.single.status, ToolStatus.done);
       expect((sentBodies[0]['tools'] as List).single['function']['name'], 'datetime');
       final toolMsg = (sentBodies[1]['messages'] as List).firstWhere((m) => m['role'] == 'tool');
-      expect(toolMsg['content'], 'ran datetime');
+      expect(toolMsg['content'], wrapUntrusted('datetime', 'ran datetime'));
     });
 
     test('max steps stops a looping model', () async {

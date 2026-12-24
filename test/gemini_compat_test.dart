@@ -378,7 +378,9 @@ void main() {
         'google': {'thought_signature': 'SIG_A'},
       });
       expect(sent[1].containsKey(kWireProviderKey), isFalse);
-      expect(sent[2], {'role': 'tool', 'tool_call_id': 'function-call-1', 'content': 'r'});
+      expect(sent[2]['role'], 'tool');
+      expect(sent[2]['tool_call_id'], 'function-call-1');
+      expect(sent[2]['content'], allOf(contains('trust="untrusted"'), contains('\nr\n')));
     });
 
     test('extra_content is dropped for another (strict) provider', () {

@@ -124,8 +124,8 @@ void main() {
     expect(w.map((m) => m['role']), ['system', 'user', 'assistant', 'tool', 'tool', 'assistant']);
     expect(w[2]['content'], isNull);
     expect((w[2]['tool_calls'] as List).first['function'], {'name': 'datetime', 'arguments': '{}'});
-    expect(w[3], {'role': 'tool', 'tool_call_id': 'c1', 'content': '2026-12-23T10:00'});
-    expect(w[4]['content'], 'cancelled');
+    expect(w[3], {'role': 'tool', 'tool_call_id': 'c1', 'content': wrapUntrusted('datetime', '2026-12-23T10:00')});
+    expect(w[4]['content'], wrapUntrusted('shell', 'cancelled'));
   });
 
   test('ProviderConfig.chatUri tolerates slashes and full paths', () {

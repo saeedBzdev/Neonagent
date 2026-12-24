@@ -5,7 +5,7 @@ import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
-import '../core/llm.dart' show kMaxImagesPerMessage;
+import '../core/llm.dart' show CancelToken, kMaxImagesPerMessage;
 import '../core/mcp.dart' show splitMcpName;
 import '../core/models.dart';
 import '../l10n/app_localizations.dart';
@@ -74,21 +74,22 @@ class _ChatPageState extends State<ChatPage> {
     }
   }
 
-  /// Tools the user already allowed in each chat: "Allow" covers that tool
-  /// for the rest of the chat, so the agent does not ask again every step.
+  /// Low-risk tools the user allowed "in this chat", per chat id. Tools that
+  /// [needsFreshConsent] are never cached: each call is asked again.
   final Map<String, Set<String>> _allowedInChat = {};
 
-  Future<bool> _ask(ToolCallRec call) async {
-    final chatId = s.currentId ?? '';
+  Future<bool> _ask(ToolCallRec call, {required String chatId, CancelToken? cancel}) async {
+    final fresh = needsFreshConsent(call.name);
     final allowed = _allowedInChat.putIfAbsent(chatId, () => <String>{});
-    if (allowed.contains(call.name)) return true;
-    if (!mounted) return false;
-    final a = await askPermission(context, call);
-    if (a == PermissionAnswer.always) {
+    if (!fresh && allowed.contains(call.name)) return true;
+    if (!mounted || (cancel?.isCancelled ?? false)) return false;
+    final a = await askPermission(context, call, cancel: cancel);
+    if (cancel?.isCancelled ?? false) return false;
+    if (!fresh && a == PermissionAnswer.always) {
       s.settings.policies[call.name] = ToolPolicy.allow;
-      s.saveSettings();
+      await s.saveSettings();
     }
-    if (a != PermissionAnswer.deny) allowed.add(call.name);
+    if (!fresh && (a == PermissionAnswer.chat || a == PermissionAnswer.always)) allowed.add(call.name);
     return a != PermissionAnswer.deny;
   }
 

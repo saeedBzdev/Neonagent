@@ -319,7 +319,7 @@ abstract class L {
   /// No description provided for @allowOnce.
   ///
   /// In fa, this message translates to:
-  /// **'اجازه'**
+  /// **'فقط همین بار'**
   String get allowOnce;
 
   /// No description provided for @allowAlways.
@@ -327,6 +327,24 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'همیشه برای این ابزار اجازه بده'**
   String get allowAlways;
+
+  /// No description provided for @allowInChat.
+  ///
+  /// In fa, this message translates to:
+  /// **'در این چت اجازه بده'**
+  String get allowInChat;
+
+  /// No description provided for @permDetails.
+  ///
+  /// In fa, this message translates to:
+  /// **'دقیقاً چه اجرا می‌شود'**
+  String get permDetails;
+
+  /// No description provided for @permAskEveryTime.
+  ///
+  /// In fa, this message translates to:
+  /// **'این ابزار حساس است و هر بار دوباره پرسیده می‌شود.'**
+  String get permAskEveryTime;
 
   /// No description provided for @deny.
   ///

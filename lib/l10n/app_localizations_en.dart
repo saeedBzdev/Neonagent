@@ -169,10 +169,20 @@ class LEn extends L {
   String get confirmBody => 'The agent wants to run this with:';
 
   @override
-  String get allowOnce => 'Allow';
+  String get allowOnce => 'Allow once';
 
   @override
   String get allowAlways => 'Always allow this tool';
+
+  @override
+  String get allowInChat => 'Allow in this chat';
+
+  @override
+  String get permDetails => 'Exactly what will run';
+
+  @override
+  String get permAskEveryTime =>
+      'This tool is sensitive, so it asks every time.';
 
   @override
   String get deny => 'Deny';

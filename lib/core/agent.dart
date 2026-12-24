@@ -80,8 +80,14 @@ class Agent {
           call.result = 'error: unknown tool ${call.name}';
           continue;
         }
-        final d = await gate.check(call);
+        final d = await gate.check(call, chatId: chat.id, cancel: cancel);
         if (d != GateDecision.allowed) {
+          if (cancel.isCancelled) {
+            call.status = ToolStatus.denied;
+            call.result = 'cancelled by user';
+            onUpdate();
+            continue;
+          }
           call.status = ToolStatus.denied;
           call.result = d == GateDecision.deniedByPolicy ? 'denied: the user disabled this tool' : 'denied: the user declined this action';
           onUpdate();

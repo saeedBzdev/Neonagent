@@ -1162,7 +1162,11 @@ class PermissionsPage extends StatelessWidget {
                       icon: toolIcon(t),
                       title: l.toolLabel(t),
                       dense: true,
-                      options: [(ToolPolicy.allow, l.policyAllow), (ToolPolicy.ask, l.policyAsk), (ToolPolicy.deny, l.policyDeny)],
+                      options: [
+                        if (!needsFreshConsent(t)) (ToolPolicy.allow, l.policyAllow),
+                        (ToolPolicy.ask, l.policyAsk),
+                        (ToolPolicy.deny, l.policyDeny),
+                      ],
                       value: state.settings.policyFor(t),
                       onChanged: (v) {
                         state.settings.policies[t] = v;

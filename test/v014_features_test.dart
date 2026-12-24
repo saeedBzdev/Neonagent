@@ -277,7 +277,7 @@ void _rest() {
       await s.renameChat(c.id, '  New name  ');
       expect(c.title, 'New name');
 
-      expect(s.effectiveSystemPrompt('BASE'), 'BASE');
+      expect(s.effectiveSystemPrompt('BASE'), allOf(startsWith('BASE'), contains('untrusted'), isNot(contains('About the user'))));
       s.settings.customInstructions = 'I live in Shiraz.';
       expect(s.effectiveSystemPrompt('BASE'), allOf(startsWith('BASE'), contains('I live in Shiraz.')));
       expect(AppSettings.fromJson(s.settings.toJson()).customInstructions, 'I live in Shiraz.');

@@ -1,32 +1,55 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/llm.dart' show CancelToken;
 import '../core/models.dart';
 import '../l10n/app_localizations.dart';
 import 'chat_page.dart' show toolIcon, toolTitle;
 import 'motion.dart';
 import 'theme.dart';
 
-/// Tools that can change state on the phone or a server.
-bool isHighRisk(String tool) =>
-    tool == 'shell' ||
-    tool == 'ssh_run' ||
-    tool == 'file_write' ||
-    tool == 'clipboard_write' ||
-    (tool.startsWith('phone_') && tool != 'phone_read_screen');
+/// What a tool call will do, exactly as it will run: the command for
+/// `shell`, host and command for `ssh_run`, otherwise the arguments as
+/// pretty-printed JSON. Never truncated.
+String describeCall(ToolCallRec c) {
+  final a = c.argMap;
+  String str(String k) => a[k] is String ? a[k] as String : (a[k] == null ? '' : jsonEncode(a[k]));
+  if (c.name == 'shell' && a['command'] != null) return '\$ ${str('command')}';
+  if (c.name == 'ssh_run' && a['command'] != null) return '${str('host')}\n\$ ${str('command')}';
+  if (a.isEmpty) return c.args.trim().isEmpty ? '{}' : c.args;
+  return const JsonEncoder.withIndent('  ').convert(a);
+}
 
-/// Asks the user to allow one tool call. Only the tool's name and risk are
-/// shown; the raw arguments stay behind the scenes. A bottom sheet instead of a dialog:
+/// Asks the user to allow one tool call, showing the exact arguments (LTR,
+/// selectable). A bottom sheet instead of a dialog:
 /// the keyboard is dismissed first so the sheet takes its place, dismissing
 /// the sheet (swipe down, back, scrim) counts as "deny", and for sensitive
 /// tools the Allow button arms only after a short delay so a stray tap
-/// cannot approve it.
-enum PermissionAnswer { deny, once, always }
+/// cannot approve it. "In this chat" and "Always" are offered only for tools
+/// that do not [needsFreshConsent]. When [cancel] fires (the user pressed
+/// Stop) an open sheet closes as a denial.
+enum PermissionAnswer { deny, once, chat, always }
 
-Future<PermissionAnswer> askPermission(BuildContext context, ToolCallRec call) async {
+Future<PermissionAnswer> askPermission(BuildContext context, ToolCallRec call, {CancelToken? cancel}) async {
+  if (cancel?.isCancelled ?? false) return PermissionAnswer.deny;
   FocusManager.instance.primaryFocus?.unfocus();
   final high = isHighRisk(call.name);
+  final fresh = needsFreshConsent(call.name);
+  Route<dynamic>? route;
+  var open = true;
+  cancel?.onCancel(() {
+    final r = route;
+    if (!open || r == null || !r.isActive) return;
+    final nav = r.navigator;
+    if (nav == null) return;
+    if (r.isCurrent) {
+      nav.pop(PermissionAnswer.deny);
+    } else {
+      nav.removeRoute(r);
+    }
+  });
   if (high) {
     Haptics.warn();
   } else {
@@ -37,15 +60,26 @@ Future<PermissionAnswer> askPermission(BuildContext context, ToolCallRec call) a
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => PermissionSheet(call: call, highRisk: high),
+    builder: (ctx) {
+      route = ModalRoute.of(ctx);
+      return PermissionSheet(call: call, highRisk: high, allowRemember: !fresh);
+    },
   );
-  return r ?? PermissionAnswer.deny;
+  open = false;
+  if (cancel?.isCancelled ?? false) return PermissionAnswer.deny;
+  final a = r ?? PermissionAnswer.deny;
+  // Defensive: never hand back a remembered answer for a fresh-consent tool.
+  if (fresh && (a == PermissionAnswer.chat || a == PermissionAnswer.always)) return PermissionAnswer.once;
+  return a;
 }
 
 class PermissionSheet extends StatefulWidget {
   final ToolCallRec call;
   final bool highRisk;
-  const PermissionSheet({super.key, required this.call, required this.highRisk});
+
+  /// Offer "Allow in this chat" and "Always allow" (low-risk tools only).
+  final bool allowRemember;
+  const PermissionSheet({super.key, required this.call, required this.highRisk, this.allowRemember = false});
   @override
   State<PermissionSheet> createState() => _PermissionSheetState();
 }
@@ -114,7 +148,26 @@ class _PermissionSheetState extends State<PermissionSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
+          Text(l.permDetails, style: TextStyle(color: pal.muted, fontSize: 12.5)),
+          const SizedBox(height: 6),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .35),
+            child: Container(
+              key: const ValueKey('perm-args'),
+              decoration: BoxDecoration(color: pal.surfaceHigh, borderRadius: BorderRadius.circular(12)),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(12),
+                child: SelectableText(
+                  describeCall(c),
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.left,
+                  style: TextStyle(color: pal.text, fontFamily: 'monospace', fontSize: 13, height: 1.45),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
           Row(
             children: [
               Expanded(
@@ -141,17 +194,44 @@ class _PermissionSheetState extends State<PermissionSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          TextButton(
-            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: pal.accent),
-            onPressed: armed
-                ? () {
-                    Haptics.send();
-                    Navigator.pop(context, PermissionAnswer.always);
-                  }
-                : null,
-            child: Text(l.allowAlways),
-          ),
+          if (widget.allowRemember) ...[
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: pal.accent),
+                    onPressed: armed
+                        ? () {
+                            Haptics.send();
+                            Navigator.pop(context, PermissionAnswer.chat);
+                          }
+                        : null,
+                    child: Text(l.allowInChat, textAlign: TextAlign.center),
+                  ),
+                ),
+                Expanded(
+                  child: TextButton(
+                    style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: pal.accent),
+                    onPressed: armed
+                        ? () {
+                            Haptics.send();
+                            Navigator.pop(context, PermissionAnswer.always);
+                          }
+                        : null,
+                    child: Text(l.allowAlways, textAlign: TextAlign.center),
+                  ),
+                ),
+              ],
+            ),
+          ] else ...[
+            const SizedBox(height: 8),
+            Text(
+              l.permAskEveryTime,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: pal.muted, fontSize: 12.5, height: 1.5),
+            ),
+          ],
         ],
       ),
     );

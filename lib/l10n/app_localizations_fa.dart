@@ -168,10 +168,20 @@ class LFa extends L {
   String get confirmBody => 'ایجنت می‌خواهد این کار را با ورودی زیر انجام دهد:';
 
   @override
-  String get allowOnce => 'اجازه';
+  String get allowOnce => 'فقط همین بار';
 
   @override
   String get allowAlways => 'همیشه برای این ابزار اجازه بده';
+
+  @override
+  String get allowInChat => 'در این چت اجازه بده';
+
+  @override
+  String get permDetails => 'دقیقاً چه اجرا می‌شود';
+
+  @override
+  String get permAskEveryTime =>
+      'این ابزار حساس است و هر بار دوباره پرسیده می‌شود.';
 
   @override
   String get deny => 'رد';

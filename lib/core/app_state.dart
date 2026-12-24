@@ -351,8 +351,8 @@ class AppState extends ChangeNotifier {
   String effectiveSystemPrompt(String defaultPrompt) {
     final base = settings.systemPrompt.trim().isEmpty ? defaultPrompt : settings.systemPrompt;
     final mem = settings.customInstructions.trim();
-    if (mem.isEmpty) return base;
-    return '$base\n\n## About the user and how they want answers (their own words; follow it):\n$mem';
+    final withMem = mem.isEmpty ? base : '$base\n\n## About the user and how they want answers (their own words; follow it):\n$mem';
+    return '$withMem\n\n$kUntrustedToolOutputRule';
   }
 
   /// Drops everything after the last user message and asks again.

@@ -237,7 +237,7 @@ void main() {
         'permission-$tag.png',
         brightness: b,
         after: () async {
-          s.gate.ask!(c.messages.last.toolCalls.first);
+          s.gate.ask!(c.messages.last.toolCalls.first, chatId: c.id);
           await tester.pumpAndSettle();
         },
       );

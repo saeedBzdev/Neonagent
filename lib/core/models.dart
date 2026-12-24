@@ -419,6 +419,18 @@ const kPresets = <ProviderPreset>[
 
 enum ToolPolicy { allow, ask, deny }
 
+/// Tools that can change state on the phone or a server.
+bool isHighRisk(String tool) =>
+    tool == 'shell' ||
+    tool == 'ssh_run' ||
+    tool == 'file_write' ||
+    tool == 'clipboard_write' ||
+    (tool.startsWith('phone_') && tool != 'phone_read_screen');
+
+/// Tools whose approval is never remembered: no "in this chat" cache and no
+/// "always allow". Every call is shown to the user with its exact arguments.
+bool needsFreshConsent(String tool) => isHighRisk(tool) || tool.startsWith('phone_') || tool.startsWith('mcp__');
+
 class SshHost {
   final String id;
   String label;
@@ -526,11 +538,17 @@ class AppSettings {
   }) : policies = policies ?? {},
        denyList = denyList ?? List.of(kDefaultDenyList);
 
-  /// Read-only tools run without asking unless the user changed them;
-  /// everything else asks first.
-  static const lowRiskTools = {'web_search', 'fetch_url', 'datetime', 'file_list', 'file_read'};
+  /// Read-only tools that neither read private data nor reach arbitrary
+  /// URLs run without asking unless the user changed them; everything else
+  /// (including `file_read` and `fetch_url`) asks first.
+  static const lowRiskTools = {'web_search', 'datetime', 'file_list'};
 
-  ToolPolicy policyFor(String tool) => policies[tool] ?? (lowRiskTools.contains(tool) ? ToolPolicy.allow : ToolPolicy.ask);
+  /// The policy for [tool]. A stored "allow" never applies to a tool that
+  /// [needsFreshConsent] (it may predate that rule): such tools always ask.
+  ToolPolicy policyFor(String tool) {
+    final p = policies[tool] ?? (lowRiskTools.contains(tool) ? ToolPolicy.allow : ToolPolicy.ask);
+    return p == ToolPolicy.allow && needsFreshConsent(tool) ? ToolPolicy.ask : p;
+  }
 
   Map<String, dynamic> toJson() => {
     'language': language,
