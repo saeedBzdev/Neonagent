@@ -295,7 +295,7 @@ abstract class L {
   /// No description provided for @toolLabel.
   ///
   /// In fa, this message translates to:
-  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_read_screen{خواندن صفحهٔ گوشی} phone_tap{لمس صفحه} phone_swipe{کشیدن روی صفحه} phone_type{تایپ در فیلد} phone_key{دکمهٔ سیستم} phone_open_app{باز کردن برنامه} other{{name}}}'**
+  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_read_screen{خواندن صفحهٔ گوشی} phone_tap{لمس صفحه} phone_swipe{کشیدن روی صفحه} phone_type{تایپ در فیلد} phone_key{دکمهٔ سیستم} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} other{{name}}}'**
   String toolLabel(String name);
 
   /// No description provided for @toolStatus.
@@ -831,6 +831,36 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'فقط خواندنی یا کم‌خطر'**
   String get riskNormal;
+
+  /// No description provided for @riskMcp.
+  ///
+  /// In fa, this message translates to:
+  /// **'ابزار خارجی (MCP): این برنامه رفتار آن را تضمین نمی‌کند'**
+  String get riskMcp;
+
+  /// No description provided for @httpsRequired.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای آدرس‌های غیرمحلی فقط https مجاز است (توکن با http رمزنشده ارسال می‌شود).'**
+  String get httpsRequired;
+
+  /// No description provided for @mcpToolsChanged.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count} ابزار تغییر کرده و متوقف است'**
+  String mcpToolsChanged(int count);
+
+  /// No description provided for @mcpChangedHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'تعریف این ابزارها از زمان تأیید شما تغییر کرده است. تا دوباره تأییدشان نکنید به مدل داده نمی‌شوند.'**
+  String get mcpChangedHint;
+
+  /// No description provided for @mcpTrustChanges.
+  ///
+  /// In fa, this message translates to:
+  /// **'اعتماد به نسخهٔ جدید'**
+  String get mcpTrustChanges;
 
   /// No description provided for @attach.
   ///

@@ -23,6 +23,7 @@ TOOLS = {
  'phone_type': ('تایپ در فیلد', 'Type text'),
  'phone_key': ('دکمهٔ سیستم', 'System key'),
  'phone_open_app': ('باز کردن برنامه', 'Open app'),
+ 'fetch_url_local': ('دسترسی به شبکهٔ محلی', 'Local network access'),
 }
 STATUS = {
  'pending': ('در انتظار', 'pending'),
@@ -182,6 +183,11 @@ STRINGS = {
  'undo': ('بازگردانی', 'Undo', None),
  'riskHigh': ('حساس: می‌تواند روی گوشی یا سرور شما تغییر ایجاد کند', 'Sensitive: can change things on your phone or servers', None),
  'riskNormal': ('فقط خواندنی یا کم‌خطر', 'Read-only or low risk', None),
+ 'riskMcp': ('ابزار خارجی (MCP): این برنامه رفتار آن را تضمین نمی‌کند', 'External tool (MCP): this app cannot vouch for what it does', None),
+ 'httpsRequired': ('برای آدرس‌های غیرمحلی فقط https مجاز است (توکن با http رمزنشده ارسال می‌شود).', 'Only https is allowed for non-local addresses (http would send the token unencrypted).', None),
+ 'mcpToolsChanged': ('{count} ابزار تغییر کرده و متوقف است', '{count} changed tools paused', {'count': {'type': 'int'}}),
+ 'mcpChangedHint': ('تعریف این ابزارها از زمان تأیید شما تغییر کرده است. تا دوباره تأییدشان نکنید به مدل داده نمی‌شوند.', 'These tools changed since you approved them. They are not offered to the model until you trust them again.', None),
+ 'mcpTrustChanges': ('اعتماد به نسخهٔ جدید', 'Trust new versions', None),
  # 0.1.3: attachments + image generation
  'attach': ('پیوست فایل یا عکس', 'Attach files or photos', None),
  'removeAttachment': ('حذف پیوست', 'Remove attachment', None),

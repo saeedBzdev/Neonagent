@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import 'models.dart';
+import 'net_guard.dart';
 
 /// A cancellation flag shared by the agent loop, the HTTP stream and tools.
 class CancelToken {
@@ -304,6 +305,8 @@ class ProviderPool {
     void Function(DeltaAccumulator) onDelta,
     DeltaAccumulator acc,
   ) async {
+    final insecure = insecureEndpointReason(p.chatUri);
+    if (insecure != null) throw ProviderError(insecure, failover: true);
     final rawKey = await keyFor(p.id);
     final key = rawKey == null ? null : cleanConfigText(rawKey);
     final client = clientFactory();
@@ -744,6 +747,8 @@ Future<List<String>> fetchModelList(
   http.Client? client,
   Duration timeout = const Duration(seconds: 30),
 }) async {
+  final insecure = insecureEndpointReason(p.modelsUri);
+  if (insecure != null) throw ProviderError(insecure, failover: false);
   final c = client ?? http.Client();
   try {
     final k = key == null ? null : cleanConfigText(key);

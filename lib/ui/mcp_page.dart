@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
 import '../core/mcp.dart';
+import '../core/net_guard.dart';
 import '../l10n/app_localizations.dart';
 import 'chat_page.dart' show confirm;
 import 'motion.dart';
@@ -103,7 +104,12 @@ class McpServerTile extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              server.enabled ? mcpStatusText(l, st, state.mcp.offeredCount(server, builtIn: state.builtInToolNames)) : l.mcpDisabled,
+              server.enabled
+                  ? [
+                      mcpStatusText(l, st, state.mcp.offeredCount(server, builtIn: state.builtInToolNames)),
+                      if (state.mcp.changedTools(server.id).isNotEmpty) l.mcpToolsChanged(state.mcp.changedTools(server.id).length),
+                    ].join(' · ')
+                  : l.mcpDisabled,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -178,7 +184,13 @@ class _McpEditorState extends State<_McpEditor> {
 
   bool get _valid {
     final u = Uri.tryParse(_url.text.trim());
-    return _name.text.trim().isNotEmpty && u != null && (u.scheme == 'https' || u.scheme == 'http') && u.host.isNotEmpty;
+    return _name.text.trim().isNotEmpty && u != null && u.host.isNotEmpty && insecureEndpointReason(u) == null;
+  }
+
+  /// Plain http to a non-local host: refused (the token would travel in clear text).
+  bool get _insecure {
+    final u = Uri.tryParse(_url.text.trim());
+    return u != null && u.scheme == 'http' && u.host.isNotEmpty && insecureEndpointReason(u) != null;
   }
 
   Future<void> _apply() async {
@@ -237,7 +249,13 @@ class _McpEditorState extends State<_McpEditor> {
               keyboardType: TextInputType.url,
               autocorrect: false,
               textDirection: TextDirection.ltr,
-              decoration: InputDecoration(labelText: l.mcpUrl, helperText: l.mcpUrlHelp, helperMaxLines: 2),
+              decoration: InputDecoration(
+                labelText: l.mcpUrl,
+                helperText: l.mcpUrlHelp,
+                helperMaxLines: 2,
+                errorText: _insecure ? l.httpsRequired : null,
+                errorMaxLines: 3,
+              ),
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
@@ -267,6 +285,37 @@ class _McpEditorState extends State<_McpEditor> {
                   child: Text(l.removeKey, style: TextStyle(color: pal.error)),
                 ),
               ),
+            if (widget.state.mcp.changedTools(widget.server.id).isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                key: const ValueKey('mcp-changed'),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: pal.warning.withValues(alpha: .1), borderRadius: BorderRadius.circular(12)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l.mcpChangedHint, style: TextStyle(color: pal.text, fontSize: 13.5, height: 1.6)),
+                    const SizedBox(height: 6),
+                    SelectableText(
+                      widget.state.mcp.changedTools(widget.server.id).join(', '),
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(color: pal.muted, fontFamily: 'monospace', fontSize: 12.5),
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: () async {
+                          Haptics.tap();
+                          await widget.state.mcp.trustChanges(widget.server);
+                          if (mounted) setState(() {});
+                        },
+                        child: Text(l.mcpTrustChanges),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (_result != null) ...[
               const SizedBox(height: 12),
               Row(

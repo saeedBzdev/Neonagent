@@ -142,6 +142,7 @@ class LEn extends L {
       'phone_type': 'Type text',
       'phone_key': 'System key',
       'phone_open_app': 'Open app',
+      'fetch_url_local': 'Local network access',
       'other': '$name',
     });
     return '$_temp0';
@@ -459,6 +460,26 @@ class LEn extends L {
 
   @override
   String get riskNormal => 'Read-only or low risk';
+
+  @override
+  String get riskMcp =>
+      'External tool (MCP): this app cannot vouch for what it does';
+
+  @override
+  String get httpsRequired =>
+      'Only https is allowed for non-local addresses (http would send the token unencrypted).';
+
+  @override
+  String mcpToolsChanged(int count) {
+    return '$count changed tools paused';
+  }
+
+  @override
+  String get mcpChangedHint =>
+      'These tools changed since you approved them. They are not offered to the model until you trust them again.';
+
+  @override
+  String get mcpTrustChanges => 'Trust new versions';
 
   @override
   String get attach => 'Attach files or photos';

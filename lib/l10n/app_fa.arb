@@ -40,7 +40,7 @@
   "errorPrefix": "خطا در دریافت پاسخ:",
   "arguments": "ورودی",
   "result": "نتیجه",
-  "toolLabel": "{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_read_screen{خواندن صفحهٔ گوشی} phone_tap{لمس صفحه} phone_swipe{کشیدن روی صفحه} phone_type{تایپ در فیلد} phone_key{دکمهٔ سیستم} phone_open_app{باز کردن برنامه} other{{name}}}",
+  "toolLabel": "{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_read_screen{خواندن صفحهٔ گوشی} phone_tap{لمس صفحه} phone_swipe{کشیدن روی صفحه} phone_type{تایپ در فیلد} phone_key{دکمهٔ سیستم} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} other{{name}}}",
   "@toolLabel": {
     "placeholders": {
       "name": {
@@ -179,6 +179,18 @@
   "undo": "بازگردانی",
   "riskHigh": "حساس: می‌تواند روی گوشی یا سرور شما تغییر ایجاد کند",
   "riskNormal": "فقط خواندنی یا کم‌خطر",
+  "riskMcp": "ابزار خارجی (MCP): این برنامه رفتار آن را تضمین نمی‌کند",
+  "httpsRequired": "برای آدرس‌های غیرمحلی فقط https مجاز است (توکن با http رمزنشده ارسال می‌شود).",
+  "mcpToolsChanged": "{count} ابزار تغییر کرده و متوقف است",
+  "@mcpToolsChanged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mcpChangedHint": "تعریف این ابزارها از زمان تأیید شما تغییر کرده است. تا دوباره تأییدشان نکنید به مدل داده نمی‌شوند.",
+  "mcpTrustChanges": "اعتماد به نسخهٔ جدید",
   "attach": "پیوست فایل یا عکس",
   "removeAttachment": "حذف پیوست",
   "attachRejected": "این فایل‌ها پشتیبانی نمی‌شوند یا خیلی بزرگ‌اند: {names}",

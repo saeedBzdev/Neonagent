@@ -425,11 +425,15 @@ bool isHighRisk(String tool) =>
     tool == 'ssh_run' ||
     tool == 'file_write' ||
     tool == 'clipboard_write' ||
-    (tool.startsWith('phone_') && tool != 'phone_read_screen');
+    (tool.startsWith('phone_') && tool != 'phone_read_screen') ||
+    tool.startsWith('mcp__');
+
+/// Pseudo-tool asked about when `fetch_url` would reach a local address.
+const kFetchLocalTool = 'fetch_url_local';
 
 /// Tools whose approval is never remembered: no "in this chat" cache and no
 /// "always allow". Every call is shown to the user with its exact arguments.
-bool needsFreshConsent(String tool) => isHighRisk(tool) || tool.startsWith('phone_') || tool.startsWith('mcp__');
+bool needsFreshConsent(String tool) => isHighRisk(tool) || tool.startsWith('phone_') || tool == kFetchLocalTool;
 
 class SshHost {
   final String id;
@@ -520,6 +524,9 @@ class AppSettings {
   Map<String, ToolPolicy> policies;
   List<String> denyList;
 
+  /// Approved MCP tool fingerprints (sha256) by agent tool name.
+  Map<String, String> mcpPins;
+
   /// Image generation: which configured provider (by id) and which model. Empty = off.
   String? imageProviderId;
   String imageModel;
@@ -535,8 +542,10 @@ class AppSettings {
     List<String>? denyList,
     this.imageProviderId,
     this.imageModel = '',
+    Map<String, String>? mcpPins,
   }) : policies = policies ?? {},
-       denyList = denyList ?? List.of(kDefaultDenyList);
+       denyList = denyList ?? List.of(kDefaultDenyList),
+       mcpPins = mcpPins ?? {};
 
   /// Read-only tools that neither read private data nor reach arbitrary
   /// URLs run without asking unless the user changed them; everything else
@@ -561,6 +570,7 @@ class AppSettings {
     'denyList': denyList,
     if (imageProviderId != null) 'imageProviderId': imageProviderId,
     'imageModel': imageModel,
+    if (mcpPins.isNotEmpty) 'mcpPins': mcpPins,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -577,5 +587,6 @@ class AppSettings {
     denyList: (j['denyList'] as List?)?.cast<String>(),
     imageProviderId: j['imageProviderId'] as String?,
     imageModel: j['imageModel'] as String? ?? '',
+    mcpPins: {for (final e in (j['mcpPins'] as Map? ?? {}).entries) e.key as String: e.value.toString()},
   );
 }

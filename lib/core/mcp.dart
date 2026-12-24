@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import '../tools/tool.dart';
 import 'llm.dart';
 import 'models.dart';
+import 'net_guard.dart';
 
 /// MCP (Model Context Protocol) client: remote servers over Streamable HTTP
 /// (JSON-RPC POST, JSON or SSE answers, Mcp-Session-Id) with a fallback to
@@ -93,6 +95,14 @@ class McpToolInfo {
   final Map<String, dynamic> inputSchema;
   const McpToolInfo(this.name, this.description, this.inputSchema);
 }
+
+/// SHA-256 over what the model is told about a tool (name, description,
+/// input schema). A change after the user first saw it means the server
+/// changed the tool ("rug pull"), so it is withheld until re-approved.
+String toolFingerprint(McpToolInfo t) => sha256.convert(utf8.encode(jsonEncode([t.name, t.description, t.inputSchema]))).toString();
+
+/// Base64 payload cap for MCP images (about 10 MB decoded).
+const kMaxMcpBase64Chars = 14000000;
 
 class McpError implements Exception {
   final String message;
@@ -188,6 +198,8 @@ class McpClient {
   /// initialize → notifications/initialized → tools/list (all pages).
   Future<List<McpToolInfo>> connect() async {
     close();
+    final why = insecureEndpointReason(_url);
+    if (why != null) throw McpError(why);
     sessionId = null;
     serverName = '';
     transport = 'streamable';
@@ -374,7 +386,12 @@ class McpClient {
           (chunk) {
             for (final e in parser.add(chunk)) {
               if (e.event == 'endpoint' && !endpoint.isCompleted) {
-                endpoint.complete(_url.resolve(e.data.trim()));
+                final ep = sseEndpointFor(_url, e.data);
+                if (ep == null) {
+                  endpoint.completeError(McpError('the server named a POST endpoint on another origin; refused'));
+                } else {
+                  endpoint.complete(ep);
+                }
               } else if (e.event == 'message') {
                 try {
                   final j = jsonDecode(e.data);
@@ -394,6 +411,19 @@ class McpClient {
           },
         );
     _ssePost = await endpoint.future.timeout(timeout, onTimeout: () => throw McpError('no endpoint from the SSE server'));
+  }
+
+  /// The legacy-SSE POST endpoint named by the server, or null when it is on
+  /// another origin (scheme, host or port), which would leak the token.
+  static Uri? sseEndpointFor(Uri base, String data) {
+    final Uri ep;
+    try {
+      ep = base.resolve(data.trim());
+    } catch (_) {
+      return null;
+    }
+    if (ep.scheme != base.scheme || ep.host.toLowerCase() != base.host.toLowerCase() || ep.port != base.port) return null;
+    return ep;
   }
 
   void _failPending(String why) {
@@ -481,6 +511,10 @@ Future<String> mcpResultText(Map<String, dynamic> r, {String? workspace}) async 
           final mime = c['mimeType']?.toString() ?? 'image/png';
           if (workspace == null || data.isEmpty) {
             out.add('[image: $mime]');
+            continue;
+          }
+          if (data.length > kMaxMcpBase64Chars) {
+            out.add('[image too large: $mime]');
             continue;
           }
           try {
@@ -581,7 +615,57 @@ class McpManager {
   final String? Function() workspace;
   void Function()? onChange;
 
-  McpManager({required this.servers, required this.secretFor, this.clientFactory, required this.workspace});
+  /// Approved tool fingerprints by agent tool name (kept in settings).
+  final Map<String, String> Function() pins;
+
+  /// Saves [pins] after they change.
+  final Future<void> Function()? savePins;
+
+  McpManager({required this.servers, required this.secretFor, this.clientFactory, required this.workspace, Map<String, String> Function()? pins, this.savePins})
+    : pins = pins ?? (() => _noPins);
+
+  static final Map<String, String> _noPins = {};
+
+  /// Tool names whose definition changed since the user approved it, per server.
+  final Map<String, Set<String>> _changed = {};
+
+  /// Tools of [serverId] withheld because their definition changed.
+  Set<String> changedTools(String serverId) => _changed[serverId] ?? const {};
+
+  /// The user re-approved the current definitions of [serverId]'s tools.
+  Future<void> trustChanges(McpServerConfig s) async {
+    final pinMap = pins();
+    for (final t in statusOf(s.id).tools) {
+      pinMap[mcpToolName(s.name, t.name)] = toolFingerprint(t);
+    }
+    _changed.remove(s.id);
+    await savePins?.call();
+    onChange?.call();
+  }
+
+  /// First sight pins a tool (trust on first use); a different fingerprint later marks it changed.
+  Future<void> _checkPins(McpServerConfig s, List<McpToolInfo> tools) async {
+    final pinMap = pins();
+    final changed = <String>{};
+    var dirty = false;
+    for (final t in tools) {
+      final name = mcpToolName(s.name, t.name);
+      final fp = toolFingerprint(t);
+      final old = pinMap[name];
+      if (old == null) {
+        pinMap[name] = fp;
+        dirty = true;
+      } else if (old != fp) {
+        changed.add(t.name);
+      }
+    }
+    if (changed.isEmpty) {
+      _changed.remove(s.id);
+    } else {
+      _changed[s.id] = changed;
+    }
+    if (dirty) await savePins?.call();
+  }
 
   final Map<String, McpClient> _clients = {};
   final Map<String, McpStatus> _status = {};
@@ -612,6 +696,7 @@ class McpManager {
     try {
       final c = _clientFor(s);
       st.tools = await c.connect();
+      await _checkPins(s, st.tools);
       st.state = McpState.connected;
     } catch (e) {
       st
@@ -663,7 +748,9 @@ class McpManager {
       final st = statusOf(s.id);
       final c = _clients[s.id];
       if (st.state != McpState.connected || c == null) continue;
+      final changed = changedTools(s.id);
       for (final t in st.tools) {
+        if (changed.contains(t.name)) continue; // changed since approved: withheld until re-approved
         final dup = kKeenableDuplicates[t.name];
         if (s.isKeenable && dup != null && builtIn.contains(dup)) continue;
         final tool = McpAgentTool(server: s, info: t, client: c, workspace: workspace);
@@ -678,6 +765,7 @@ class McpManager {
   int offeredCount(McpServerConfig s, {Set<String> builtIn = const {}}) {
     final st = statusOf(s.id);
     if (st.state != McpState.connected) return 0;
-    return st.tools.where((t) => !(s.isKeenable && builtIn.contains(kKeenableDuplicates[t.name]))).length;
+    final changed = changedTools(s.id);
+    return st.tools.where((t) => !changed.contains(t.name) && !(s.isKeenable && builtIn.contains(kKeenableDuplicates[t.name]))).length;
   }
 }

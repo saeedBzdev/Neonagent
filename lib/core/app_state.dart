@@ -78,6 +78,10 @@ class AppState extends ChangeNotifier {
       secretFor: secrets.read,
       clientFactory: httpClient,
       workspace: () => _ready ? workspaceDir : null,
+      pins: () => settings.mcpPins,
+      savePins: () async {
+        if (_ready) await saveSettings();
+      },
     )..onChange = notifyListeners;
   }
 
@@ -107,6 +111,23 @@ class AppState extends ChangeNotifier {
     _ready = true;
   }
 
+  /// Asks the user (always, never remembered) before `fetch_url` reads a
+  /// loopback / LAN / link-local address, in the chat whose run asked.
+  Future<bool> _askLocalNetwork(Uri target, CancelToken cancel) async {
+    final ask = gate.ask;
+    if (ask == null || cancel.isCancelled) return false;
+    String chatId = '';
+    for (final e in running.entries) {
+      if (identical(e.value, cancel)) chatId = e.key;
+    }
+    final call = ToolCallRec(
+      id: 'net-${DateTime.now().microsecondsSinceEpoch}',
+      name: kFetchLocalTool,
+      args: jsonEncode({'url': target.toString(), 'network': 'local'}),
+    );
+    return ask(call, chatId: chatId, cancel: cancel);
+  }
+
   List<AgentTool> buildTools() {
     final own = _ownTools();
     return [
@@ -117,7 +138,7 @@ class AppState extends ChangeNotifier {
 
   List<AgentTool> _ownTools() => [
     WebSearchTool(client: httpClient, keyFor: secrets.read, proxyUrl: () => settings.searchProxyUrl),
-    FetchUrlTool(client: httpClient, keyFor: secrets.read, proxyUrl: () => settings.searchProxyUrl),
+    FetchUrlTool(client: httpClient, keyFor: secrets.read, proxyUrl: () => settings.searchProxyUrl, allowLocal: _askLocalNetwork),
     if (imageGenConfig() != null)
       GenerateImageTool(config: imageGenConfig, keyFor: (id) => secrets.read(apiKeyId(id)), root: () => workspaceDir, client: httpClient),
     FileListTool(() => workspaceDir),

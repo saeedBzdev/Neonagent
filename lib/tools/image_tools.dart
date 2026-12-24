@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../core/llm.dart';
 import '../core/models.dart';
+import '../core/net_guard.dart';
 import 'tool.dart';
 
 /// One image from an OpenAI-style `/images/generations` response: either
@@ -110,6 +111,8 @@ class GenerateImageTool extends AgentTool {
     if (size.isEmpty) size = '1024x1024';
     if (size != 'auto' && !RegExp(r'^\d{3,4}x\d{3,4}$').hasMatch(size)) throw ToolFailure('size must look like 1024x1024');
     final n = argInt(args, 'n', 1).clamp(1, 4);
+    final insecure = insecureEndpointReason(cfg.provider.imagesUri);
+    if (insecure != null) throw ToolFailure(insecure);
     final rawKey = await keyFor(cfg.provider.id);
     final key = rawKey == null ? null : cleanConfigText(rawKey);
     final model = cleanConfigText(cfg.model);

@@ -141,6 +141,7 @@ class LFa extends L {
       'phone_type': 'تایپ در فیلد',
       'phone_key': 'دکمهٔ سیستم',
       'phone_open_app': 'باز کردن برنامه',
+      'fetch_url_local': 'دسترسی به شبکهٔ محلی',
       'other': '$name',
     });
     return '$_temp0';
@@ -457,6 +458,26 @@ class LFa extends L {
 
   @override
   String get riskNormal => 'فقط خواندنی یا کم‌خطر';
+
+  @override
+  String get riskMcp =>
+      'ابزار خارجی (MCP): این برنامه رفتار آن را تضمین نمی‌کند';
+
+  @override
+  String get httpsRequired =>
+      'برای آدرس‌های غیرمحلی فقط https مجاز است (توکن با http رمزنشده ارسال می‌شود).';
+
+  @override
+  String mcpToolsChanged(int count) {
+    return '$count ابزار تغییر کرده و متوقف است';
+  }
+
+  @override
+  String get mcpChangedHint =>
+      'تعریف این ابزارها از زمان تأیید شما تغییر کرده است. تا دوباره تأییدشان نکنید به مدل داده نمی‌شوند.';
+
+  @override
+  String get mcpTrustChanges => 'اعتماد به نسخهٔ جدید';
 
   @override
   String get attach => 'پیوست فایل یا عکس';

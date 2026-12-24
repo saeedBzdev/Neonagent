@@ -141,7 +141,7 @@ class _PermissionSheetState extends State<PermissionSheet> {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  widget.highRisk ? l.riskHigh : l.riskNormal,
+                  c.name.startsWith('mcp__') ? l.riskMcp : (widget.highRisk ? l.riskHigh : l.riskNormal),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: widget.highRisk ? pal.warning : pal.muted, fontSize: 13.5, height: 1.5),
                 ),

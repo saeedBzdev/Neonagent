@@ -7,6 +7,7 @@ import 'package:html/parser.dart' as html;
 import 'package:http/http.dart' as http;
 
 import '../core/llm.dart';
+import '../core/net_guard.dart';
 import 'tool.dart';
 
 const _ua = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
@@ -544,7 +545,29 @@ class FetchUrlTool extends AgentTool {
   final http.Client Function() client;
   final Future<String?> Function(String id)? keyFor;
   final String Function()? proxyUrl;
-  FetchUrlTool({http.Client Function()? client, this.keyFor, this.proxyUrl}) : client = client ?? http.Client.new;
+
+  /// Asks the user before reading a loopback / LAN / link-local address
+  /// (the first URL or any redirect hop). Null = always refuse.
+  final Future<bool> Function(Uri target, CancelToken cancel)? allowLocal;
+
+  /// DNS lookup used by the guard (tests inject one).
+  final HostLookup? lookup;
+
+  FetchUrlTool({http.Client Function()? client, this.keyFor, this.proxyUrl, this.allowLocal, this.lookup})
+    : client = client ?? http.Client.new;
+
+  static const maxRedirects = 5;
+
+  /// Refuses [u] when it is local and the user does not allow it.
+  Future<void> _guard(Uri u, Set<String> approved, CancelToken cancel) async {
+    if (approved.contains(u.host)) return;
+    if (!await isLocalHost(u.host, lookup: lookup)) return;
+    final ok = allowLocal != null && await allowLocal!(u, cancel);
+    if (!ok) {
+      throw ToolFailure('blocked: ${u.host} is a local network address (loopback, LAN or link-local) and the user did not allow it');
+    }
+    approved.add(u.host);
+  }
   @override
   String get name => 'fetch_url';
   @override
@@ -557,6 +580,9 @@ class FetchUrlTool extends AgentTool {
     final u = Uri.tryParse(argStr(args, 'url').trim());
     if (u == null || !(u.scheme == 'http' || u.scheme == 'https') || u.host.isEmpty) throw ToolFailure('only http(s) URLs');
     final max = argInt(args, 'max_chars', 8000).clamp(500, 30000);
+    final approved = <String>{};
+    await _guard(u, approved, cancel);
+    final local = approved.contains(u.host);
     final c = client();
     cancel.onCancel(c.close);
     final notes = <String>[];
@@ -570,7 +596,12 @@ class FetchUrlTool extends AgentTool {
         'urls': [u.toString()],
         'content': {'max_chars': max},
       });
-      for (final route in [KeenableRoute.proxy, if (key != null && key.isNotEmpty) KeenableRoute.key, KeenableRoute.public]) {
+      // A local address is never sent to a remote reader: only the direct GET can reach it.
+      for (final route in [
+        if (!local) KeenableRoute.proxy,
+        if (!local && key != null && key.isNotEmpty) KeenableRoute.key,
+        if (!local) KeenableRoute.public,
+      ]) {
         if (cancel.isCancelled) break;
         try {
           final (uri, headers) = keenableRequest(route, 'fetch', key: key, proxyUrl: proxyUrl?.call());
@@ -597,10 +628,27 @@ class FetchUrlTool extends AgentTool {
           notes.add('${route.name}: ${e is TimeoutException ? 'timeout' : 'unreachable'}');
         }
       }
-      // 4: the page itself.
-      final res = await c
-          .get(u, headers: {...kBrowserHeaders, 'Accept': 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.8'})
-          .timeout(const Duration(seconds: 30));
+      // 4: the page itself. Redirects are followed by hand so every hop is checked.
+      var cur = u;
+      http.StreamedResponse? res;
+      for (var hop = 0; ; hop++) {
+        final req = http.Request('GET', cur)
+          ..followRedirects = false
+          ..headers.addAll({...kBrowserHeaders, 'Accept': 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9,*/*;q=0.8'});
+        final r = await c.send(req).timeout(const Duration(seconds: 30));
+        final loc = r.headers['location'];
+        if (r.statusCode >= 300 && r.statusCode < 400 && loc != null && loc.isNotEmpty) {
+          unawaited(r.stream.drain<void>().catchError((_) {}));
+          if (hop >= maxRedirects) throw ToolFailure('too many redirects ($u)');
+          final next = cur.resolve(loc);
+          if (!(next.scheme == 'http' || next.scheme == 'https') || next.host.isEmpty) throw ToolFailure('redirect to an unsupported URL ($next)');
+          await _guard(next, approved, cancel);
+          cur = next;
+          continue;
+        }
+        res = r;
+        break;
+      }
       final ct = res.headers['content-type'] ?? '';
       if (res.statusCode >= 400) {
         final reason = switch (res.statusCode) {
@@ -609,15 +657,18 @@ class FetchUrlTool extends AgentTool {
           >= 500 => 'the site had an error',
           _ => 'request refused',
         };
-        throw ToolFailure('HTTP ${res.statusCode}: $reason ($u)');
+        unawaited(res.stream.drain<void>().catchError((_) {}));
+        throw ToolFailure('HTTP ${res.statusCode}: $reason ($cur)');
       }
       if (ct.startsWith('image/') || ct.startsWith('video/') || ct.startsWith('audio/') || ct.contains('octet-stream') || ct.contains('zip')) {
-        throw ToolFailure('not a text page ($ct, ${res.bodyBytes.length} bytes)');
+        unawaited(res.stream.drain<void>().catchError((_) {}));
+        throw ToolFailure('not a text page ($ct${res.contentLength != null ? ', ${res.contentLength} bytes' : ''})');
       }
-      final raw = decodeBody(res.bodyBytes, ct);
+      final (bytes, cut) = await readCapped(res.stream).timeout(const Duration(seconds: 60));
+      final raw = decodeBody(bytes, ct);
       final text = ct.contains('html') || raw.trimLeft().startsWith('<') ? readableText(raw) : raw;
       if (isBlockedResponse(200, raw) && text.length < 400) throw ToolFailure('the site answered with a bot check ($u)');
-      return clip('HTTP ${res.statusCode} $u\n\n$text', max);
+      return clip('HTTP ${res.statusCode} $cur${cut ? ' (body cut at ${kMaxFetchBytes ~/ (1024 * 1024)} MB)' : ''}\n\n$text', max);
     } on TimeoutException {
       throw ToolFailure('timed out reading $u${notes.isEmpty ? '' : ' (${notes.join(', ')})'}');
     } on SocketException catch (e) {
