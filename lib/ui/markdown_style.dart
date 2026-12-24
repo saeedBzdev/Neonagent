@@ -30,9 +30,14 @@ MarkdownStyleSheet markdownStyle(Palette pal) {
     listBullet: t(16).copyWith(color: pal.muted),
     tableHead: t(14, FontWeight.w700, 1.5),
     tableBody: t(14, FontWeight.w400, 1.5),
-    tableBorder: TableBorder.symmetric(inside: BorderSide(color: pal.line)),
+    // Columns take their content's width and the table scrolls sideways
+    // (with a scrollbar) instead of squeezing cells on a phone screen.
+    tableColumnWidth: const IntrinsicColumnWidth(),
+    tableScrollbarThumbVisibility: false,
+    tableBorder: TableBorder.all(color: pal.line, borderRadius: BorderRadius.circular(12)),
     tableHeadAlign: TextAlign.start,
     tableCellsPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    tableHeadCellsDecoration: BoxDecoration(color: pal.surfaceHigh),
     tableCellsDecoration: BoxDecoration(color: pal.surface),
     blockquotePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     blockquoteDecoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(14)),

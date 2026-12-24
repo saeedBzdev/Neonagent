@@ -10,6 +10,7 @@ import '../core/artifacts.dart' show linkWorkspacePaths;
 import '../core/native.dart';
 import '../l10n/app_localizations.dart';
 import 'artifact_view.dart' show openArtifact;
+import 'markdown_math.dart';
 import 'markdown_style.dart';
 import 'motion.dart';
 import 'theme.dart';
@@ -93,7 +94,8 @@ class CodeBlock extends StatelessWidget {
 }
 
 /// An assistant reply as Markdown: links open in the browser, workspace file
-/// paths written as `code` open in the in-app viewer, code blocks get a copy button.
+/// paths written as `code` open in the in-app viewer, code blocks get a copy button,
+/// tables scroll sideways and LaTeX math renders (see markdown_math.dart).
 class AssistantMarkdown extends StatelessWidget {
   final String data;
   final String workspace;
@@ -116,7 +118,13 @@ class AssistantMarkdown extends StatelessWidget {
     return MarkdownBody(
       data: linked,
       styleSheet: markdownStyle(pal),
-      builders: {'pre': CodeBlockBuilder(pal)},
+      blockSyntaxes: mathBlockSyntaxes,
+      inlineSyntaxes: mathInlineSyntaxes(),
+      builders: {
+        'pre': CodeBlockBuilder(pal),
+        kMathInlineTag: MathInlineBuilder(pal),
+        kMathBlockTag: MathBlockBuilder(pal),
+      },
       onTapLink: (text, href, title) => openLink(context, href, workspace: workspace, native: native),
     );
   }
