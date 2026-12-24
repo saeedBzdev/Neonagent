@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../tools/web/web_common.dart';
 import '../motion.dart';
 import '../theme.dart';
+import '../tokens.dart';
 import 'settings_widgets.dart';
 
 /// Which search API keys are saved, read from secure storage.
@@ -28,7 +29,7 @@ class WebSearchRow extends StatelessWidget {
       builder: (context, snap) {
         final keys = snap.data ?? const <String>[];
         return ListTile(
-          leading: const Icon(Icons.travel_explore),
+          leading: const IconTile(Icons.travel_explore),
           title: Text(l.webSearch),
           subtitle: Text(keys.contains('Keenable') ? l.webSearchKeenableOwn : l.webSearchKeenable),
           trailing: const Icon(Icons.chevron_right),
@@ -155,7 +156,7 @@ class _WebSearchPageState extends State<WebSearchPage> {
     final l = L.of(context);
     final pal = context.pal;
     Widget row(String id, String name, String title, String docs, {Widget? badge}) => ListTile(
-      leading: const Icon(Icons.key_rounded),
+      leading: const IconTile(Icons.key_rounded),
       title: Row(
         children: [
           Flexible(child: Text(title)),
@@ -206,7 +207,7 @@ class _WebSearchPageState extends State<WebSearchPage> {
           SettingsGroup(
             children: [
               ListTile(
-                leading: const Icon(Icons.alt_route_rounded),
+                leading: const IconTile(Icons.alt_route_rounded),
                 title: Text(l.searchProxy),
                 subtitle: Text(
                   proxy.isEmpty ? l.searchProxyDefault : proxy,

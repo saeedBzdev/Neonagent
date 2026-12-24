@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import '../tools/tool.dart';
 import 'llm.dart';
 import 'models.dart';
+import 'version.dart';
 import 'net_guard.dart';
 
 /// MCP (Model Context Protocol) client: remote servers over Streamable HTTP
@@ -189,7 +190,7 @@ class McpClient {
   Future<Map<String, String>> _headers() async => {
     'Content-Type': 'application/json',
     'Accept': 'application/json, text/event-stream',
-    'User-Agent': 'NeonAgent/0.1.6',
+    'User-Agent': 'NeonAgent/$kAppVersion',
     'Mcp-Session-Id': ?sessionId,
     if (serverName.isNotEmpty) 'MCP-Protocol-Version': kMcpProtocolVersion,
     ...mcpAuthHeaders(config, await token()),
@@ -225,7 +226,7 @@ class McpClient {
   static const _initParams = {
     'protocolVersion': kMcpProtocolVersion,
     'capabilities': <String, dynamic>{},
-    'clientInfo': {'name': 'neon-agent', 'title': kAppTitle, 'version': '0.1.6'},
+    'clientInfo': {'name': 'neon-agent', 'title': kAppTitle, 'version': kAppVersion},
   };
 
   Future<List<McpToolInfo>> listTools() async {

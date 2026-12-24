@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../motion.dart';
 import '../settings/providers_page.dart';
 import '../theme.dart';
+import '../tokens.dart';
 
 // --------------------------------------------------------------------------- welcome
 
@@ -42,19 +43,14 @@ class ChatWelcome extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: pal.accentSoft),
-                      child: Icon(Icons.auto_awesome, size: 24, color: pal.accent),
-                    ),
-                    const SizedBox(height: 20),
+                    const NeonMark(size: 64, glow: .55),
+                    const SizedBox(height: Space.lg),
                     Text(
                       l.welcomeTitle,
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w500, color: pal.text, height: 1.4),
+                      style: TextStyle(fontSize: TypeScale.headline, fontWeight: FontWeight.w500, color: pal.text, height: 1.4),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: Space.sm),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 300),
                       child: Text(
@@ -63,20 +59,15 @@ class ChatWelcome extends StatelessWidget {
                         style: TextStyle(color: pal.muted, fontSize: 14, height: 1.7),
                       ),
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: Space.xxl),
                     if (noProvider)
                       Material(
                         color: pal.surface,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: Radii.card,
                         clipBehavior: Clip.antiAlias,
                         child: ListTile(
-                          contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 12),
-                          leading: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(shape: BoxShape.circle, color: pal.accentSoft),
-                            child: Icon(Icons.key_rounded, color: pal.accent, size: 20),
-                          ),
+                          contentPadding: const EdgeInsetsDirectional.only(start: Space.lg, end: Space.md),
+                          leading: const IconTile(Icons.key_rounded),
                           title: Text(l.noProviderTitle),
                           subtitle: Text(l.noProviderBody),
                           trailing: const Icon(Icons.chevron_right),
@@ -84,11 +75,15 @@ class ChatWelcome extends StatelessWidget {
                         ),
                       )
                     else
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [for (final (icon, t) in ideas) _SuggestionChip(icon: icon, label: t, onTap: () => onPick(t))],
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (icon, t) in ideas)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: Space.sm),
+                              child: _SuggestionChip(icon: icon, label: t, onTap: () => onPick(t)),
+                            ),
+                        ],
                       ),
                   ],
                 ),
@@ -112,7 +107,7 @@ class _SuggestionChip extends StatelessWidget {
     final pal = context.pal;
     return Material(
       color: pal.surface,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(Radii.md + 2),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
@@ -120,17 +115,18 @@ class _SuggestionChip extends StatelessWidget {
           onTap();
         },
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 16, 10),
+            padding: const EdgeInsetsDirectional.fromSTEB(Space.md, Space.sm + 2, Space.md, Space.sm + 2),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 18, color: pal.accent),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(label, style: TextStyle(color: pal.text, fontSize: 14, height: 1.5)),
+                IconTile(icon, size: 32),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: Text(label, style: TextStyle(color: pal.text, fontSize: 14.5, height: 1.5)),
                 ),
+                const SizedBox(width: Space.sm),
+                Icon(Directionality.of(context) == TextDirection.rtl ? Icons.north_east_rounded : Icons.north_west_rounded, size: 16, color: pal.muted),
               ],
             ),
           ),

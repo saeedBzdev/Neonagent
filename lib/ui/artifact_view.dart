@@ -16,6 +16,9 @@ import '../l10n/app_localizations.dart';
 import '../tools/file_tools.dart' show isInsideReal, safeJoin;
 import '../tools/tool.dart' show ToolFailure;
 import 'attachments.dart' show openImageViewer;
+import 'media/media_image.dart';
+import 'media/video_view.dart';
+import 'tokens.dart';
 import 'markdown_style.dart';
 import 'motion.dart';
 import 'theme.dart';
@@ -34,6 +37,7 @@ Widget _platformWebPreview(BuildContext context, String file, {required bool int
 String artifactLabel(L l, ArtifactKind k) => switch (k) {
   ArtifactKind.html => l.artifactWebsite,
   ArtifactKind.image => l.artifactImage,
+  ArtifactKind.video => l.artifactVideo,
   ArtifactKind.markdown || ArtifactKind.text || ArtifactKind.pdf => l.artifactDocument,
   ArtifactKind.code => l.artifactCode,
   ArtifactKind.other => l.artifactFile,
@@ -42,6 +46,7 @@ String artifactLabel(L l, ArtifactKind k) => switch (k) {
 IconData artifactIcon(ArtifactKind k) => switch (k) {
   ArtifactKind.html => Icons.language_rounded,
   ArtifactKind.image => Icons.image_outlined,
+  ArtifactKind.video => Icons.movie_outlined,
   ArtifactKind.markdown => Icons.article_outlined,
   ArtifactKind.code => Icons.code_rounded,
   ArtifactKind.text => Icons.notes_rounded,
@@ -102,6 +107,9 @@ Future<void> openArtifact(BuildContext context, String workspace, String rel, {N
     return Future.value();
   }
   if (artifactKindOf(full) == ArtifactKind.image) return openImageViewer(context, full, p.basename(full));
+  if (artifactKindOf(full) == ArtifactKind.video) {
+    return Navigator.of(context).push(MaterialPageRoute(builder: (_) => VideoViewerPage(path: full)));
+  }
   return Navigator.of(context).push(MaterialPageRoute(builder: (_) => ArtifactViewerPage(path: full, workspace: workspace, native: native)));
 }
 
@@ -155,16 +163,8 @@ class ArtifactCard extends StatelessWidget {
           height: 200,
           child: IgnorePointer(child: webPreviewBuilder(context, full, interactive: false, workspace: workspace)),
         ),
-        ArtifactKind.image => ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 260),
-          child: Image.file(
-            f,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            cacheWidth: (400 * MediaQuery.devicePixelRatioOf(context)).round(),
-            errorBuilder: (_, _, _) => const SizedBox(height: 40),
-          ),
-        ),
+        ArtifactKind.image => MediaImage(file: f),
+        ArtifactKind.video => InlineVideo(file: f),
         ArtifactKind.markdown || ArtifactKind.code || ArtifactKind.text => _TextPeek(file: f, prose: kind != ArtifactKind.code),
         _ => null,
       };
@@ -174,25 +174,26 @@ class ArtifactCard extends StatelessWidget {
       label: '${artifactLabel(l, kind)}: ${p.basename(full)}',
       child: Material(
         color: pal.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: Radii.card,
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (preview != null)
-              InkWell(
-                onTap: view,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-                  child: ClipRRect(borderRadius: BorderRadius.circular(13), child: preview),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Space.xs + 2, Space.xs + 2, Space.xs + 2, 0),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(Radii.lg - 6),
+                  // A video handles its own taps (play / pause).
+                  child: kind == ArtifactKind.video ? preview : InkWell(onTap: view, child: preview),
                 ),
               ),
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 4, 6),
+              padding: const EdgeInsetsDirectional.fromSTEB(Space.md, Space.md, Space.xs, Space.xs),
               child: Row(
                 children: [
-                  Icon(artifactIcon(kind), size: 20, color: pal.muted),
-                  const SizedBox(width: 12),
+                  IconTile(artifactIcon(kind), size: 34),
+                  const SizedBox(width: Space.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,13 +204,13 @@ class ArtifactCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textDirection: TextDirection.ltr,
-                          style: TextStyle(color: pal.text, fontWeight: FontWeight.w500, fontSize: 14.5, height: 1.4),
+                          style: TextStyle(color: pal.text, fontWeight: FontWeight.w500, fontSize: 14.5, height: 1.35),
                         ),
                         Text(
                           '${artifactLabel(l, kind)} · $size',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: pal.muted, fontSize: 12.5, height: 1.4),
+                          style: TextStyle(color: pal.muted, fontSize: TypeScale.caption, height: 1.4),
                         ),
                       ],
                     ),
@@ -219,7 +220,7 @@ class ArtifactCard extends StatelessWidget {
             ),
             if (exists)
               Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(8, 0, 4, 6),
+                padding: const EdgeInsetsDirectional.fromSTEB(Space.xs, 0, Space.xs, Space.xs),
                 child: Row(
                   children: [
                     if (kind != ArtifactKind.pdf && kind != ArtifactKind.other)

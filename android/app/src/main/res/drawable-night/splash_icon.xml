@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Neon Agent mark for the launch screen. Same geometry as the Flutter
+     NeonMark at 96 dp (ring radius 34.56, stroke 8.16), centred in 240 dp, so
+     the Flutter intro continues it without a jump. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <group android:rotation="-90" android:pivotX="120" android:pivotY="120">
+        <path
+            android:pathData="M120,85.44 a34.56,34.56 0 1,1 0,69.12 a34.56,34.56 0 1,1 0,-69.12"
+            android:strokeWidth="8.16"
+            android:strokeLineCap="round"
+            android:fillColor="#00000000">
+            <aapt:attr name="android:strokeColor">
+                <gradient android:type="sweep" android:centerX="120" android:centerY="120"
+                    android:startColor="#FF22D3EE" android:centerColor="#FF8B5CF6" android:endColor="#FF22D3EE" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M120,101 Q121.86,118.14 139,120 Q121.86,121.86 120,139 Q118.14,121.86 101,120 Q118.14,118.14 120,101 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="sweep" android:centerX="120" android:centerY="120"
+                    android:startColor="#FF22D3EE" android:centerColor="#FF8B5CF6" android:endColor="#FF22D3EE" />
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

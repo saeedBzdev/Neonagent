@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
+import '../core/version.dart';
 import '../l10n/app_localizations.dart';
 import 'mcp_page.dart';
 import 'settings/image_gen_page.dart';
@@ -10,6 +11,7 @@ import 'settings/settings_widgets.dart';
 import 'settings/ssh_hosts_page.dart';
 import 'settings/web_search_page.dart';
 import 'theme.dart';
+import 'tokens.dart';
 
 export 'settings/image_gen_page.dart';
 export 'settings/permissions_page.dart';
@@ -61,18 +63,37 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
-              SectionTitle(l.agent),
+              SectionTitle(l.groupModels),
               SettingsGroup(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.hub_outlined),
+                    leading: const IconTile(Icons.hub_outlined),
                     title: Text(l.providers),
                     subtitle: Text(l.providersSubtitle(state.providers.where((p) => p.enabled).length)),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(ProvidersPage(state: state)),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.shield_outlined),
+                    leading: const IconTile(Icons.auto_awesome_motion_outlined),
+                    title: Text(l.mediaGen),
+                    subtitle: Text(
+                      [
+                        state.imageGenConfig() == null ? '${l.imageGen}: ${l.imageGenOff}' : '${l.imageGen}: ${state.imageGenConfig()!.model}',
+                        state.videoGenConfig() == null ? '${l.videoGen}: ${l.imageGenOff}' : '${l.videoGen}: ${state.videoGenConfig()!.model}',
+                      ].join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => push(ImageGenPage(state: state)),
+                  ),
+                ],
+              ),
+              SectionTitle(l.groupTools),
+              SettingsGroup(
+                children: [
+                  ListTile(
+                    leading: const IconTile(Icons.shield_outlined),
                     title: Text(l.toolPermissions),
                     subtitle: Text(l.toolPermissionsSubtitle),
                     trailing: const Icon(Icons.chevron_right),
@@ -83,20 +104,26 @@ class SettingsPage extends StatelessWidget {
                     onTap: () => push(WebSearchPage(state: state)),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.image_outlined),
-                    title: Text(l.imageGen),
-                    subtitle: Text(
-                      state.imageGenConfig() == null
-                          ? l.imageGenOff
-                          : '${state.imageGenConfig()!.provider.name} · ${state.imageGenConfig()!.model}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    leading: const IconTile(Icons.extension_outlined),
+                    title: Text(l.mcpServers),
+                    subtitle: Text(l.mcpServersSubtitle(state.mcpServers.where((m) => m.enabled).length)),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => push(ImageGenPage(state: state)),
+                    onTap: () => push(McpServersPage(state: state)),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.bookmark_border_rounded),
+                    leading: const IconTile(Icons.dns_outlined),
+                    title: Text(l.sshHosts),
+                    subtitle: Text(l.sshHostsSubtitle(state.sshHosts.length)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => push(SshHostsPage(state: state)),
+                  ),
+                ],
+              ),
+              SectionTitle(l.groupPersonal),
+              SettingsGroup(
+                children: [
+                  ListTile(
+                    leading: const IconTile(Icons.bookmark_border_rounded),
                     title: Text(l.customInstructions),
                     subtitle: Text(
                       st.customInstructions.trim().isEmpty ? l.customInstructionsEmpty : st.customInstructions.trim(),
@@ -107,7 +134,7 @@ class SettingsPage extends StatelessWidget {
                     onTap: () => _editInstructions(context),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.notes),
+                    leading: const IconTile(Icons.notes_rounded),
                     title: Text(l.systemPrompt),
                     subtitle: Text(
                       st.systemPrompt.trim().isEmpty ? l.systemPromptDefault : st.systemPrompt,
@@ -118,7 +145,7 @@ class SettingsPage extends StatelessWidget {
                     onTap: () => _editPrompt(context),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.repeat),
+                    leading: const IconTile(Icons.repeat_rounded),
                     title: Text(l.maxSteps),
                     subtitle: Slider(
                       value: st.maxSteps.toDouble(),
@@ -138,30 +165,15 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
-              SectionTitle(l.connections),
-              SettingsGroup(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.dns_outlined),
-                    title: Text(l.sshHosts),
-                    subtitle: Text(l.sshHostsSubtitle(state.sshHosts.length)),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => push(SshHostsPage(state: state)),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.extension_outlined),
-                    title: Text(l.mcpServers),
-                    subtitle: Text(l.mcpServersSubtitle(state.mcpServers.where((m) => m.enabled).length)),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => push(McpServersPage(state: state)),
-                  ),
-                ],
-              ),
               SectionTitle(l.about),
               SettingsGroup(
                 children: [
-                  ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(l.privacyTitle), subtitle: Text(l.privacyBody)),
-                  ListTile(leading: const Icon(Icons.info_outline), title: const Text('Neon Agent'), subtitle: Text(l.version('0.1.6'))),
+                  ListTile(leading: const IconTile(Icons.privacy_tip_outlined), title: Text(l.privacyTitle), subtitle: Text(l.privacyBody)),
+                  ListTile(
+                    leading: const Padding(padding: EdgeInsets.all(2), child: NeonMark(size: 32, glow: 0)),
+                    title: const Text('Neon Agent'),
+                    subtitle: Text(l.version(kAppVersion)),
+                  ),
                 ],
               ),
             ],

@@ -9,6 +9,7 @@ import '../../core/secrets.dart';
 import '../../l10n/app_localizations.dart';
 import '../motion.dart';
 import '../theme.dart';
+import '../tokens.dart';
 
 class SshHostsPage extends StatelessWidget {
   final AppState state;
@@ -40,7 +41,7 @@ class SshHostsPage extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Card(
                           child: ListTile(
-                            leading: Icon(h.useKey ? Icons.vpn_key_outlined : Icons.password),
+                            leading: IconTile(h.useKey ? Icons.vpn_key_outlined : Icons.password),
                             title: Text(h.label),
                             subtitle: Text('${h.user}@${h.host}:${h.port}', textDirection: TextDirection.ltr),
                             trailing: const Icon(Icons.edit_outlined),

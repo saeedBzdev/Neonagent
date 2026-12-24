@@ -17,6 +17,11 @@ class DeltaAccumulator {
   Map<String, dynamic>? messageExtra;
   String? finishReason;
 
+  /// Images the model returned inline (data URIs or https URLs), in order,
+  /// from `message.images[]` (OpenRouter style), `image_url` / `output_image`
+  /// content parts and Gemini-style `inline_data` parts.
+  final List<String> images = [];
+
   /// Applies one parsed `data:` JSON chunk. Returns true if visible text changed.
   bool apply(Map<String, dynamic> chunk) {
     final choices = chunk['choices'];
@@ -34,6 +39,24 @@ class DeltaAccumulator {
     if (c is String && c.isNotEmpty) {
       content.write(c);
       changed = true;
+    } else if (c is List) {
+      for (final part in c) {
+        if (part is! Map) continue;
+        final t = part['text'];
+        if (t is String && t.isNotEmpty && (part['type'] == null || '${part['type']}'.endsWith('text'))) {
+          content.write(t);
+          changed = true;
+        } else if (_addImage(part)) {
+          changed = true;
+        }
+      }
+    }
+    final imgs = delta['images'];
+    if (imgs is List) {
+      for (final im in imgs) {
+        if (im is Map && _addImage(im)) changed = true;
+        if (im is String && _addRef(im)) changed = true;
+      }
     }
     final r = delta['reasoning_content'] ?? delta['reasoning'];
     if (r is String && r.isNotEmpty) {
@@ -65,6 +88,33 @@ class DeltaAccumulator {
       }
     }
     return changed;
+  }
+
+  /// Reads one image part: `{type: image_url, image_url: {url}|"url"}`,
+  /// `{type: output_image, image_url|url|b64_json}`, `{inline_data|inlineData:
+  /// {mime_type|mimeType, data}}`. True when a new image was added.
+  bool _addImage(Map part) {
+    final iu = part['image_url'] ?? part['imageUrl'];
+    if (iu is Map && iu['url'] is String) return _addRef(iu['url'] as String);
+    if (iu is String) return _addRef(iu);
+    final url = part['url'];
+    if (url is String && (part['type'] == 'output_image' || part['type'] == 'image')) return _addRef(url);
+    final b64 = part['b64_json'];
+    if (b64 is String && b64.isNotEmpty) return _addRef('data:image/png;base64,$b64');
+    final inline = part['inline_data'] ?? part['inlineData'];
+    if (inline is Map && inline['data'] is String) {
+      final mime = (inline['mime_type'] ?? inline['mimeType'] ?? 'image/png').toString();
+      if (mime.startsWith('image/')) return _addRef('data:$mime;base64,${inline['data']}');
+    }
+    return false;
+  }
+
+  bool _addRef(String ref) {
+    final r = ref.trim();
+    if (r.isEmpty || images.contains(r)) return false;
+    if (!(r.startsWith('data:image/') || r.startsWith('https://') || r.startsWith('http://'))) return false;
+    images.add(r);
+    return true;
   }
 
   /// The partial call a tool_call delta belongs to. OpenAI sends `id` only in

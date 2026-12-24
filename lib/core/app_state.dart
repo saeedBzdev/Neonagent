@@ -13,6 +13,7 @@ import '../tools/image_tools.dart';
 import '../tools/phone_tools.dart';
 import '../tools/system_tools.dart';
 import '../tools/tool.dart';
+import '../tools/video_tools.dart';
 import '../tools/web_tools.dart';
 import 'agent.dart';
 import 'artifacts.dart';
@@ -28,6 +29,7 @@ const kToolNames = <String>[
   'web_search',
   'fetch_url',
   'generate_image',
+  'generate_video',
   'file_list',
   'file_read',
   'file_write',
@@ -72,7 +74,7 @@ class AppState extends ChangeNotifier {
     pool = ProviderPool(providers: () => providers, keyFor: (id) => secrets.read(apiKeyId(id)), clientFactory: httpClient)
       ..onStatusChange = notifyListeners;
     gate = PermissionGate(policyOf: (t) => settings.policyFor(t));
-    agent = Agent(pool: pool, tools: buildTools, gate: gate, workspace: () => workspaceDir);
+    agent = Agent(pool: pool, tools: buildTools, gate: gate, workspace: () => workspaceDir, imageClient: httpClient);
     mcp = McpManager(
       servers: () => mcpServers,
       secretFor: secrets.read,
@@ -238,6 +240,8 @@ class AppState extends ChangeNotifier {
     ),
     if (imageGenConfig() != null)
       GenerateImageTool(config: imageGenConfig, keyFor: (id) => secrets.read(apiKeyId(id)), root: () => workspaceDir, client: httpClient),
+    if (videoGenConfig() != null)
+      GenerateVideoTool(config: videoGenConfig, keyFor: (id) => secrets.read(apiKeyId(id)), root: () => workspaceDir, client: httpClient),
     FileListTool(() => workspaceDir),
     FileReadTool(() => workspaceDir),
     FileWriteTool(() => workspaceDir),
@@ -259,6 +263,17 @@ class AppState extends ChangeNotifier {
     if (id == null || model.isEmpty) return null;
     for (final pc in providers) {
       if (pc.id == id) return (provider: pc, model: model);
+    }
+    return null;
+  }
+
+  /// The provider + model chosen for video generation, or null if not set up.
+  VideoGenConfig? videoGenConfig() {
+    final id = settings.videoProviderId;
+    final model = cleanConfigText(settings.videoModel);
+    if (id == null || model.isEmpty) return null;
+    for (final pc in providers) {
+      if (pc.id == id) return (provider: pc, model: model, seconds: settings.videoSeconds.trim(), size: settings.videoSize.trim());
     }
     return null;
   }

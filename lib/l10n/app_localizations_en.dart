@@ -126,6 +126,7 @@ class LEn extends L {
       'web_search': 'Web search',
       'fetch_url': 'Read web page',
       'generate_image': 'Generate image',
+      'generate_video': 'Generate video',
       'file_list': 'List files',
       'file_read': 'Read file',
       'file_write': 'Write file',
@@ -781,4 +782,59 @@ class LEn extends L {
   @override
   String get mcpKeenableHint =>
       'Web search and page reading. The built-in web search already uses Keenable, so only its extra tools are added.';
+
+  @override
+  String get videoGen => 'Video generation';
+
+  @override
+  String get mediaGen => 'Image & video generation';
+
+  @override
+  String get videoGenModel => 'Video model';
+
+  @override
+  String get videoGenModelHelp => 'A model the provider serves on /videos';
+
+  @override
+  String get videoGenSeconds => 'Default length (seconds)';
+
+  @override
+  String get videoGenSize => 'Default size';
+
+  @override
+  String get videoGenHint =>
+      'The Generate video tool uses an OpenAI-style asynchronous /videos API: create a job, follow its progress (up to 10 minutes, cancelable) and download the MP4 with the same API key. Every video costs money, so it asks you each time.';
+
+  @override
+  String get artifactVideo => 'Video';
+
+  @override
+  String get play => 'Play';
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String get mediaLoadFailed => 'This file could not be shown';
+
+  @override
+  String get videoLoading => 'Preparing video…';
+
+  @override
+  String get groupModels => 'Models';
+
+  @override
+  String get groupTools => 'Tools & access';
+
+  @override
+  String get groupPersonal => 'Personalization';
+
+  @override
+  String get chatsToday => 'Today';
+
+  @override
+  String get chatsEarlier => 'Earlier';
+
+  @override
+  String get tapToSkip => 'Tap to skip';
 }

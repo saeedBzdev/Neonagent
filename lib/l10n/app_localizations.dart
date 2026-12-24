@@ -295,7 +295,7 @@ abstract class L {
   /// No description provided for @toolLabel.
   ///
   /// In fa, this message translates to:
-  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} other{{name}}}'**
+  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} other{{name}}}'**
   String toolLabel(String name);
 
   /// No description provided for @toolStatus.
@@ -1401,6 +1401,114 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'جستجو و خواندن وب. جستجوی داخلی برنامه از قبل با Keenable کار می‌کند، پس فقط ابزارهای اضافه‌اش اضافه می‌شوند.'**
   String get mcpKeenableHint;
+
+  /// No description provided for @videoGen.
+  ///
+  /// In fa, this message translates to:
+  /// **'ساخت ویدیو'**
+  String get videoGen;
+
+  /// No description provided for @mediaGen.
+  ///
+  /// In fa, this message translates to:
+  /// **'ساخت تصویر و ویدیو'**
+  String get mediaGen;
+
+  /// No description provided for @videoGenModel.
+  ///
+  /// In fa, this message translates to:
+  /// **'نام مدل ویدیو'**
+  String get videoGenModel;
+
+  /// No description provided for @videoGenModelHelp.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدلی که سرویس برای ‎/videos‎ پشتیبانی می‌کند'**
+  String get videoGenModelHelp;
+
+  /// No description provided for @videoGenSeconds.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدت پیش‌فرض (ثانیه)'**
+  String get videoGenSeconds;
+
+  /// No description provided for @videoGenSize.
+  ///
+  /// In fa, this message translates to:
+  /// **'اندازهٔ پیش‌فرض'**
+  String get videoGenSize;
+
+  /// No description provided for @videoGenHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'ابزار «ساخت ویدیو» از API ناهمگام ‎/videos‎ به سبک OpenAI استفاده می‌کند: ساخت کار، پیگیری پیشرفت (تا ۱۰ دقیقه، قابل لغو) و دریافت فایل MP4 با همان کلید API. هر ویدیو هزینه دارد، پس هر بار از شما اجازه می‌گیرد.'**
+  String get videoGenHint;
+
+  /// No description provided for @artifactVideo.
+  ///
+  /// In fa, this message translates to:
+  /// **'ویدیو'**
+  String get artifactVideo;
+
+  /// No description provided for @play.
+  ///
+  /// In fa, this message translates to:
+  /// **'پخش'**
+  String get play;
+
+  /// No description provided for @pause.
+  ///
+  /// In fa, this message translates to:
+  /// **'توقف'**
+  String get pause;
+
+  /// No description provided for @mediaLoadFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'نمایش این فایل ممکن نشد'**
+  String get mediaLoadFailed;
+
+  /// No description provided for @videoLoading.
+  ///
+  /// In fa, this message translates to:
+  /// **'در حال آماده‌سازی ویدیو…'**
+  String get videoLoading;
+
+  /// No description provided for @groupModels.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدل‌ها'**
+  String get groupModels;
+
+  /// No description provided for @groupTools.
+  ///
+  /// In fa, this message translates to:
+  /// **'ابزارها و دسترسی'**
+  String get groupTools;
+
+  /// No description provided for @groupPersonal.
+  ///
+  /// In fa, this message translates to:
+  /// **'شخصی‌سازی'**
+  String get groupPersonal;
+
+  /// No description provided for @chatsToday.
+  ///
+  /// In fa, this message translates to:
+  /// **'امروز'**
+  String get chatsToday;
+
+  /// No description provided for @chatsEarlier.
+  ///
+  /// In fa, this message translates to:
+  /// **'قبل‌تر'**
+  String get chatsEarlier;
+
+  /// No description provided for @tapToSkip.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای رد شدن لمس کنید'**
+  String get tapToSkip;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:http/http.dart' as http;
+
 import '../tools/tool.dart';
 import 'llm.dart';
+import 'media/inline_images.dart';
 import 'models.dart';
 import 'permissions.dart';
 
@@ -16,7 +19,10 @@ class Agent {
   /// App workspace, to resolve attachment paths when building the request.
   final String Function()? workspace;
 
-  Agent({required this.pool, required this.tools, required this.gate, this.workspace});
+  /// HTTP client for downloading inline images a model returned by URL (tests inject one).
+  final http.Client Function()? imageClient;
+
+  Agent({required this.pool, required this.tools, required this.gate, this.workspace, this.imageClient});
 
   Future<void> run({
     required Chat chat,
@@ -65,6 +71,17 @@ class Agent {
       msg.provider = r.providerName;
       msg.extra = r.extra;
       msg.toolCalls.addAll(r.toolCalls);
+      final ws = workspace?.call();
+      if (r.images.isNotEmpty && ws != null) {
+        // Inline images from the model become artifact cards on this reply.
+        try {
+          for (final rel in await saveInlineImages(r.images, ws, client: imageClient)) {
+            if (!msg.artifacts.contains(rel)) msg.artifacts.add(rel);
+          }
+        } catch (_) {
+          // A broken image must not fail the reply; the text still shows.
+        }
+      }
       onUpdate();
       if (r.toolCalls.isEmpty) return;
 
@@ -104,7 +121,17 @@ class Agent {
         call.status = ToolStatus.running;
         onUpdate();
         try {
-          call.result = await tool.run(call.argMap, cancel);
+          // Long tools (generate_video) report progress through the zone; the card shows it.
+          call.result = await runZoned(
+            () => tool.run(call.argMap, cancel),
+            zoneValues: {
+              kToolProgressKey: (String note) {
+                call.progress = note;
+                onUpdate();
+              },
+            },
+          );
+          call.progress = null;
           call.status = ToolStatus.done;
         } on ToolFailure catch (e) {
           call.result = 'error: ${e.message}';

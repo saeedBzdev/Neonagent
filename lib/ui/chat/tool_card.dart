@@ -11,6 +11,7 @@ import '../../tools/image_tools.dart';
 import '../attachments.dart';
 import '../motion.dart';
 import '../theme.dart';
+import '../tokens.dart';
 import 'chat_text.dart';
 
 // --------------------------------------------------------------------------- tool card
@@ -21,6 +22,7 @@ IconData toolIcon(String name) {
   return switch (name) {
     'web_search' => Icons.travel_explore,
     'generate_image' => Icons.image_outlined,
+    'generate_video' => Icons.movie_creation_outlined,
     'fetch_url' => Icons.language,
     'shell' => Icons.terminal,
     'ssh_run' => Icons.dns_outlined,
@@ -101,10 +103,18 @@ class _ToolCardState extends State<ToolCard> {
         const SizedBox(height: 6),
       ],
     );
+    final statusColor = switch (c.status) {
+      ToolStatus.done => pal.success,
+      ToolStatus.error => pal.error,
+      ToolStatus.running => pal.accent,
+      _ => pal.muted,
+    };
+    final progress = c.status == ToolStatus.running ? c.progress : null;
+    final pct = progress == null ? null : RegExp(r'(\d{1,3})%').firstMatch(progress)?.group(1);
     return DecoratedBox(
-      decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(color: pal.surface, borderRadius: Radii.card),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: Radii.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -117,13 +127,18 @@ class _ToolCardState extends State<ToolCard> {
                   setState(() => open = !open);
                 },
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 52),
+                  constraints: const BoxConstraints(minHeight: 56),
                   child: Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(14, 9, 8, 9),
+                    padding: const EdgeInsetsDirectional.fromSTEB(Space.md, Space.sm + 2, Space.sm, Space.sm + 2),
                     child: Row(
                       children: [
-                        Icon(toolIcon(c.name), size: 20, color: failed ? pal.error : pal.muted),
-                        const SizedBox(width: 12),
+                        IconTile(
+                          toolIcon(c.name),
+                          size: 32,
+                          color: failed ? pal.error : pal.accent,
+                          background: failed ? pal.error.withValues(alpha: .12) : pal.accentSoft,
+                        ),
+                        const SizedBox(width: Space.md),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,7 +150,15 @@ class _ToolCardState extends State<ToolCard> {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(color: pal.text, fontWeight: FontWeight.w500, fontSize: 14.5, height: 1.4),
                               ),
-                              if (preview != null && !open)
+                              if (progress != null)
+                                Text(
+                                  progress,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textDirection: TextDirection.ltr,
+                                  style: TextStyle(color: pal.accent, fontSize: TypeScale.caption, height: 1.45),
+                                )
+                              else if (preview != null && !open)
                                 Text(
                                   preview,
                                   maxLines: 1,
@@ -149,14 +172,24 @@ class _ToolCardState extends State<ToolCard> {
                         const SizedBox(width: 8),
                         AnimatedSwitcher(
                           duration: m.fast,
-                          child: Row(
+                          child: Container(
                             key: ValueKey(c.status),
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              statusMark,
-                              const SizedBox(width: 5),
-                              Text(l.toolStatus(c.status.name), style: TextStyle(color: failed ? pal.error : pal.muted, fontSize: 12.5)),
-                            ],
+                            padding: const EdgeInsetsDirectional.fromSTEB(Space.sm, 3, Space.sm + 2, 3),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: pal.dark ? .16 : .10),
+                              borderRadius: BorderRadius.circular(Radii.pill),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                statusMark,
+                                const SizedBox(width: Space.xs + 1),
+                                Text(
+                                  l.toolStatus(c.status.name),
+                                  style: TextStyle(color: c.status == ToolStatus.done ? pal.success : (failed ? pal.error : pal.muted), fontSize: 12),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(width: 2),
@@ -172,6 +205,13 @@ class _ToolCardState extends State<ToolCard> {
                 ),
               ),
             ),
+            if (pct != null)
+              LinearProgressIndicator(
+                value: (int.parse(pct) / 100).clamp(0, 1).toDouble(),
+                minHeight: 2,
+                color: pal.accent,
+                backgroundColor: pal.surfaceHigh,
+              ),
             if (c.status == ToolStatus.done && widget.workspace != null && imagePathsIn(c.result).isNotEmpty)
               GeneratedImages(paths: imagePathsIn(c.result), workspace: widget.workspace!),
             // AnimatedSize asserts with a zero duration, so reduced motion swaps the body directly.
@@ -193,7 +233,7 @@ class _ToolCardState extends State<ToolCard> {
   Widget _codeSection(BuildContext context, String title, String body, {bool json = false}) {
     final pal = context.pal;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 2, 14, 8),
+      padding: const EdgeInsets.fromLTRB(Space.md, 2, Space.md, Space.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -205,7 +245,7 @@ class _ToolCardState extends State<ToolCard> {
           Container(
             constraints: const BoxConstraints(maxHeight: 260),
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: pal.bg, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: pal.bg, borderRadius: BorderRadius.circular(Radii.sm)),
             child: SingleChildScrollView(
               child: SelectableText(
                 body,

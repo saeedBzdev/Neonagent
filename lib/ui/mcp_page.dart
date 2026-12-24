@@ -8,6 +8,7 @@ import 'chat_page.dart' show confirm;
 import 'motion.dart';
 import 'settings_page.dart' show SectionTitle, SettingsGroup;
 import 'theme.dart';
+import 'tokens.dart';
 
 /// Settings → MCP servers: remote tool servers the agent can use.
 class McpServersPage extends StatelessWidget {
@@ -51,7 +52,7 @@ class McpServersPage extends StatelessWidget {
                   children: [
                     for (final p in presets)
                       ListTile(
-                        leading: const Icon(Icons.bolt_rounded),
+                        leading: const IconTile(Icons.bolt_rounded),
                         title: Text(p.name),
                         subtitle: Text(p.id == 'keenable' ? l.mcpKeenableHint : p.url),
                         trailing: const Icon(Icons.add),
@@ -96,7 +97,7 @@ class McpServerTile extends StatelessWidget {
       _ => pal.muted,
     };
     return ListTile(
-      leading: Icon(Icons.extension_outlined, color: server.enabled ? pal.text : pal.muted),
+      leading: IconTile(Icons.extension_outlined, color: server.enabled ? null : pal.muted),
       title: Text(server.name),
       subtitle: Row(
         children: [

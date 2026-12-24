@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +9,7 @@ import 'core/native.dart';
 import 'core/secrets.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/chat_page.dart';
+import 'ui/launch_intro.dart';
 import 'ui/theme.dart';
 
 export 'core/app_locale.dart';
@@ -14,12 +17,22 @@ export 'core/app_locale.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Draw behind the status and navigation bars; screens pad themselves with SafeArea.
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  final state = AppState(secrets: SecureSecretStore());
-  await state.init(await const NativeBridge().filesDir());
-  // MCP servers connect in the background; a chat waits a few seconds for them at most.
-  state.mcp.ensureConnected();
-  runApp(NeonAgentApp(state: state));
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+  // The first Flutter frame (which replaces the Android splash) is the launch
+  // intro; the app initialises underneath it and fades in when ready.
+  runApp(
+    LaunchGate<AppState>(
+      init: () async {
+        final state = AppState(secrets: SecureSecretStore());
+        await state.init(await const NativeBridge().filesDir());
+        // MCP servers connect in the background; a chat waits a few seconds for them at most.
+        unawaited(state.mcp.ensureConnected());
+        return state;
+      },
+      themeOf: (s) => s.settings.theme,
+      builder: (_, state) => NeonAgentApp(state: state),
+    ),
+  );
 }
 
 class NeonAgentApp extends StatelessWidget {

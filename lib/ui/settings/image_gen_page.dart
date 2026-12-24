@@ -8,6 +8,7 @@ import '../../core/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../motion.dart';
 import '../theme.dart';
+import '../tokens.dart';
 import 'settings_widgets.dart';
 
 /// Picks which configured provider (and image model) the generate_image tool
@@ -21,10 +22,14 @@ class ImageGenPage extends StatefulWidget {
 
 class _ImageGenPageState extends State<ImageGenPage> {
   late final TextEditingController _model = TextEditingController(text: widget.state.settings.imageModel);
+  late final TextEditingController _videoModel = TextEditingController(text: widget.state.settings.videoModel);
+  late final TextEditingController _videoSeconds = TextEditingController(text: widget.state.settings.videoSeconds);
 
   @override
   void dispose() {
     _model.dispose();
+    _videoModel.dispose();
+    _videoSeconds.dispose();
     super.dispose();
   }
 
@@ -61,10 +66,11 @@ class _ImageGenPageState extends State<ImageGenPage> {
         }
 
         return Scaffold(
-          appBar: AppBar(title: Text(l.imageGen)),
+          appBar: AppBar(title: Text(l.mediaGen)),
           body: ListView(
             padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
             children: [
+              _Header(icon: Icons.image_outlined, title: l.imageGen),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 child: Text(l.imageGenHint, style: TextStyle(color: pal.muted, fontSize: 13, height: 1.6)),
@@ -111,10 +117,90 @@ class _ImageGenPageState extends State<ImageGenPage> {
                   ],
                 ),
               ),
+              const SizedBox(height: Space.xl),
+              _Header(icon: Icons.movie_creation_outlined, title: l.videoGen),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: Text(l.videoGenHint, style: TextStyle(color: pal.muted, fontSize: 13, height: 1.6)),
+              ),
+              const SizedBox(height: Space.lg),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+                child: DropdownButtonFormField<String?>(
+                  initialValue: state.providers.any((p) => p.id == st.videoProviderId) ? st.videoProviderId : null,
+                  decoration: InputDecoration(labelText: l.imageGenProvider),
+                  items: [
+                    DropdownMenuItem<String?>(value: null, child: Text(l.imageGenOff)),
+                    for (final pc in state.providers) DropdownMenuItem<String?>(value: pc.id, child: Text(pc.name)),
+                  ],
+                  onChanged: (v) {
+                    st.videoProviderId = v;
+                    state.saveSettings();
+                  },
+                ),
+              ),
+              const SizedBox(height: Space.md),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+                child: TextField(
+                  controller: _videoModel,
+                  textDirection: TextDirection.ltr,
+                  autocorrect: false,
+                  decoration: InputDecoration(labelText: l.videoGenModel, helperText: l.videoGenModelHelp),
+                  onChanged: (v) {
+                    st.videoModel = cleanConfigText(v);
+                    state.saveSettings();
+                  },
+                ),
+              ),
+              const SizedBox(height: Space.md),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+                child: TextField(
+                  controller: _videoSeconds,
+                  textDirection: TextDirection.ltr,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: l.videoGenSeconds),
+                  onChanged: (v) {
+                    final n = int.tryParse(v.trim());
+                    if (n == null || n < 1 || n > 60) return;
+                    st.videoSeconds = '$n';
+                    state.saveSettings();
+                  },
+                ),
+              ),
+              SettingsChoice<String>(
+                icon: Icons.aspect_ratio_rounded,
+                title: l.videoGenSize,
+                dense: true,
+                options: const [('1280x720', '16:9'), ('720x1280', '9:16'), ('1024x1024', '1:1')],
+                value: st.videoSize,
+                onChanged: (v) {
+                  st.videoSize = v;
+                  state.saveSettings();
+                },
+              ),
             ],
           ),
         );
       },
     );
   }
+}
+
+class _Header extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  const _Header({required this.icon, required this.title});
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(Space.gutter + 4, Space.lg, Space.gutter, 0),
+    child: Row(
+      children: [
+        IconTile(icon),
+        const SizedBox(width: Space.md),
+        Text(title, style: TextStyle(fontSize: TypeScale.title, fontWeight: FontWeight.w500, color: context.pal.text)),
+      ],
+    ),
+  );
 }

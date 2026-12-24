@@ -1,4 +1,17 @@
+import 'dart:async';
+
 import '../core/llm.dart';
+
+/// Zone key under which the agent puts a `void Function(String)` that shows a
+/// running tool's progress on its card (see [reportToolProgress]).
+const kToolProgressKey = #neonToolProgress;
+
+/// Shows [note] (e.g. "rendering 40%") on the running tool's card. No-op
+/// outside an agent run.
+void reportToolProgress(String note) {
+  final f = Zone.current[kToolProgressKey];
+  if (f is void Function(String)) f(note);
+}
 
 /// Thrown by a tool to return a short error string to the model.
 class ToolFailure implements Exception {

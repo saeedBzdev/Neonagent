@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import 'attachments.dart';
 import 'motion.dart';
 import 'theme.dart';
+import 'tokens.dart';
 
 /// Chat composer: a floating pill on the canvas (soft filled surface, no
 /// border or glow) with an attach button, a growing text field and a send
@@ -97,7 +98,9 @@ class _ComposerState extends State<Composer> {
           child: Container(
             decoration: BoxDecoration(
               color: pal.surface,
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(Radii.xl),
+              // Dark: a hairline instead of the shadow, so the pill reads the same in both themes.
+              border: pal.dark ? Border.all(color: pal.line) : null,
               boxShadow: [
                 // Light only: a soft, offset shadow lifts the pill off the white page.
                 if (!pal.dark) BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 16, offset: const Offset(0, 4)),
@@ -283,9 +286,9 @@ class _SendStopButton extends StatelessWidget {
                   duration: m.fast,
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: enabled ? pal.text : pal.surfaceHigh),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: enabled ? pal.accent : pal.surfaceHigh),
                   // Upward arrow: direction-neutral, so it reads the same in RTL and LTR.
-                  child: Icon(Icons.arrow_upward_rounded, size: 22, color: enabled ? pal.bg : pal.muted),
+                  child: Icon(Icons.arrow_upward_rounded, size: 22, color: enabled ? pal.onAccent : pal.muted),
                 ),
               ),
             ),

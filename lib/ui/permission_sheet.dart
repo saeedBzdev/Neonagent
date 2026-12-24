@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import 'chat_page.dart' show toolIcon, toolTitle;
 import 'motion.dart';
 import 'theme.dart';
+import 'tokens.dart';
 
 /// What a tool call will do, exactly as it will run: the command for
 /// `shell`, host and command for `ssh_run`, otherwise the arguments as
@@ -155,7 +156,7 @@ class _PermissionSheetState extends State<PermissionSheet> {
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .35),
             child: Container(
               key: const ValueKey('perm-args'),
-              decoration: BoxDecoration(color: pal.surfaceHigh, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: pal.surfaceHigh, borderRadius: BorderRadius.circular(Radii.sm)),
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(12),
                 child: SelectableText(
@@ -324,12 +325,7 @@ class _ToolMark extends StatelessWidget {
         opacity: v,
         child: Transform.scale(scale: .9 + .1 * v, child: child),
       ),
-      child: Container(
-        width: 56,
-        height: 56,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: .12)),
-        child: Icon(icon, color: color, size: 26),
-      ),
+      child: IconTile(icon, size: 56, color: color, background: color.withValues(alpha: .12)),
     );
   }
 }

@@ -21,6 +21,9 @@ class ToolCallRec {
   /// e.g. Gemini's `{"google": {"thought_signature": …}}`). Echoed back unchanged.
   Map<String, dynamic>? extra;
 
+  /// Live progress of a running long tool (not stored).
+  String? progress;
+
   ToolCallRec({required this.id, required this.name, this.args = '', this.status = ToolStatus.pending, this.result, this.extra});
 
   Map<String, dynamic> toJson() => {
@@ -512,6 +515,13 @@ class AppSettings {
   String? imageProviderId;
   String imageModel;
 
+  /// Video generation (OpenAI-style `/videos`): provider id, model and the
+  /// default clip length / size. Empty provider or model = off.
+  String? videoProviderId;
+  String videoModel;
+  String videoSeconds;
+  String videoSize;
+
   AppSettings({
     this.language = 'system',
     this.theme = 'system',
@@ -523,6 +533,10 @@ class AppSettings {
     Map<String, ToolPolicy>? policies,
     this.imageProviderId,
     this.imageModel = '',
+    this.videoProviderId,
+    this.videoModel = '',
+    this.videoSeconds = '8',
+    this.videoSize = '1280x720',
     Map<String, String>? mcpPins,
   }) : policies = policies ?? {},
        mcpPins = mcpPins ?? {};
@@ -550,6 +564,10 @@ class AppSettings {
     'policies': policies.map((k, v) => MapEntry(k, v.name)),
     if (imageProviderId != null) 'imageProviderId': imageProviderId,
     'imageModel': imageModel,
+    if (videoProviderId != null) 'videoProviderId': videoProviderId,
+    'videoModel': videoModel,
+    'videoSeconds': videoSeconds,
+    'videoSize': videoSize,
     if (mcpPins.isNotEmpty) 'mcpPins': mcpPins,
   };
 
@@ -568,6 +586,10 @@ class AppSettings {
     },
     imageProviderId: j['imageProviderId'] as String?,
     imageModel: j['imageModel'] as String? ?? '',
+    videoProviderId: j['videoProviderId'] as String?,
+    videoModel: j['videoModel'] as String? ?? '',
+    videoSeconds: j['videoSeconds'] as String? ?? '8',
+    videoSize: j['videoSize'] as String? ?? '1280x720',
     mcpPins: {for (final e in (j['mcpPins'] as Map? ?? {}).entries) e.key as String: e.value.toString()},
   );
 }

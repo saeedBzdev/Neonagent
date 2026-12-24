@@ -125,6 +125,7 @@ class LFa extends L {
       'web_search': 'جستجوی وب',
       'fetch_url': 'خواندن صفحهٔ وب',
       'generate_image': 'ساخت تصویر',
+      'generate_video': 'ساخت ویدیو',
       'file_list': 'فهرست فایل‌ها',
       'file_read': 'خواندن فایل',
       'file_write': 'نوشتن فایل',
@@ -775,4 +776,60 @@ class LFa extends L {
   @override
   String get mcpKeenableHint =>
       'جستجو و خواندن وب. جستجوی داخلی برنامه از قبل با Keenable کار می‌کند، پس فقط ابزارهای اضافه‌اش اضافه می‌شوند.';
+
+  @override
+  String get videoGen => 'ساخت ویدیو';
+
+  @override
+  String get mediaGen => 'ساخت تصویر و ویدیو';
+
+  @override
+  String get videoGenModel => 'نام مدل ویدیو';
+
+  @override
+  String get videoGenModelHelp =>
+      'مدلی که سرویس برای ‎/videos‎ پشتیبانی می‌کند';
+
+  @override
+  String get videoGenSeconds => 'مدت پیش‌فرض (ثانیه)';
+
+  @override
+  String get videoGenSize => 'اندازهٔ پیش‌فرض';
+
+  @override
+  String get videoGenHint =>
+      'ابزار «ساخت ویدیو» از API ناهمگام ‎/videos‎ به سبک OpenAI استفاده می‌کند: ساخت کار، پیگیری پیشرفت (تا ۱۰ دقیقه، قابل لغو) و دریافت فایل MP4 با همان کلید API. هر ویدیو هزینه دارد، پس هر بار از شما اجازه می‌گیرد.';
+
+  @override
+  String get artifactVideo => 'ویدیو';
+
+  @override
+  String get play => 'پخش';
+
+  @override
+  String get pause => 'توقف';
+
+  @override
+  String get mediaLoadFailed => 'نمایش این فایل ممکن نشد';
+
+  @override
+  String get videoLoading => 'در حال آماده‌سازی ویدیو…';
+
+  @override
+  String get groupModels => 'مدل‌ها';
+
+  @override
+  String get groupTools => 'ابزارها و دسترسی';
+
+  @override
+  String get groupPersonal => 'شخصی‌سازی';
+
+  @override
+  String get chatsToday => 'امروز';
+
+  @override
+  String get chatsEarlier => 'قبل‌تر';
+
+  @override
+  String get tapToSkip => 'برای رد شدن لمس کنید';
 }

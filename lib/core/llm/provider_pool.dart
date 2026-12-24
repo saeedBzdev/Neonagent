@@ -48,7 +48,9 @@ class TurnResult {
 
   /// Message-level `extra_content` (see [ChatMessage.extra]).
   final Map<String, dynamic>? extra;
-  TurnResult(this.content, this.reasoning, this.toolCalls, this.providerName, this.finishReason, {this.extra});
+  /// Images the model returned inline (data URIs / https URLs); saved by the agent.
+  final List<String> images;
+  TurnResult(this.content, this.reasoning, this.toolCalls, this.providerName, this.finishReason, {this.extra, this.images = const []});
 }
 
 typedef KeyLookup = Future<String?> Function(String providerId);
@@ -225,7 +227,7 @@ class ProviderPool {
         }
       }
       if (cancel.isCancelled) throw CancelledException();
-      return TurnResult(acc.content.toString(), acc.reasoning.toString(), acc.toolCalls, p.name, acc.finishReason, extra: acc.messageExtra);
+      return TurnResult(acc.content.toString(), acc.reasoning.toString(), acc.toolCalls, p.name, acc.finishReason, extra: acc.messageExtra, images: List.of(acc.images));
     } finally {
       offCancel();
       client.close();

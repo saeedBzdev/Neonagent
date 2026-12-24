@@ -40,7 +40,7 @@
   "errorPrefix": "خطا در دریافت پاسخ:",
   "arguments": "ورودی",
   "result": "نتیجه",
-  "toolLabel": "{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} other{{name}}}",
+  "toolLabel": "{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} other{{name}}}",
   "@toolLabel": {
     "placeholders": {
       "name": {
@@ -315,5 +315,23 @@
   "copyError": "کپی خطا",
   "showMore": "بیشتر",
   "showLess": "کمتر",
-  "mcpKeenableHint": "جستجو و خواندن وب. جستجوی داخلی برنامه از قبل با Keenable کار می‌کند، پس فقط ابزارهای اضافه‌اش اضافه می‌شوند."
+  "mcpKeenableHint": "جستجو و خواندن وب. جستجوی داخلی برنامه از قبل با Keenable کار می‌کند، پس فقط ابزارهای اضافه‌اش اضافه می‌شوند.",
+  "videoGen": "ساخت ویدیو",
+  "mediaGen": "ساخت تصویر و ویدیو",
+  "videoGenModel": "نام مدل ویدیو",
+  "videoGenModelHelp": "مدلی که سرویس برای ‎/videos‎ پشتیبانی می‌کند",
+  "videoGenSeconds": "مدت پیش‌فرض (ثانیه)",
+  "videoGenSize": "اندازهٔ پیش‌فرض",
+  "videoGenHint": "ابزار «ساخت ویدیو» از API ناهمگام ‎/videos‎ به سبک OpenAI استفاده می‌کند: ساخت کار، پیگیری پیشرفت (تا ۱۰ دقیقه، قابل لغو) و دریافت فایل MP4 با همان کلید API. هر ویدیو هزینه دارد، پس هر بار از شما اجازه می‌گیرد.",
+  "artifactVideo": "ویدیو",
+  "play": "پخش",
+  "pause": "توقف",
+  "mediaLoadFailed": "نمایش این فایل ممکن نشد",
+  "videoLoading": "در حال آماده‌سازی ویدیو…",
+  "groupModels": "مدل‌ها",
+  "groupTools": "ابزارها و دسترسی",
+  "groupPersonal": "شخصی‌سازی",
+  "chatsToday": "امروز",
+  "chatsEarlier": "قبل‌تر",
+  "tapToSkip": "برای رد شدن لمس کنید"
 }

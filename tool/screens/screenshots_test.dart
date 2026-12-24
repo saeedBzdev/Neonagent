@@ -4,6 +4,7 @@
 // brightness, so these also show the app following the system theme.
 // All data is fictional. DejaVu Sans Mono (tool/screens/fonts) is loaded only
 // here so code blocks render in golden tests; the APK uses the system monospace.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ import 'package:neonagent/core/llm.dart';
 import 'package:neonagent/core/models.dart';
 import 'package:neonagent/core/secrets.dart';
 import 'package:neonagent/main.dart';
+import 'package:neonagent/ui/launch_intro.dart';
 import 'package:neonagent/ui/mcp_page.dart';
 import 'package:neonagent/ui/settings_page.dart';
 import 'package:path/path.dart' as p;
@@ -135,6 +137,34 @@ Chat enChat() => Chat(
 );
 
 /// A chat where the agent built a small website (files really exist in the workspace).
+Future<Chat> mediaChat(AppState s) async {
+  Directory(p.join(s.workspaceDir, 'images')).createSync(recursive: true);
+  Directory(p.join(s.workspaceDir, 'videos')).createSync(recursive: true);
+  File('tool/screens/fixtures/sunset.jpg').copySync(p.join(s.workspaceDir, 'images', 'chat_sunset_1.jpg'));
+  File(p.join(s.workspaceDir, 'videos', 'video_beach.mp4')).writeAsBytesSync(List.filled(3 * 1024 * 1024 + 4096, 0));
+  return Chat(
+    title: 'غروب ساحل',
+    messages: [
+      ChatMessage(role: 'user', content: 'یک تصویر از غروب آفتاب روی دریا بساز و یک ویدیوی کوتاه از موج‌ها هم درست کن.'),
+      ChatMessage(
+        role: 'assistant',
+        provider: 'Vaaya',
+        content: 'تصویر غروب آماده است. ویدیو هم ساخته شد؛ برای پخش روی آن بزنید.',
+        toolCalls: [
+          ToolCallRec(
+            id: 'v1',
+            name: 'generate_video',
+            args: '{"prompt": "slow waves at sunset, wide shot", "seconds": "8"}',
+            status: ToolStatus.done,
+            result: 'Generated a video with vid-1, saved in the workspace:\nvideo: videos/video_beach.mp4',
+          ),
+        ],
+        artifacts: ['images/chat_sunset_1.jpg', 'videos/video_beach.mp4'],
+      ),
+    ],
+  );
+}
+
 Future<Chat> siteChat(AppState s) async {
   final dir = Directory(p.join(s.workspaceDir, 'cafe-site'))..createSync(recursive: true);
   File(p.join(dir.path, 'index.html')).writeAsStringSync(
@@ -262,6 +292,46 @@ void main() {
           await tester.pumpAndSettle();
         },
       );
+    });
+
+    testWidgets('$tag – Persian chat with image + video cards', (tester) async {
+      late AppState s;
+      late Chat c;
+      await tester.runAsync(() async {
+        s = await seeded('fa');
+        c = await mediaChat(s);
+      });
+      s.chats[c.id] = c;
+      s.openChat(c.id);
+      await shot(
+        tester,
+        NeonAgentApp(state: s),
+        'media-$tag.png',
+        brightness: b,
+        after: () async {
+          // Let the real image decode finish (fake time does not run it).
+          for (var i = 0; i < 6; i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
+            await tester.pump();
+          }
+          await tester.pumpAndSettle();
+          await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+
+    testWidgets('$tag – launch intro frame', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.625;
+      tester.platformDispatcher.platformBrightnessTestValue = b;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      final never = Completer<int>();
+      await tester.pumpWidget(LaunchGate<int>(init: () => never.future, builder: (_, _) => const SizedBox()));
+      await tester.pump(const Duration(milliseconds: 1500));
+      await expectLater(find.byType(LaunchIntro), matchesGoldenFile('../../shots/splash-$tag.png'));
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('$tag – Persian attach sheet', (tester) async {

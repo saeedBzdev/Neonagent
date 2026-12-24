@@ -7,7 +7,7 @@ import 'models.dart';
 
 /// What the agent made in a turn: a file in the app workspace the chat can
 /// preview and open (a website, an image, a document, code…).
-enum ArtifactKind { html, image, markdown, code, text, pdf, other }
+enum ArtifactKind { html, image, video, markdown, code, text, pdf, other }
 
 const _codeExt = {
   'dart', 'py', 'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'java', 'kt', 'kts', 'c', 'h', 'cc', 'cpp', 'hpp', 'cs', 'go', 'rs', //
@@ -16,12 +16,14 @@ const _codeExt = {
 };
 const _textExt = {'txt', 'csv', 'tsv', 'log', 'srt', 'vtt', 'env', 'properties', 'tex'};
 const _imageExt = {'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'};
+const _videoExt = {'mp4', 'webm', 'mov', 'm4v', '3gp', 'mkv'};
 
 ArtifactKind artifactKindOf(String path) {
   final ext = p.extension(path).toLowerCase().replaceFirst('.', '');
   final base = p.basename(path).toLowerCase();
   if (ext == 'html' || ext == 'htm') return ArtifactKind.html;
   if (_imageExt.contains(ext)) return ArtifactKind.image;
+  if (_videoExt.contains(ext)) return ArtifactKind.video;
   if (ext == 'md' || ext == 'markdown') return ArtifactKind.markdown;
   if (ext == 'pdf') return ArtifactKind.pdf;
   if (_codeExt.contains(ext) || _codeExt.contains(base)) return ArtifactKind.code;
@@ -56,6 +58,10 @@ String mimeOfPath(String path) => switch (p.extension(path).toLowerCase()) {
   '.mp3' => 'audio/mpeg',
   '.mp4' => 'video/mp4',
   '.webm' => 'video/webm',
+  '.mov' => 'video/quicktime',
+  '.m4v' => 'video/x-m4v',
+  '.3gp' => 'video/3gpp',
+  '.mkv' => 'video/x-matroska',
   '.zip' => 'application/zip',
   '.docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

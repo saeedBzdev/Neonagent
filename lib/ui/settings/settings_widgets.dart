@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../motion.dart';
 import '../theme.dart';
+import '../tokens.dart';
 
 /// Small muted label above a group of settings.
 class SectionTitle extends StatelessWidget {
@@ -12,10 +13,10 @@ class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key});
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.fromSTEB(32, 28, 24, 10),
+    padding: const EdgeInsetsDirectional.fromSTEB(Space.xxl, Space.xl + 4, Space.xl, Space.sm + 2),
     child: Text(
       text,
-      style: TextStyle(color: context.pal.muted, fontWeight: FontWeight.w500, fontSize: 13.5),
+      style: TextStyle(color: context.pal.accent, fontWeight: FontWeight.w600, fontSize: TypeScale.label, letterSpacing: .2),
     ),
   );
 }
@@ -29,15 +30,15 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final pal = context.pal;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
       child: Material(
         color: pal.surface,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(Radii.xl - 4),
         clipBehavior: Clip.antiAlias,
         child: Column(
           children: [
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) Divider(height: 1, indent: 56, endIndent: 16, color: pal.dark ? pal.line : pal.bg.withValues(alpha: .9)),
+              if (i > 0) Divider(height: 1, indent: 68, endIndent: Space.lg, color: pal.dark ? pal.line : pal.bg.withValues(alpha: .9)),
               children[i],
             ],
           ],
@@ -74,8 +75,8 @@ class SettingsChoice<T> extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: pal.muted, size: 24),
-              const SizedBox(width: 16),
+              IconTile(icon),
+              const SizedBox(width: Space.lg),
               Expanded(
                 child: Text(
                   title,

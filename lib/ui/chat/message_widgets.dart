@@ -12,6 +12,7 @@ import '../error_text.dart';
 import '../markdown_extras.dart';
 import '../motion.dart';
 import '../theme.dart';
+import '../tokens.dart';
 import 'chat_text.dart';
 import 'tool_card.dart';
 
@@ -57,8 +58,17 @@ class UserBubble extends StatelessWidget {
               alignment: AlignmentDirectional.centerEnd,
               child: Container(
                 constraints: BoxConstraints(maxWidth: maxW),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                decoration: BoxDecoration(color: pal.userBubble, borderRadius: BorderRadius.circular(22)),
+                padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md - 1),
+                decoration: BoxDecoration(
+                  color: pal.userBubble,
+                  // Softer "tail" corner on the sender's side (follows RTL / LTR).
+                  borderRadius: const BorderRadiusDirectional.only(
+                    topStart: Radius.circular(Radii.lg + 2),
+                    topEnd: Radius.circular(Radii.lg + 2),
+                    bottomStart: Radius.circular(Radii.lg + 2),
+                    bottomEnd: Radius.circular(Space.sm - 2),
+                  ),
+                ),
                 child: SelectableText(
                   msg.content,
                   textDirection: dirOf(msg.content, dir),
@@ -110,7 +120,7 @@ class AssistantBlock extends StatelessWidget {
           if (msg.reasoning.isNotEmpty) _Reasoning(text: msg.reasoning),
           for (final t in msg.toolCalls)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: Space.sm),
               child: ToolCard(call: t, workspace: workspace),
             ),
           if (msg.content.isNotEmpty)
@@ -122,7 +132,7 @@ class AssistantBlock extends StatelessWidget {
             ),
           for (final a in msg.artifacts)
             Padding(
-              padding: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.only(top: Space.md),
               child: ArtifactCard(key: ValueKey('art-$a'), path: a, workspace: workspace),
             ),
           if (working)
@@ -152,9 +162,18 @@ class AssistantBlock extends StatelessWidget {
                   if (canRegenerate) _SmallAction(tooltip: l.regenerate, icon: Icons.refresh_rounded, onTap: onRegenerate),
                   const Spacer(),
                   if (msg.provider != null)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 4),
-                      child: Text(msg.provider!, style: TextStyle(color: pal.muted, fontSize: 12)),
+                    Container(
+                      margin: const EdgeInsetsDirectional.only(end: Space.xs),
+                      padding: const EdgeInsets.symmetric(horizontal: Space.sm + 2, vertical: 3),
+                      decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(Radii.pill)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.auto_awesome_rounded, size: 12, color: pal.accent),
+                          const SizedBox(width: Space.xs + 1),
+                          Text(msg.provider!, style: TextStyle(color: pal.muted, fontSize: 12)),
+                        ],
+                      ),
                     ),
                 ],
               ),

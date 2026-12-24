@@ -12,6 +12,7 @@ import '../chat/dialogs.dart';
 import '../error_text.dart';
 import '../motion.dart';
 import '../theme.dart';
+import '../tokens.dart';
 
 class ProvidersPage extends StatelessWidget {
   final AppState state;
@@ -108,13 +109,13 @@ class ProvidersPage extends StatelessWidget {
             ),
             for (final pr in kPresets)
               ListTile(
-                leading: const Icon(Icons.bolt),
+                leading: const IconTile(Icons.bolt),
                 title: Text(pr.name),
                 subtitle: Text(pr.model, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis),
                 onTap: () => Navigator.pop(ctx, pr),
               ),
             ListTile(
-              leading: const Icon(Icons.add_link),
+              leading: const IconTile(Icons.add_link),
               title: Text(l.customProvider),
               subtitle: Text(l.customProviderSubtitle),
               onTap: () => Navigator.pop(ctx, 'custom'),

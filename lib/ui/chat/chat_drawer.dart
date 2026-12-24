@@ -8,6 +8,7 @@ import '../../core/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../motion.dart';
 import '../theme.dart';
+import '../tokens.dart';
 import 'dialogs.dart';
 
 // --------------------------------------------------------------------------- drawer
@@ -29,10 +30,16 @@ class ChatDrawer extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(24, 18, 16, 14),
-              child: Text(
-                l.appTitle,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: pal.text),
+              padding: const EdgeInsetsDirectional.fromSTEB(Space.xl - 2, Space.lg + 2, Space.lg, Space.md + 2),
+              child: Row(
+                children: [
+                  const NeonMark(size: 30, glow: .35),
+                  const SizedBox(width: Space.md - 2),
+                  Text(
+                    l.appTitle,
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: pal.text),
+                  ),
+                ],
               ),
             ),
             _DrawerAction(
@@ -45,23 +52,35 @@ class ChatDrawer extends StatelessWidget {
                 Navigator.pop(context);
               },
             ),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(28, 22, 16, 6),
-              child: Text(
-                l.recentChats,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: pal.muted),
-              ),
-            ),
+            const SizedBox(height: Space.sm),
             Expanded(
               child: list.isEmpty
                   ? Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(28, 8, 16, 8),
+                      padding: const EdgeInsetsDirectional.fromSTEB(Space.xxl - 4, Space.lg, Space.lg, Space.sm),
                       child: Text(l.noChats, style: TextStyle(color: pal.muted, fontSize: 14)),
                     )
-                  : ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      itemCount: list.length,
-                      itemBuilder: (context, i) => _ChatRow(state: state, chat: list[i]),
+                  : Builder(
+                      builder: (context) {
+                        // Grouped by day: Today, then Earlier.
+                        final now = DateTime.now();
+                        bool today(Chat c) => c.updatedAt.year == now.year && c.updatedAt.month == now.month && c.updatedAt.day == now.day;
+                        final items = <Object>[];
+                        final t = list.where(today).toList(), e = list.where((c) => !today(c)).toList();
+                        if (t.isNotEmpty) items.addAll([l.chatsToday, ...t]);
+                        if (e.isNotEmpty) items.addAll([t.isEmpty ? l.recentChats : l.chatsEarlier, ...e]);
+                        return ListView.builder(
+                          padding: const EdgeInsets.only(bottom: Space.sm),
+                          itemCount: items.length,
+                          itemBuilder: (context, i) => switch (items[i]) {
+                            final String h => Padding(
+                              padding: const EdgeInsetsDirectional.fromSTEB(Space.xxl - 4, Space.lg, Space.lg, Space.xs + 2),
+                              child: Text(h, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: pal.muted)),
+                            ),
+                            final Chat c => _ChatRow(state: state, chat: c),
+                            _ => const SizedBox.shrink(),
+                          },
+                        );
+                      },
                     ),
             ),
             Divider(height: 1, indent: 24, endIndent: 24, color: pal.line),
@@ -95,7 +114,7 @@ class _DrawerAction extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Material(
-        color: filled ? (pal.dark ? pal.surfaceHigh : pal.surface) : Colors.transparent,
+        color: filled ? pal.accentSoft : Colors.transparent,
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -105,12 +124,12 @@ class _DrawerAction extends StatelessWidget {
             child: Row(
               children: [
                 const SizedBox(width: 16),
-                Icon(icon, size: 22, color: pal.text),
+                Icon(icon, size: 22, color: filled ? pal.accent : pal.text),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     label,
-                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: pal.text),
+                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w500, color: filled ? pal.accent : pal.text),
                   ),
                 ),
               ],
