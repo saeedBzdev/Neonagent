@@ -80,6 +80,61 @@ void main() {
       expect(fileContains(File(p.join(db.path, 'config_enc.hive')), 'PlainTextCanary'), isFalse);
     });
 
+    test('a lost key: data reset, a new key saved and verified, user notice flagged once', () async {
+      final d = tempDir();
+      final secrets = MemorySecretStore();
+      final s = AppState(secrets: secrets);
+      await s.init(d.path);
+      final c = Chat(title: 'before');
+      s.chats[c.id] = c;
+      await s.restoreChat(c);
+      expect(s.pendingDataResetNotice, isFalse); // fresh install: nothing to tell
+      final oldKey = secrets.data[AppState.kDbKeyId];
+      await Hive.close();
+
+      secrets.data.remove(AppState.kDbKeyId); // Keystore lost the key
+      final s2 = AppState(secrets: secrets);
+      await s2.init(d.path);
+      expect(s2.chats, isEmpty);
+      final newKey = secrets.data[AppState.kDbKeyId];
+      expect(newKey, isNotNull);
+      expect(newKey, isNot(oldKey));
+      expect(base64Decode(newKey!), hasLength(32));
+      expect(s2.pendingDataResetNotice, isTrue);
+
+      // The new key really opens the new boxes on the next launch; notice shows once.
+      final c2 = Chat(title: 'after');
+      s2.chats[c2.id] = c2;
+      await s2.restoreChat(c2);
+      await s2.ackDataResetNotice();
+      expect(s2.pendingDataResetNotice, isFalse);
+      await Hive.close();
+      final s3 = AppState(secrets: secrets);
+      await s3.init(d.path);
+      expect(s3.chats.containsKey(c2.id), isTrue);
+      expect(s3.pendingDataResetNotice, isFalse);
+      expect(secrets.data[AppState.kDbKeyId], newKey);
+    });
+
+    test('an unreadable or malformed key is replaced the same way', () async {
+      final d = tempDir();
+      final s = AppState(secrets: MemorySecretStore());
+      await s.init(d.path);
+      await Hive.close();
+      final broken = _ThrowingOnceStore();
+      final s2 = AppState(secrets: broken);
+      await s2.init(d.path);
+      expect(s2.pendingDataResetNotice, isTrue);
+      expect(base64Decode(broken.data[AppState.kDbKeyId]!), hasLength(32));
+      await Hive.close();
+
+      final bad = MemorySecretStore()..data[AppState.kDbKeyId] = 'not-a-key';
+      final s3 = AppState(secrets: bad);
+      await s3.init(d.path);
+      expect(s3.pendingDataResetNotice, isTrue);
+      expect(base64Decode(bad.data[AppState.kDbKeyId]!), hasLength(32));
+    });
+
     test('a lost key starts empty instead of crashing', () async {
       final d = tempDir();
       final s = AppState(secrets: MemorySecretStore());
@@ -93,4 +148,17 @@ void main() {
       expect(s2.chats.containsKey(c.id), isFalse);
     });
   });
+}
+
+/// Secure storage whose first read fails (a Keystore entry it cannot decrypt).
+class _ThrowingOnceStore extends MemorySecretStore {
+  bool _failed = false;
+  @override
+  Future<String?> read(String key) async {
+    if (!_failed) {
+      _failed = true;
+      throw Exception('BadPaddingException');
+    }
+    return super.read(key);
+  }
 }

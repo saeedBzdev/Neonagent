@@ -387,8 +387,9 @@ class _SiteWebViewState extends State<SiteWebView> {
                 case PreviewNav.stay:
                   return NavigationDecision.navigate;
                 case PreviewNav.external:
-                  // Links out open in the browser (full view only).
-                  if (widget.interactive) const NativeBridge().openUrl(r.url);
+                  // Links out never load in the preview; a top-level one opens in
+                  // the browser (full view only). Sub-frames never open anything.
+                  if (widget.interactive && r.isMainFrame) const NativeBridge().openUrl(r.url);
                   return NavigationDecision.prevent;
                 case PreviewNav.block:
                   return NavigationDecision.prevent;

@@ -180,6 +180,7 @@ STRINGS = {
  'denyAddHint': ('مثلاً com.example.bank', 'e.g. com.example.bank', None),
  'writing': ('در حال نوشتن…', 'Writing…', None),
  'chatDeleted': ('گفتگو حذف شد', 'Chat deleted', None),
+ 'dataResetNotice': ('داده‌های محلی رمزگشایی نشد و بازنشانی شد.', "Local data couldn't be decrypted and was reset.", None),
  'undo': ('بازگردانی', 'Undo', None),
  'riskHigh': ('حساس: می‌تواند روی گوشی یا سرور شما تغییر ایجاد کند', 'Sensitive: can change things on your phone or servers', None),
  'riskNormal': ('فقط خواندنی یا کم‌خطر', 'Read-only or low risk', None),

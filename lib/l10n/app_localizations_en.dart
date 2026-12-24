@@ -452,6 +452,10 @@ class LEn extends L {
   String get chatDeleted => 'Chat deleted';
 
   @override
+  String get dataResetNotice =>
+      'Local data couldn\'t be decrypted and was reset.';
+
+  @override
   String get undo => 'Undo';
 
   @override

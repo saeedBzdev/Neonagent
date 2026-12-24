@@ -120,6 +120,7 @@
   "denyAddHint": "e.g. com.example.bank",
   "writing": "Writing…",
   "chatDeleted": "Chat deleted",
+  "dataResetNotice": "Local data couldn't be decrypted and was reset.",
   "undo": "Undo",
   "riskHigh": "Sensitive: can change things on your phone or servers",
   "riskNormal": "Read-only or low risk",

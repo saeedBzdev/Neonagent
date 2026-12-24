@@ -451,6 +451,9 @@ class LFa extends L {
   String get chatDeleted => 'گفتگو حذف شد';
 
   @override
+  String get dataResetNotice => 'داده‌های محلی رمزگشایی نشد و بازنشانی شد.';
+
+  @override
   String get undo => 'بازگردانی';
 
   @override

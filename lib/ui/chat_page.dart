@@ -51,6 +51,15 @@ class _ChatPageState extends State<ChatPage> {
     super.initState();
     s.gate.ask = _ask;
     s.addListener(_autoscroll);
+    if (s.pendingDataResetNotice) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(L.of(context).dataResetNotice), duration: const Duration(seconds: 6)),
+        );
+        s.ackDataResetNotice();
+      });
+    }
   }
 
   @override

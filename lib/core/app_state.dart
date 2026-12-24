@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -94,6 +95,7 @@ class AppState extends ChangeNotifier {
     final cipher = HiveAesCipher(await _dbKey());
     _cfg = await openEncryptedBox('config', cipher);
     _chats = await openEncryptedBox('chats', cipher);
+    if (_dataWasReset) await _cfg.put(kDataResetNoticeKey, '1');
     final s = _cfg.get('settings');
     if (s != null) settings = AppSettings.fromJson(jsonDecode(s) as Map<String, dynamic>);
     final pr = _cfg.get('providers');
@@ -132,17 +134,62 @@ class AppState extends ChangeNotifier {
   /// Secure-storage id of the 32-byte Hive encryption key.
   static const kDbKeyId = 'hive:key';
 
-  /// The database key from secure storage (Android Keystore); made on first launch.
+  /// Config entry set when the encrypted data had to be reset (key lost);
+  /// the chat screen shows a one-time notice and clears it.
+  static const kDataResetNoticeKey = 'notice:dataReset';
+
+  bool _dataWasReset = false;
+
+  /// True until the user has seen the "local data was reset" notice.
+  bool get pendingDataResetNotice => _ready && _cfg.get(kDataResetNoticeKey) == '1';
+
+  Future<void> ackDataResetNotice() async {
+    if (_ready) await _cfg.delete(kDataResetNoticeKey);
+  }
+
+  static void _dbLog(String msg) {
+    developer.log(msg, name: 'NeonAgent.db', level: 900); // WARNING
+    debugPrint('[NeonAgent.db] $msg');
+  }
+
+  /// The database key from secure storage (Android Keystore); made on first
+  /// launch. When encrypted boxes exist but the key is missing or unreadable
+  /// (Keystore reset, restore to another device), the old data cannot be
+  /// decrypted: it is deleted, a new key is saved (and read back to verify),
+  /// and the user gets a one-time notice.
   Future<List<int>> _dbKey() async {
-    final saved = await secrets.read(kDbKeyId);
+    String? saved;
+    try {
+      saved = await secrets.read(kDbKeyId);
+    } catch (e) {
+      _dbLog('reading the database key failed (${e.runtimeType})');
+    }
     if (saved != null) {
       try {
         final k = base64Decode(saved);
         if (k.length == 32) return k;
       } catch (_) {}
+      _dbLog('the saved database key is malformed');
+    }
+    final hadData = await Hive.boxExists('config_enc') || await Hive.boxExists('chats_enc');
+    if (hadData) {
+      _dbLog('encrypted boxes exist but their key is missing or unreadable; resetting local data with a new key');
+      await Hive.deleteBoxFromDisk('config_enc');
+      await Hive.deleteBoxFromDisk('chats_enc');
+      _dataWasReset = true;
     }
     final k = Hive.generateSecureKey();
-    await secrets.write(kDbKeyId, base64Encode(k));
+    final encoded = base64Encode(k);
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        await secrets.delete(kDbKeyId); // drop a corrupt or unreadable entry first
+        await secrets.write(kDbKeyId, encoded);
+        if (await secrets.read(kDbKeyId) == encoded) return k;
+      } catch (e) {
+        _dbLog('saving the database key failed (${e.runtimeType})');
+      }
+    }
+    _dbLog('the new database key could not be verified in secure storage; data may not survive a restart');
     return k;
   }
 

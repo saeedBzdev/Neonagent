@@ -343,6 +343,75 @@ void main() {
       );
     });
 
+    test('every redirect hop is checked: literal IPs, local names and DNS-to-local are blocked', () async {
+      for (final target in [
+        'http://127.0.0.1:8080/admin',
+        'http://localhost/',
+        'http://[::1]/',
+        'http://[::ffff:127.0.0.1]/',
+        'http://10.0.0.1/',
+        'http://192.168.1.1/',
+        'http://169.254.169.254/latest/meta-data',
+        'http://[fe80::1]/',
+        'http://printer.local/',
+        'http://router.lan/', // name that resolves to 192.168.1.1
+        'http://rebind.example/', // name that resolves to 127.0.0.1
+      ]) {
+        final hits = <String>[];
+        final tool = FetchUrlTool(
+          client: () => MockClient((r) async {
+            hits.add(r.url.host);
+            if (r.url.host == 'saeedbzdev.cv' || r.url.host == 'api.keenable.ai') return http.Response('', 500);
+            // public.example -> hop.example (public) -> the local target
+            if (r.url.host == 'public.example') return http.Response('', 301, headers: {'location': 'https://hop.example/next'});
+            if (r.url.host == 'hop.example') return http.Response('', 307, headers: {'location': target});
+            return http.Response('internal secret', 200, headers: {'content-type': 'text/plain'});
+          }),
+          lookup: fakeDns,
+        );
+        await expectLater(
+          tool.run({'url': 'https://public.example/r'}, CancelToken()),
+          throwsA(isA<ToolFailure>().having((e) => e.message, 'm', startsWith('blocked'))),
+          reason: target,
+        );
+        final local = Uri.parse(target).host;
+        expect(hits, isNot(contains(local)), reason: 'no request may reach $target');
+        expect(hits, containsAllInOrder(['public.example', 'hop.example']), reason: target);
+      }
+    });
+
+    test('a redirect hop to a local address asks the user each time; a no stops it', () async {
+      final asked = <Uri>[];
+      var answer = false;
+      final hits = <String>[];
+      final tool = FetchUrlTool(
+        client: () => MockClient((r) async {
+          hits.add(r.url.host);
+          if (r.url.host == 'saeedbzdev.cv' || r.url.host == 'api.keenable.ai') return http.Response('', 500);
+          if (r.url.host == 'public.example') return http.Response('', 302, headers: {'location': 'http://router.lan/status'});
+          if (r.url.host == 'router.lan') return http.Response('', 302, headers: {'location': 'http://127.0.0.1:9000/'});
+          return http.Response('local ok', 200, headers: {'content-type': 'text/plain'});
+        }),
+        lookup: fakeDns,
+        allowLocal: (u, _) async {
+          asked.add(u);
+          return answer;
+        },
+      );
+      await expectLater(tool.run({'url': 'https://public.example/r'}, CancelToken()), throwsA(isA<ToolFailure>()));
+      expect(asked.map((u) => u.host), ['router.lan']);
+      expect(hits, isNot(contains('router.lan')));
+
+      asked.clear();
+      hits.clear();
+      answer = true;
+      final out = await tool.run({'url': 'https://public.example/r'}, CancelToken());
+      expect(out, contains('local ok'));
+      // Each new local host on the chain is asked separately.
+      expect(asked.map((u) => u.host), ['router.lan', '127.0.0.1']);
+      expect(hits, containsAllInOrder(['public.example', 'router.lan', '127.0.0.1']));
+    });
+
     test('the page body is capped', () async {
       final (bytes, cut) = await readCapped(Stream.fromIterable([List.filled(600, 1), List.filled(600, 2)]), max: 1000);
       expect(bytes, hasLength(1000));
@@ -419,6 +488,26 @@ void main() {
       expect(previewNavigation('about:blank', served), PreviewNav.stay);
     });
 
+    test('preview CSP: the page can only talk to its own origin', () {
+      final d = <String, List<String>>{
+        for (final part in kPreviewCsp.split(';').map((e) => e.trim()).where((e) => e.isNotEmpty))
+          part.split(RegExp(r'\s+')).first: part.split(RegExp(r'\s+')).skip(1).toList(),
+      };
+      expect(d['connect-src'], ["'self'"]);
+      expect(d['form-action'], ["'self'"]);
+      expect(d['frame-src'], ["'self'"]);
+      expect(d['base-uri'], ["'self'"]);
+      expect(d['object-src'], ["'none'"]);
+      expect(d['media-src'], ["'self'", 'data:', 'blob:']);
+      // No network scheme or wildcard reaches the default (fallback) list.
+      for (final bad in ['https:', 'http:', 'ws:', 'wss:', '*']) {
+        expect(d['default-src'], isNot(contains(bad)), reason: 'default-src $bad');
+        expect(d['connect-src'], isNot(contains(bad)), reason: 'connect-src $bad');
+        expect(d['form-action'], isNot(contains(bad)), reason: 'form-action $bad');
+      }
+      expect(kPreviewCsp, isNot(contains('*')));
+    });
+
     test('SiteServer: CSP, symlink 403, sub-folder only, single-file mode for the workspace root and uploads', () async {
       await HttpOverrides.runWithHttpOverrides(() async {
         final d = tempDir('site');
@@ -445,7 +534,7 @@ void main() {
         final site = await SiteServer.instance.urlFor(p.join(ws.path, 'site', 'index.html'), workspace: ws.path);
         final page = await get(site);
         expect(page.$1, 200);
-        expect(page.$2, allOf(contains("connect-src 'self'"), contains("object-src 'none'")));
+        expect(page.$2, kPreviewCsp); // the exact policy is sent with every file
         expect((await get(site.resolve('a.css'))).$1, 200);
         expect((await get(site.resolve('leak.txt'))).$1, 403);
 

@@ -814,6 +814,12 @@ abstract class L {
   /// **'گفتگو حذف شد'**
   String get chatDeleted;
 
+  /// No description provided for @dataResetNotice.
+  ///
+  /// In fa, this message translates to:
+  /// **'داده‌های محلی رمزگشایی نشد و بازنشانی شد.'**
+  String get dataResetNotice;
+
   /// No description provided for @undo.
   ///
   /// In fa, this message translates to:
