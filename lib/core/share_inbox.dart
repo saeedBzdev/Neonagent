@@ -6,6 +6,8 @@ library;
 
 import 'package:flutter/services.dart';
 
+import 'native.dart';
+
 /// Longest shared text kept (the native side caps at the same size).
 const int kMaxSharedChars = 20000;
 
@@ -26,7 +28,6 @@ String? cleanSharedText(String? raw) {
 /// share sheet) and again whenever Android hands a new share to the running
 /// app (warm start), then calls [onText] with the cleaned text.
 class ShareInbox {
-  static const _events = MethodChannel('neonagent/events');
   final Future<String?> Function() take;
   final void Function(String text) onText;
   bool _closed = false;
@@ -35,10 +36,7 @@ class ShareInbox {
 
   /// Starts listening and checks for a share that launched the app.
   Future<void> start() async {
-    _events.setMethodCallHandler((call) async {
-      if (call.method == 'shareReceived') await check();
-      return null;
-    });
+    NativeEvents.listen('shareReceived', check);
     await check();
   }
 
@@ -58,6 +56,6 @@ class ShareInbox {
 
   void dispose() {
     _closed = true;
-    _events.setMethodCallHandler(null);
+    NativeEvents.cancel('shareReceived', check);
   }
 }

@@ -344,5 +344,12 @@
   "sharedTextTitle": "متن اشتراکی",
   "shareToNewChat": "گفتگوی جدید",
   "shareToCurrentChat": "افزودن به همین گفتگو",
-  "sharedDraftReady": "متن اشتراکی در کادر پیام است؛ پیش از ارسال آن را بررسی کنید."
+  "sharedDraftReady": "متن اشتراکی در کادر پیام است؛ پیش از ارسال آن را بررسی کنید.",
+  "bgWorking": "نئون ایجنت در حال کار است",
+  "bgWorkingDetail": "اگر به برنامهٔ دیگری بروید هم ادامه می‌دهد",
+  "bgDone": "پاسخ آماده است",
+  "bgFailed": "اجرا با خطا متوقف شد",
+  "bgNeedsYou": "منتظر اجازهٔ شماست",
+  "bgChannelRuns": "کارهای در حال اجرا",
+  "bgChannelReplies": "پاسخ‌ها"
 }

@@ -13,6 +13,32 @@ class NativeBridge {
   /// Text another app shared to Neon (share sheet), once; null when none is waiting.
   Future<String?> takeSharedText() => _call<String>('takeSharedText');
 
+  /// The chat whose "reply ready" notification was tapped, once; null when none.
+  Future<String?> takeOpenChat() => _call<String>('takeOpenChat');
+
+  /// Starts (or updates) the foreground service that keeps a run alive in the
+  /// background, with its quiet "working" notification. False if Android refused.
+  Future<bool> runStart({required String title, required String text, required String runsChannel, required String repliesChannel}) async =>
+      (await _call<bool>('runStart', {'title': title, 'text': text, 'runsChannel': runsChannel, 'repliesChannel': repliesChannel})) ?? false;
+
+  Future<void> runStop() => _call<bool>('runStop');
+
+  /// A notification for one chat (reply ready / error / waiting). False when notifications are off.
+  Future<bool> notifyChat({required String chatId, required String title, required String text, required String runsChannel, required String repliesChannel}) async =>
+      (await _call<bool>('notifyChat', {
+        'chatId': chatId,
+        'title': title,
+        'text': text,
+        'runsChannel': runsChannel,
+        'repliesChannel': repliesChannel,
+      })) ??
+      false;
+
+  Future<void> cancelChatNotice(String chatId) => _call<bool>('cancelChatNotice', {'chatId': chatId});
+
+  /// Android 13+: asks for POST_NOTIFICATIONS (no-op before 13). True when notifications can be shown.
+  Future<bool> requestNotifications() async => (await _call<bool>('requestNotifications')) ?? false;
+
   /// Opens the system file picker (SAF). Returns {name, size, text} or null if cancelled.
   Future<Map<String, dynamic>?> pickFile({int maxBytes = 1 << 20}) async {
     final r = await _call<Map>('pickFile', {'maxBytes': maxBytes});
@@ -65,4 +91,25 @@ class NativeBridge {
   }
 
   Future<bool> launch(String pkg) async => (await _call<bool>('launch', {'pkg': pkg})) ?? false;
+}
+
+/// Calls from the Kotlin side (`neonagent/events`): shareReceived, openChat.
+/// One handler for the channel, any number of listeners per method.
+class NativeEvents {
+  static const _ch = MethodChannel('neonagent/events');
+  static final Map<String, List<Future<void> Function()>> _on = {};
+
+  static void listen(String method, Future<void> Function() f) {
+    _on.putIfAbsent(method, () => []).add(f);
+    _ch.setMethodCallHandler(_dispatch);
+  }
+
+  static void cancel(String method, Future<void> Function() f) => _on[method]?.remove(f);
+
+  static Future<Object?> _dispatch(MethodCall call) async {
+    for (final f in List.of(_on[call.method] ?? const <Future<void> Function()>[])) {
+      await f();
+    }
+    return null;
+  }
 }

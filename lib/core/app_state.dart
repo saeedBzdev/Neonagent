@@ -17,6 +17,7 @@ import '../tools/video_tools.dart';
 import '../tools/web_tools.dart';
 import 'agent.dart';
 import 'artifacts.dart';
+import 'background_runs.dart';
 import 'chat_search.dart';
 import 'llm.dart';
 import 'mcp.dart';
@@ -70,6 +71,17 @@ class AppState extends ChangeNotifier {
   late final PermissionGate gate;
   late final Agent agent;
   late final McpManager mcp;
+
+  /// Foreground service + "reply ready" notices for runs (see background_runs.dart).
+  late final BackgroundRuns background = BackgroundRuns(
+    native: native,
+    askedBefore: () => settings.notifAsked,
+    markAsked: () async {
+      settings.notifAsked = true;
+      // Persist quietly: no appearance bump, nothing on screen depends on it.
+      if (_ready) await _cfg.put('settings', jsonEncode(settings.toJson()));
+    },
+  );
 
   AppState({required this.secrets, this.native = const NativeBridge(), this.httpClient}) {
     pool = ProviderPool(providers: () => providers, keyFor: (id) => secrets.read(apiKeyId(id)), clientFactory: httpClient)
@@ -553,6 +565,7 @@ class AppState extends ChangeNotifier {
     running[c.id] = token;
     final started = DateTime.now();
     _changed(c);
+    unawaited(background.started(c.id));
     try {
       await mcp.ensureConnected(timeout: const Duration(seconds: 8));
       await agent.run(
@@ -576,6 +589,13 @@ class AppState extends ChangeNotifier {
       await _persist(c);
       _flushFrame();
       notifyListeners();
+      final last = c.messages.isEmpty ? null : c.messages.last;
+      final err = last?.role == 'assistant' ? last!.error : null;
+      unawaited(background.finished(
+        c.id,
+        title: c.title,
+        outcome: token.isCancelled || err == 'stopped' ? RunOutcome.stopped : (err == null ? RunOutcome.done : RunOutcome.failed),
+      ));
     }
   }
 

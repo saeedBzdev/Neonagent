@@ -1,9 +1,12 @@
+import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
+import '../core/background_runs.dart';
 import '../core/llm.dart' show CancelToken, kMaxImagesPerMessage;
 import '../core/models.dart';
+import '../core/native.dart' show NativeEvents;
 import '../core/share_inbox.dart';
 import '../l10n/app_localizations.dart';
 import 'chat/chat_drawer.dart';
@@ -44,7 +47,10 @@ class _ChatPageState extends State<ChatPage> {
     s.gate.ask = _ask;
     s.addListener(_autoscroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _share.start();
+      if (!mounted) return;
+      _share.start();
+      NativeEvents.listen('openChat', _openNotifiedChat);
+      _openNotifiedChat();
     });
     if (s.pendingDataResetNotice) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -61,6 +67,7 @@ class _ChatPageState extends State<ChatPage> {
   void dispose() {
     s.removeListener(_autoscroll);
     _share.dispose();
+    NativeEvents.cancel('openChat', _openNotifiedChat);
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -97,6 +104,8 @@ class _ChatPageState extends State<ChatPage> {
     final allowed = _allowedInChat.putIfAbsent(chatId, () => <String>{});
     if (!fresh && allowed.contains(call.name)) return true;
     if (!mounted || (cancel?.isCancelled ?? false)) return false;
+    // In the background the sheet waits unseen: tell the user it needs them.
+    unawaited(s.background.needsAttention(chatId, s.chats[chatId]?.title ?? ''));
     final a = await askPermission(context, call, cancel: cancel);
     if (cancel?.isCancelled ?? false) return false;
     if (!fresh && a == PermissionAnswer.always) {
@@ -162,6 +171,33 @@ class _ChatPageState extends State<ChatPage> {
   void _cancelEdit() {
     setState(() => _editing = false);
     _input.clear();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final l = L.of(context);
+    s.background.texts = RunTexts(
+      working: l.bgWorking,
+      workingDetail: l.bgWorkingDetail,
+      done: l.bgDone,
+      failed: l.bgFailed,
+      needsYou: l.bgNeedsYou,
+      runsChannel: l.bgChannelRuns,
+      repliesChannel: l.bgChannelReplies,
+      untitled: l.untitled,
+    );
+  }
+
+  /// A tapped "reply ready" notification opens its chat (if it still exists).
+  Future<void> _openNotifiedChat() async {
+    String? id;
+    try {
+      id = await s.native.takeOpenChat();
+    } catch (_) {
+      return; // not on Android
+    }
+    if (id != null && mounted && s.chats.containsKey(id)) s.openChat(id);
   }
 
   /// Text shared from another app: into the composer of a new chat (or the

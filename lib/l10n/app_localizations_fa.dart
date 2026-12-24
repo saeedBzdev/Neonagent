@@ -866,4 +866,25 @@ class LFa extends L {
   @override
   String get sharedDraftReady =>
       'متن اشتراکی در کادر پیام است؛ پیش از ارسال آن را بررسی کنید.';
+
+  @override
+  String get bgWorking => 'نئون ایجنت در حال کار است';
+
+  @override
+  String get bgWorkingDetail => 'اگر به برنامهٔ دیگری بروید هم ادامه می‌دهد';
+
+  @override
+  String get bgDone => 'پاسخ آماده است';
+
+  @override
+  String get bgFailed => 'اجرا با خطا متوقف شد';
+
+  @override
+  String get bgNeedsYou => 'منتظر اجازهٔ شماست';
+
+  @override
+  String get bgChannelRuns => 'کارهای در حال اجرا';
+
+  @override
+  String get bgChannelReplies => 'پاسخ‌ها';
 }

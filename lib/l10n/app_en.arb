@@ -246,5 +246,12 @@
   "sharedTextTitle": "Shared text",
   "shareToNewChat": "New chat",
   "shareToCurrentChat": "Add to this chat",
-  "sharedDraftReady": "The shared text is in the message box. Check it before you send."
+  "sharedDraftReady": "The shared text is in the message box. Check it before you send.",
+  "bgWorking": "Neon Agent is working",
+  "bgWorkingDetail": "Keeps going if you switch apps",
+  "bgDone": "Reply ready",
+  "bgFailed": "The run stopped with an error",
+  "bgNeedsYou": "Waiting for your permission",
+  "bgChannelRuns": "Running tasks",
+  "bgChannelReplies": "Replies"
 }

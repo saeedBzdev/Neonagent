@@ -323,6 +323,14 @@ STRINGS = {
  'shareToNewChat': ('گفتگوی جدید', 'New chat', None),
  'shareToCurrentChat': ('افزودن به همین گفتگو', 'Add to this chat', None),
  'sharedDraftReady': ('متن اشتراکی در کادر پیام است؛ پیش از ارسال آن را بررسی کنید.', 'The shared text is in the message box. Check it before you send.', None),
+ # 0.1.8: background runs and notifications
+ 'bgWorking': ('نئون ایجنت در حال کار است', 'Neon Agent is working', None),
+ 'bgWorkingDetail': ('اگر به برنامهٔ دیگری بروید هم ادامه می\u200cدهد', 'Keeps going if you switch apps', None),
+ 'bgDone': ('پاسخ آماده است', 'Reply ready', None),
+ 'bgFailed': ('اجرا با خطا متوقف شد', 'The run stopped with an error', None),
+ 'bgNeedsYou': ('منتظر اجازهٔ شماست', 'Waiting for your permission', None),
+ 'bgChannelRuns': ('کارهای در حال اجرا', 'Running tasks', None),
+ 'bgChannelReplies': ('پاسخ\u200cها', 'Replies', None),
 }
 
 def build(i, locale):

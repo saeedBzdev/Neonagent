@@ -39,18 +39,34 @@ class MainActivity : FlutterActivity() {
     private var cameraFile: File? = null
     // Text shared from another app, waiting for Dart to take it (see ShareIntake).
     private var pendingShare: String? = null
-    // Native -> Dart nudges ("shareReceived").
+    // A "reply ready" notification was tapped: the chat to open.
+    private var pendingOpenChat: String? = null
+    private var pendingNotifPermission: MethodChannel.Result? = null
+    // Native -> Dart nudges ("shareReceived", "openChat").
     private var events: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Cold start from the share sheet. Not after a process restore, which replays the old intent.
-        if (savedInstanceState == null) pendingShare = ShareIntake.fromForward(intent)
+        if (savedInstanceState == null) {
+            pendingShare = ShareIntake.fromForward(intent)
+            pendingOpenChat = openChatOf(intent)
+        }
+    }
+
+    private fun openChatOf(i: Intent?): String? {
+        if (i?.action != RunNotifications.ACTION_OPEN_CHAT) return null
+        if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        return i.getStringExtra(RunNotifications.EXTRA_CHAT)?.takeIf { it.length in 1..64 }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        openChatOf(intent)?.let {
+            pendingOpenChat = it
+            events?.invokeMethod("openChat", null)
+        }
         // Warm start (singleTop): keep the text and tell Dart to come and take it.
         val text = ShareIntake.fromForward(intent) ?: return
         pendingShare = text
@@ -72,6 +88,35 @@ class MainActivity : FlutterActivity() {
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "filesDir" -> result.success(filesDir.absolutePath)
+            "takeOpenChat" -> {
+                val c = pendingOpenChat
+                pendingOpenChat = null
+                result.success(c)
+            }
+            "runStart" -> {
+                RunNotifications.ensureChannels(this, call.argument<String>("runsChannel") ?: "Runs", call.argument<String>("repliesChannel") ?: "Replies")
+                result.success(AgentRunService.start(applicationContext, call.argument<String>("title") ?: "", call.argument<String>("text") ?: ""))
+            }
+            "runStop" -> {
+                AgentRunService.stop()
+                result.success(true)
+            }
+            "notifyChat" -> {
+                RunNotifications.ensureChannels(this, call.argument<String>("runsChannel") ?: "Runs", call.argument<String>("repliesChannel") ?: "Replies")
+                result.success(RunNotifications.post(this, call.argument<String>("chatId") ?: "", call.argument<String>("title") ?: "", call.argument<String>("text") ?: ""))
+            }
+            "cancelChatNotice" -> {
+                RunNotifications.cancel(this, call.argument<String>("chatId") ?: "")
+                result.success(true)
+            }
+            "notificationsAllowed" -> result.success(RunNotifications.canPost(this))
+            "requestNotifications" -> {
+                // Android 13+ runtime permission, asked once on the first run; older versions need none.
+                if (Build.VERSION.SDK_INT < 33 || RunNotifications.canPost(this)) { result.success(RunNotifications.canPost(this)); return }
+                if (pendingNotifPermission != null) { result.success(false); return }
+                pendingNotifPermission = result
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+            }
             "takeSharedText" -> {
                 val t = pendingShare
                 pendingShare = null
@@ -180,6 +225,14 @@ class MainActivity : FlutterActivity() {
             val pkg = ri.activityInfo.packageName
             if (label.lowercase().contains(q) || pkg.lowercase().contains(q)) mapOf("label" to label, "pkg" to pkg) else null
         }.distinctBy { it["pkg"] }.take(20)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQ_NOTIF) return
+        val r = pendingNotifPermission ?: return
+        pendingNotifPermission = null
+        r.success(grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
     }
 
     @Deprecated("Deprecated in Java")
@@ -500,6 +553,7 @@ class MainActivity : FlutterActivity() {
         private const val REQ_SAVE = 4102
         private const val REQ_ATTACH = 4103
         private const val REQ_CAMERA = 4104
+        private const val REQ_NOTIF = 4105
         private const val MAX_ATTACH = 10
     }
 }

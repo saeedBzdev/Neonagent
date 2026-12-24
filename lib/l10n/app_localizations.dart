@@ -1575,6 +1575,48 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'متن اشتراکی در کادر پیام است؛ پیش از ارسال آن را بررسی کنید.'**
   String get sharedDraftReady;
+
+  /// No description provided for @bgWorking.
+  ///
+  /// In fa, this message translates to:
+  /// **'نئون ایجنت در حال کار است'**
+  String get bgWorking;
+
+  /// No description provided for @bgWorkingDetail.
+  ///
+  /// In fa, this message translates to:
+  /// **'اگر به برنامهٔ دیگری بروید هم ادامه می‌دهد'**
+  String get bgWorkingDetail;
+
+  /// No description provided for @bgDone.
+  ///
+  /// In fa, this message translates to:
+  /// **'پاسخ آماده است'**
+  String get bgDone;
+
+  /// No description provided for @bgFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'اجرا با خطا متوقف شد'**
+  String get bgFailed;
+
+  /// No description provided for @bgNeedsYou.
+  ///
+  /// In fa, this message translates to:
+  /// **'منتظر اجازهٔ شماست'**
+  String get bgNeedsYou;
+
+  /// No description provided for @bgChannelRuns.
+  ///
+  /// In fa, this message translates to:
+  /// **'کارهای در حال اجرا'**
+  String get bgChannelRuns;
+
+  /// No description provided for @bgChannelReplies.
+  ///
+  /// In fa, this message translates to:
+  /// **'پاسخ‌ها'**
+  String get bgChannelReplies;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

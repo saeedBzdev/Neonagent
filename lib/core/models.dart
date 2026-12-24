@@ -530,6 +530,9 @@ class AppSettings {
   String videoSeconds;
   String videoSize;
 
+  /// The Android 13+ notification permission was asked once already (first run).
+  bool notifAsked;
+
   AppSettings({
     this.language = 'system',
     this.theme = 'system',
@@ -545,6 +548,7 @@ class AppSettings {
     this.videoModel = '',
     this.videoSeconds = '8',
     this.videoSize = '1280x720',
+    this.notifAsked = false,
     Map<String, String>? mcpPins,
   }) : policies = policies ?? {},
        mcpPins = mcpPins ?? {};
@@ -577,6 +581,7 @@ class AppSettings {
     'videoSeconds': videoSeconds,
     'videoSize': videoSize,
     if (mcpPins.isNotEmpty) 'mcpPins': mcpPins,
+    if (notifAsked) 'notifAsked': true,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -593,6 +598,7 @@ class AppSettings {
           e.key as String: ToolPolicy.values.firstWhere((p) => p.name == e.value, orElse: () => ToolPolicy.ask),
     },
     imageProviderId: j['imageProviderId'] as String?,
+    notifAsked: j['notifAsked'] == true,
     imageModel: j['imageModel'] as String? ?? '',
     videoProviderId: j['videoProviderId'] as String?,
     videoModel: j['videoModel'] as String? ?? '',

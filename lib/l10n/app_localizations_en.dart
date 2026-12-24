@@ -871,4 +871,25 @@ class LEn extends L {
   @override
   String get sharedDraftReady =>
       'The shared text is in the message box. Check it before you send.';
+
+  @override
+  String get bgWorking => 'Neon Agent is working';
+
+  @override
+  String get bgWorkingDetail => 'Keeps going if you switch apps';
+
+  @override
+  String get bgDone => 'Reply ready';
+
+  @override
+  String get bgFailed => 'The run stopped with an error';
+
+  @override
+  String get bgNeedsYou => 'Waiting for your permission';
+
+  @override
+  String get bgChannelRuns => 'Running tasks';
+
+  @override
+  String get bgChannelReplies => 'Replies';
 }
