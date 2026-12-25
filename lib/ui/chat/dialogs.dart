@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../motion.dart';
 import '../theme.dart';
@@ -73,6 +74,30 @@ Future<bool> confirm(BuildContext context, String q, String yes) async {
   );
   return r ?? false;
 }
+
+/// Before leaving the open chat: a temporary chat with messages is
+/// discarded on leave, so the user confirms first. True = go ahead.
+Future<bool> leaveTempChatOk(BuildContext context, AppState s) async {
+  final c = s.current;
+  if (c == null || !c.temporary || c.messages.isEmpty) return true;
+  final l = L.of(context);
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      icon: const Icon(kTempChatIcon),
+      title: Text(l.tempLeaveTitle),
+      content: Text(l.tempLeaveBody),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
+        FilledButton(key: const ValueKey('temp-discard'), onPressed: () => Navigator.pop(ctx, true), child: Text(l.discard)),
+      ],
+    ),
+  );
+  return r ?? false;
+}
+
+/// The icon that marks a temporary chat everywhere.
+const kTempChatIcon = Icons.visibility_off_outlined;
 
 /// Where text shared from another app goes: a new chat (first, the default)
 /// or the open one. Shows the start of the text. Returns `new`, `current` or null.

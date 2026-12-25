@@ -5,6 +5,7 @@ import '../core/version.dart';
 import '../l10n/app_localizations.dart';
 import 'mcp_page.dart';
 import 'settings/image_gen_page.dart';
+import 'settings/memory_page.dart';
 import 'settings/permissions_page.dart';
 import 'settings/providers_page.dart';
 import 'settings/settings_widgets.dart';
@@ -14,6 +15,7 @@ import 'theme.dart';
 import 'tokens.dart';
 
 export 'settings/image_gen_page.dart';
+export 'settings/memory_page.dart';
 export 'settings/permissions_page.dart';
 export 'settings/providers_page.dart';
 export 'settings/settings_widgets.dart';
@@ -132,6 +134,14 @@ class SettingsPage extends StatelessWidget {
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => _editInstructions(context),
+                  ),
+                  ListTile(
+                    key: const ValueKey('settings-memory'),
+                    leading: const IconTile(Icons.psychology_alt_outlined),
+                    title: Text(l.memory),
+                    subtitle: Text(l.memorySubtitle(state.memory.items.length)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => push(MemoryPage(state: state)),
                   ),
                   ListTile(
                     leading: const IconTile(Icons.notes_rounded),

@@ -30,8 +30,9 @@ class Agent {
     required int maxSteps,
     required CancelToken cancel,
     required void Function() onUpdate,
+    bool Function(AgentTool tool)? allowTool,
   }) async {
-    final toolList = tools();
+    final toolList = [for (final t in tools()) if (allowTool == null || allowTool(t)) t];
     final byName = {for (final t in toolList) t.name: t};
     final schemas = [for (final t in toolList) t.schema];
     for (var step = 0; step < maxSteps; step++) {

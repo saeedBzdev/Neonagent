@@ -295,7 +295,7 @@ abstract class L {
   /// No description provided for @toolLabel.
   ///
   /// In fa, this message translates to:
-  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} other{{name}}}'**
+  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} memory_save{ذخیره در حافظه} other{{name}}}'**
   String toolLabel(String name);
 
   /// No description provided for @toolStatus.
@@ -1135,7 +1135,7 @@ abstract class L {
   /// No description provided for @customInstructions.
   ///
   /// In fa, this message translates to:
-  /// **'دستورالعمل‌ها و حافظهٔ شخصی'**
+  /// **'دستورالعمل‌های شخصی'**
   String get customInstructions;
 
   /// No description provided for @customInstructionsEmpty.
@@ -1689,6 +1689,114 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'صدایی برای این زبان نصب نیست. در تنظیمات اندروید ← تبدیل متن به گفتار یکی اضافه کنید.'**
   String get ttsNoVoice;
+
+  /// No description provided for @tempChat.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگوی موقت'**
+  String get tempChat;
+
+  /// No description provided for @tempChatBanner.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگوی موقت: ذخیره نمی‌شود، در فهرست و جستجو نمی‌آید و حافظه را نه می‌خواند نه تغییر می‌دهد.'**
+  String get tempChatBanner;
+
+  /// No description provided for @tempLeaveTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'این گفتگوی موقت پاک شود؟'**
+  String get tempLeaveTitle;
+
+  /// No description provided for @tempLeaveBody.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگوهای موقت ذخیره نمی‌شوند. با خروج، همهٔ پیام‌هایش برای همیشه پاک می‌شود.'**
+  String get tempLeaveBody;
+
+  /// No description provided for @discard.
+  ///
+  /// In fa, this message translates to:
+  /// **'پاک کردن'**
+  String get discard;
+
+  /// No description provided for @memory.
+  ///
+  /// In fa, this message translates to:
+  /// **'حافظه'**
+  String get memory;
+
+  /// No description provided for @memorySubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, =0{خالی} other{{count} مورد}}'**
+  String memorySubtitle(int count);
+
+  /// No description provided for @memoryIntro.
+  ///
+  /// In fa, this message translates to:
+  /// **'نکته‌هایی که ایجنت در گفتگوهای عادی به خاطر دارد. گفتگوهای موقت و گفتگوهایی که حافظه‌شان خاموش است نه آن را می‌خوانند و نه چیزی به آن اضافه می‌کنند.'**
+  String get memoryIntro;
+
+  /// No description provided for @memoryEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز چیزی در حافظه نیست.'**
+  String get memoryEmpty;
+
+  /// No description provided for @memoryAdd.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن به حافظه'**
+  String get memoryAdd;
+
+  /// No description provided for @memoryEdit.
+  ///
+  /// In fa, this message translates to:
+  /// **'ویرایش حافظه'**
+  String get memoryEdit;
+
+  /// No description provided for @memoryHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'مثلاً: پاسخ‌های کوتاه را ترجیح می‌دهم.'**
+  String get memoryHint;
+
+  /// No description provided for @memoryDeleted.
+  ///
+  /// In fa, this message translates to:
+  /// **'از حافظه حذف شد'**
+  String get memoryDeleted;
+
+  /// No description provided for @memoryDeleteAll.
+  ///
+  /// In fa, this message translates to:
+  /// **'پاک کردن کل حافظه'**
+  String get memoryDeleteAll;
+
+  /// No description provided for @memoryDeleteAllBody.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, other{همهٔ {count} مورد حافظه برای همیشه پاک می‌شود.}}'**
+  String memoryDeleteAllBody(int count);
+
+  /// No description provided for @memoryNotAdded.
+  ///
+  /// In fa, this message translates to:
+  /// **'اضافه نشد: خالی، تکراری یا حافظه پر است.'**
+  String get memoryNotAdded;
+
+  /// No description provided for @useMemory.
+  ///
+  /// In fa, this message translates to:
+  /// **'استفاده از حافظه در این گفتگو'**
+  String get useMemory;
+
+  /// No description provided for @memoryOffInChat.
+  ///
+  /// In fa, this message translates to:
+  /// **'حافظه در این گفتگو خاموش است'**
+  String get memoryOffInChat;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

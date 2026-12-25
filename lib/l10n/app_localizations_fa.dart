@@ -138,6 +138,7 @@ class LFa extends L {
       'datetime': 'تاریخ و ساعت',
       'phone_open_app': 'باز کردن برنامه',
       'fetch_url_local': 'دسترسی به شبکهٔ محلی',
+      'memory_save': 'ذخیره در حافظه',
       'other': '$name',
     });
     return '$_temp0';
@@ -615,7 +616,7 @@ class LFa extends L {
   String get chatOptions => 'گزینه‌های گفتگو';
 
   @override
-  String get customInstructions => 'دستورالعمل‌ها و حافظهٔ شخصی';
+  String get customInstructions => 'دستورالعمل‌های شخصی';
 
   @override
   String get customInstructionsEmpty => 'تنظیم نشده';
@@ -926,4 +927,76 @@ class LFa extends L {
   @override
   String get ttsNoVoice =>
       'صدایی برای این زبان نصب نیست. در تنظیمات اندروید ← تبدیل متن به گفتار یکی اضافه کنید.';
+
+  @override
+  String get tempChat => 'گفتگوی موقت';
+
+  @override
+  String get tempChatBanner =>
+      'گفتگوی موقت: ذخیره نمی‌شود، در فهرست و جستجو نمی‌آید و حافظه را نه می‌خواند نه تغییر می‌دهد.';
+
+  @override
+  String get tempLeaveTitle => 'این گفتگوی موقت پاک شود؟';
+
+  @override
+  String get tempLeaveBody =>
+      'گفتگوهای موقت ذخیره نمی‌شوند. با خروج، همهٔ پیام‌هایش برای همیشه پاک می‌شود.';
+
+  @override
+  String get discard => 'پاک کردن';
+
+  @override
+  String get memory => 'حافظه';
+
+  @override
+  String memorySubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مورد',
+      zero: 'خالی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryIntro =>
+      'نکته‌هایی که ایجنت در گفتگوهای عادی به خاطر دارد. گفتگوهای موقت و گفتگوهایی که حافظه‌شان خاموش است نه آن را می‌خوانند و نه چیزی به آن اضافه می‌کنند.';
+
+  @override
+  String get memoryEmpty => 'هنوز چیزی در حافظه نیست.';
+
+  @override
+  String get memoryAdd => 'افزودن به حافظه';
+
+  @override
+  String get memoryEdit => 'ویرایش حافظه';
+
+  @override
+  String get memoryHint => 'مثلاً: پاسخ‌های کوتاه را ترجیح می‌دهم.';
+
+  @override
+  String get memoryDeleted => 'از حافظه حذف شد';
+
+  @override
+  String get memoryDeleteAll => 'پاک کردن کل حافظه';
+
+  @override
+  String memoryDeleteAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'همهٔ $count مورد حافظه برای همیشه پاک می‌شود.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryNotAdded => 'اضافه نشد: خالی، تکراری یا حافظه پر است.';
+
+  @override
+  String get useMemory => 'استفاده از حافظه در این گفتگو';
+
+  @override
+  String get memoryOffInChat => 'حافظه در این گفتگو خاموش است';
 }

@@ -205,7 +205,10 @@ class _ChatPageState extends State<ChatPage> {
     } catch (_) {
       return; // not on Android
     }
-    if (id != null && mounted && s.chats.containsKey(id)) s.openChat(id);
+    if (id == null || !mounted || id == s.currentId) return;
+    if (!s.chats.containsKey(id) && id != s.tempChat?.id) return;
+    if (!await leaveTempChatOk(context, s) || !mounted) return;
+    s.openChat(id);
   }
 
   /// Text shared from another app: into the composer of a new chat (or the
@@ -221,7 +224,10 @@ class _ChatPageState extends State<ChatPage> {
       target = picked;
     }
     if (_editing) _cancelEdit();
-    if (target == 'new') s.openChat(null);
+    if (target == 'new') {
+      if (!await leaveTempChatOk(context, s) || !mounted) return;
+      s.openChat(null);
+    }
     final before = _input.text.trimRight();
     _input.text = before.isEmpty ? text : '$before\n\n$text';
     _input.selection = TextSelection.collapsed(offset: _input.text.length);
@@ -244,6 +250,24 @@ class _ChatPageState extends State<ChatPage> {
     s.send(t, defaultPrompt: L.of(context).defaultSystemPrompt, attachments: files);
   }
 
+  /// System back in a temporary chat with messages: confirm, then discard
+  /// it and stay in the app on a new chat.
+  Future<void> _onBack(bool didPop, Object? _) async {
+    if (didPop) return;
+    if (!await leaveTempChatOk(context, s) || !mounted) return;
+    s.closeTemporaryChat();
+  }
+
+  Future<void> _toggleTemp() async {
+    Haptics.tap();
+    if (s.inTemporaryChat) {
+      if (!await leaveTempChatOk(context, s) || !mounted) return;
+      s.closeTemporaryChat();
+    } else {
+      s.startTemporaryChat();
+    }
+  }
+
   void _openSettings() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsPage(state: s)));
 
   @override
@@ -254,98 +278,183 @@ class _ChatPageState extends State<ChatPage> {
       builder: (context, _) {
         final chat = s.current;
         final empty = chat == null || chat.messages.isEmpty;
+        final temp = chat?.temporary ?? false;
         final pal = context.pal;
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              !empty && chat.title.isNotEmpty ? chat.title : l.appTitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.w500, fontSize: 17, color: pal.text),
-            ),
-            actions: [
-              if (!empty)
-                IconButton(
-                  tooltip: l.newChat,
-                  icon: const Icon(Icons.add_comment_outlined),
-                  onPressed: () {
-                    Haptics.tap();
-                    s.openChat(null);
-                  },
-                ),
-              const SizedBox(width: 4),
-            ],
-          ),
-          drawer: ChatDrawer(state: s, onOpenSettings: _openSettings),
-          body: Column(
-            children: [
-              Expanded(
-                child: empty
-                    ? ChatWelcome(
-                        state: s,
-                        onPick: (t) {
-                          _input.text = t;
-                          _send();
-                        },
-                      )
-                    : LayoutBuilder(
-                        builder: (context, box) {
-                          final side = ((box.maxWidth - kContentWidth) / 2).clamp(20.0, double.infinity);
-                          return ListView.builder(
-                            controller: _scroll,
-                            padding: EdgeInsets.fromLTRB(side, 4, side, 24),
-                            itemCount: chat.messages.length,
-                            itemBuilder: (context, i) {
-                              final m = chat.messages[i];
-                              final isLast = i == chat.messages.length - 1;
-                              final lastUser = m.role == 'user' && !chat.messages.skip(i + 1).any((x) => x.role == 'user');
-                              final prevUser = i > 0 && chat.messages[i - 1].role == 'user';
-                              return EnterFade(
-                                key: ValueKey(m.id),
-                                child: m.role == 'user'
-                                    ? UserBubble(
-                                        msg: m,
-                                        workspace: s.workspaceDir,
-                                        first: i == 0,
-                                        onEdit: lastUser && !s.isRunning && m.content.isNotEmpty ? () => _startEdit(m) : null,
-                                      )
-                                    : AssistantBlock(
-                                        tts: _tts,
-                                        msg: m,
-                                        workspace: s.workspaceDir,
-                                        afterUser: prevUser,
-                                        streaming: isLast && s.isRunning,
-                                        canRegenerate: isLast && !s.isRunning,
-                                        onRegenerate: () => s.regenerate(defaultPrompt: l.defaultSystemPrompt),
-                                      ),
-                              );
-                            },
-                          );
-                        },
+        return PopScope(
+          canPop: !(temp && !empty),
+          onPopInvokedWithResult: _onBack,
+          child: Scaffold(
+            appBar: AppBar(
+              title: temp
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(kTempChatIcon, size: 20, color: pal.accent),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            l.tempChat,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontWeight: FontWeight.w500, fontSize: 17, color: pal.text),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Text(
+                      !empty && chat.title.isNotEmpty ? chat.title : l.appTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w500, fontSize: 17, color: pal.text),
+                    ),
+              actions: [
+                if (empty || temp)
+                  IconButton(
+                    key: const ValueKey('temp-toggle'),
+                    tooltip: l.tempChat,
+                    isSelected: temp,
+                    icon: Icon(kTempChatIcon, color: temp ? pal.accent : null),
+                    onPressed: _toggleTemp,
+                  ),
+                if (!empty)
+                  IconButton(
+                    tooltip: l.newChat,
+                    icon: const Icon(Icons.add_comment_outlined),
+                    onPressed: () async {
+                      Haptics.tap();
+                      if (!await leaveTempChatOk(context, s) || !mounted) return;
+                      s.openChat(null);
+                    },
+                  ),
+                if (!empty && !temp)
+                  PopupMenuButton<String>(
+                    key: const ValueKey('chat-menu'),
+                    onSelected: (v) {
+                      if (v == 'memory') s.setChatMemory(chat.id, !chat.useMemory);
+                    },
+                    itemBuilder: (ctx) => [
+                      CheckedPopupMenuItem<String>(
+                        key: const ValueKey('use-memory'),
+                        value: 'memory',
+                        checked: chat.useMemory,
+                        child: Text(l.useMemory),
                       ),
-              ),
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: kContentWidth + 24),
-                  child: Composer(
-                    editing: _editing,
-                    onCancelEdit: _cancelEdit,
-                    controller: _input,
-                    running: s.isRunning,
-                    onSend: _send,
-                    onStop: s.stop,
-                    onAttach: _attach,
-                    attachments: _pending,
-                    onRemoveAttachment: _removeAttachment,
-                    workspace: s.workspaceDir,
-                    voiceButton: MicButton(speech: _speech, controller: _input),
+                    ],
+                  ),
+                const SizedBox(width: 4),
+              ],
+            ),
+            drawer: ChatDrawer(state: s, onOpenSettings: _openSettings),
+            body: Column(
+              children: [
+                if (temp) _TempBanner(text: l.tempChatBanner),
+                if (!temp && !empty && !chat.useMemory)
+                  _TempBanner(text: l.memoryOffInChat, icon: Icons.psychology_alt_outlined, quiet: true),
+                Expanded(
+                  child: empty
+                      ? ChatWelcome(
+                          state: s,
+                          onPick: (t) {
+                            _input.text = t;
+                            _send();
+                          },
+                        )
+                      : LayoutBuilder(
+                          builder: (context, box) {
+                            final side = ((box.maxWidth - kContentWidth) / 2).clamp(20.0, double.infinity);
+                            return ListView.builder(
+                              controller: _scroll,
+                              padding: EdgeInsets.fromLTRB(side, 4, side, 24),
+                              itemCount: chat.messages.length,
+                              itemBuilder: (context, i) {
+                                final m = chat.messages[i];
+                                final isLast = i == chat.messages.length - 1;
+                                final lastUser = m.role == 'user' && !chat.messages.skip(i + 1).any((x) => x.role == 'user');
+                                final prevUser = i > 0 && chat.messages[i - 1].role == 'user';
+                                return EnterFade(
+                                  key: ValueKey(m.id),
+                                  child: m.role == 'user'
+                                      ? UserBubble(
+                                          msg: m,
+                                          workspace: s.workspaceDir,
+                                          first: i == 0,
+                                          onEdit: lastUser && !s.isRunning && m.content.isNotEmpty ? () => _startEdit(m) : null,
+                                        )
+                                      : AssistantBlock(
+                                          tts: _tts,
+                                          msg: m,
+                                          workspace: s.workspaceDir,
+                                          afterUser: prevUser,
+                                          streaming: isLast && s.isRunning,
+                                          canRegenerate: isLast && !s.isRunning,
+                                          onRegenerate: () => s.regenerate(defaultPrompt: l.defaultSystemPrompt),
+                                        ),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                ),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: kContentWidth + 24),
+                    child: Composer(
+                      editing: _editing,
+                      onCancelEdit: _cancelEdit,
+                      controller: _input,
+                      running: s.isRunning,
+                      onSend: _send,
+                      onStop: s.stop,
+                      onAttach: _attach,
+                      attachments: _pending,
+                      onRemoveAttachment: _removeAttachment,
+                      workspace: s.workspaceDir,
+                      voiceButton: MicButton(speech: _speech, controller: _input),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
+    );
+  }
+}
+
+/// The strip under the app bar that marks a temporary chat (or, quieter, a
+/// chat with memory off).
+class _TempBanner extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  final bool quiet;
+  const _TempBanner({required this.text, this.icon = kTempChatIcon, this.quiet = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        key: ValueKey(quiet ? 'memory-off-banner' : 'temp-banner'),
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 8),
+        decoration: BoxDecoration(
+          color: quiet ? Colors.transparent : pal.accentSoft,
+          border: Border.all(color: quiet ? pal.line : pal.accent.withValues(alpha: .35)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: quiet ? pal.muted : pal.accent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(text, style: TextStyle(fontSize: 13, height: 1.4, color: quiet ? pal.muted : pal.text)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

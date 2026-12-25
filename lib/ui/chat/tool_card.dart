@@ -28,6 +28,7 @@ IconData toolIcon(String name) {
     'ssh_run' => Icons.dns_outlined,
     'clipboard_read' || 'clipboard_write' => Icons.content_paste,
     'datetime' => Icons.schedule,
+    'memory_save' => Icons.psychology_alt_outlined,
     _ => Icons.description_outlined,
   };
 }

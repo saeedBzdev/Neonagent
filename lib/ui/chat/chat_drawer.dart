@@ -82,10 +82,22 @@ class _ChatDrawerState extends State<ChatDrawer> {
               icon: Icons.add_comment_outlined,
               label: l.newChat,
               filled: true,
-              onTap: () {
+              onTap: () async {
                 Haptics.tap();
+                if (!await leaveTempChatOk(context, state)) return;
                 state.openChat(null);
-                Navigator.pop(context);
+                if (context.mounted) Navigator.pop(context);
+              },
+            ),
+            _DrawerAction(
+              key: const ValueKey('drawer-temp-chat'),
+              icon: kTempChatIcon,
+              label: l.tempChat,
+              onTap: () async {
+                Haptics.tap();
+                if (!await leaveTempChatOk(context, state)) return;
+                state.startTemporaryChat();
+                if (context.mounted) Navigator.pop(context);
               },
             ),
             if (list.isNotEmpty)
@@ -211,10 +223,11 @@ class _SearchResults extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               key: ValueKey('hit-${h.chat.id}'),
-              onTap: () {
+              onTap: () async {
                 Haptics.tap();
+                if (!await leaveTempChatOk(context, state)) return;
                 state.openChat(h.chat.id);
-                Navigator.pop(context);
+                if (context.mounted) Navigator.pop(context);
               },
               child: Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 10),
@@ -293,7 +306,7 @@ class _DrawerAction extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final bool filled;
-  const _DrawerAction({required this.icon, required this.label, required this.onTap, this.filled = false});
+  const _DrawerAction({super.key, required this.icon, required this.label, required this.onTap, this.filled = false});
 
   @override
   Widget build(BuildContext context) {
@@ -418,10 +431,11 @@ class _ChatRow extends StatelessWidget {
           shape: const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () {
+            onTap: () async {
               Haptics.tap();
+              if (!await leaveTempChatOk(context, state)) return;
               state.openChat(c.id);
-              Navigator.pop(context);
+              if (context.mounted) Navigator.pop(context);
             },
             onLongPress: () => _actions(context),
             child: SizedBox(

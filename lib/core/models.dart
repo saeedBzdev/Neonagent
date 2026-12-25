@@ -253,7 +253,26 @@ class Chat {
   bool pinned;
   DateTime? pinnedAt;
 
-  Chat({String? id, this.title = '', DateTime? createdAt, DateTime? updatedAt, List<ChatMessage>? messages, this.pinned = false, this.pinnedAt})
+  /// Long-term memory is read (system prompt) and may be written (the
+  /// `memory_save` tool) in this chat. Per chat; on by default.
+  bool useMemory;
+
+  /// A temporary (incognito) chat: lives only in RAM, is never written to
+  /// Hive, never listed, searched or pinned, and never touches memory.
+  /// Not serialized: a temporary chat cannot come back from storage.
+  final bool temporary;
+
+  Chat({
+    String? id,
+    this.title = '',
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    List<ChatMessage>? messages,
+    this.pinned = false,
+    this.pinnedAt,
+    this.useMemory = true,
+    this.temporary = false,
+  })
     : id = id ?? newId(),
       createdAt = createdAt ?? DateTime.now(),
       updatedAt = updatedAt ?? DateTime.now(),
@@ -267,6 +286,7 @@ class Chat {
     'messages': messages.map((m) => m.toJson()).toList(),
     if (pinned) 'pinned': true,
     if (pinned && pinnedAt != null) 'pinnedAt': pinnedAt!.millisecondsSinceEpoch,
+    if (!useMemory) 'useMemory': false,
   };
 
   factory Chat.fromJson(Map<String, dynamic> j) => Chat(
@@ -277,7 +297,11 @@ class Chat {
     messages: [for (final m in (j['messages'] as List? ?? [])) ChatMessage.fromJson(Map<String, dynamic>.from(m as Map))],
     pinned: j['pinned'] == true,
     pinnedAt: j['pinnedAt'] is int ? DateTime.fromMillisecondsSinceEpoch(j['pinnedAt'] as int) : null,
+    useMemory: j['useMemory'] != false,
   );
+
+  /// Memory is read and written in this chat.
+  bool get memoryOn => useMemory && !temporary;
 }
 
 /// An OpenAI-compatible endpoint. The API key is NOT part of this object:
@@ -449,7 +473,9 @@ const kFetchLocalTool = 'fetch_url_local';
 
 /// Tools whose approval is never remembered: no "in this chat" cache and no
 /// "always allow". Every call is shown to the user with its exact arguments.
-bool needsFreshConsent(String tool) => isHighRisk(tool) || tool.startsWith('phone_') || tool == kFetchLocalTool;
+/// `memory_save` writes text that later chats treat as context: a prompt
+/// injection must never get it saved silently.
+bool needsFreshConsent(String tool) => isHighRisk(tool) || tool.startsWith('phone_') || tool == kFetchLocalTool || tool == 'memory_save';
 
 class SshHost {
   final String id;

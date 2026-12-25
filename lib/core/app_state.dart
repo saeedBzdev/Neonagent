@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 
 import '../tools/file_tools.dart';
 import '../tools/image_tools.dart';
+import '../tools/memory_tools.dart';
 import '../tools/phone_tools.dart';
 import '../tools/system_tools.dart';
 import '../tools/tool.dart';
@@ -21,6 +22,7 @@ import 'background_runs.dart';
 import 'chat_search.dart';
 import 'llm.dart';
 import 'mcp.dart';
+import 'memory_store.dart';
 import 'models.dart';
 import 'native.dart';
 import 'permissions.dart';
@@ -43,6 +45,7 @@ const kToolNames = <String>[
   'clipboard_write',
   'datetime',
   'phone_open_app',
+  kMemorySaveTool,
 ];
 
 /// App-wide state: settings, chats, providers, SSH hosts and the agent.
@@ -53,6 +56,9 @@ class AppState extends ChangeNotifier {
   final http.Client Function()? httpClient;
   late Box<String> _cfg;
   late Box<String> _chats;
+
+  /// Long-term memory items (encrypted box `memory_enc`).
+  late MemoryStore memory;
   late String dataDir;
 
   AppSettings settings = AppSettings();
@@ -61,6 +67,11 @@ class AppState extends ChangeNotifier {
   List<McpServerConfig> mcpServers = [];
   final Map<String, Chat> chats = {};
   String? currentId;
+
+  /// The open temporary chat, if any. Kept only here (never in [chats],
+  /// never in Hive), so it is not listed, searched, pinned or saved, and
+  /// it is gone when the user leaves it or the app process dies.
+  Chat? tempChat;
   final Map<String, CancelToken> running = {};
 
   /// Bumped when theme or language change: the only thing the app shell
@@ -109,6 +120,7 @@ class AppState extends ChangeNotifier {
     final cipher = HiveAesCipher(await _dbKey());
     _cfg = await openEncryptedBox('config', cipher);
     _chats = await openEncryptedBox('chats', cipher);
+    memory = MemoryStore(await openEncryptedBox('memory', cipher));
     if (_dataWasReset) await _cfg.put(kDataResetNoticeKey, '1');
     final s = _cfg.get('settings');
     if (s != null) settings = AppSettings.fromJson(jsonDecode(s) as Map<String, dynamic>);
@@ -184,11 +196,12 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
       _dbLog('the saved database key is malformed');
     }
-    final hadData = await Hive.boxExists('config_enc') || await Hive.boxExists('chats_enc');
+    final hadData = await Hive.boxExists('config_enc') || await Hive.boxExists('chats_enc') || await Hive.boxExists('memory_enc');
     if (hadData) {
       _dbLog('encrypted boxes exist but their key is missing or unreadable; resetting local data with a new key');
       await Hive.deleteBoxFromDisk('config_enc');
       await Hive.deleteBoxFromDisk('chats_enc');
+      await Hive.deleteBoxFromDisk('memory_enc');
       _dataWasReset = true;
     }
     final k = Hive.generateSecureKey();
@@ -266,6 +279,7 @@ class AppState extends ChangeNotifier {
     ClipboardWriteTool(),
     DateTimeTool(),
     PhoneOpenAppTool(native),
+    MemorySaveTool(_saveMemoryFromAgent),
   ].where((t) => settings.policyFor(t.name) != ToolPolicy.deny).toList();
 
   /// The provider + model chosen for image generation, or null if not set up
@@ -414,13 +428,92 @@ class AppState extends ChangeNotifier {
 
   /// Pinned chats first, then by last update (see [sortChats]).
   List<Chat> get chatList => sortChats(chats.values);
-  Chat? get current => currentId == null ? null : chats[currentId];
+  Chat? get current {
+    final id = currentId;
+    if (id == null) return null;
+    final t = tempChat;
+    if (t != null && t.id == id) return t;
+    return chats[id];
+  }
+
   bool get isRunning => currentId != null && running.containsKey(currentId);
 
+  /// True while the open chat is temporary.
+  bool get inTemporaryChat => current?.temporary ?? false;
+
+  /// Opens a chat (null = a new, empty one). Leaving a temporary chat
+  /// discards it (its run is stopped, its attachments deleted).
   void openChat(String? id) {
+    final t = tempChat;
+    if (t != null && t.id != id) _discardTemp(t);
     currentId = id;
     notifyListeners();
   }
+
+  /// Starts a fresh temporary chat (discarding any open one).
+  void startTemporaryChat() {
+    final old = tempChat;
+    if (old != null) _discardTemp(old);
+    final c = Chat(temporary: true, useMemory: false);
+    tempChat = c;
+    currentId = c.id;
+    notifyListeners();
+  }
+
+  /// Discards the open temporary chat, if any, without opening another.
+  void closeTemporaryChat() {
+    final t = tempChat;
+    if (t == null) return;
+    _discardTemp(t);
+    if (currentId == t.id) currentId = null;
+    notifyListeners();
+  }
+
+  void _discardTemp(Chat t) {
+    running.remove(t.id)?.cancel();
+    _saveTimers.remove(t.id)?.cancel();
+    tempChat = null;
+    for (final m in t.messages) {
+      for (final a in m.attachments) {
+        unawaited(discardAttachment(a));
+      }
+    }
+  }
+
+  /// Turns long-term memory on or off for one saved chat.
+  Future<void> setChatMemory(String id, bool on) async {
+    final c = chats[id];
+    if (c == null || c.useMemory == on) return;
+    c.useMemory = on;
+    notifyListeners();
+    await _chats.put(c.id, jsonEncode(c.toJson()));
+  }
+
+  // ---------------------------------------------------------------- memory
+
+  Future<MemoryItem?> addMemory(String text) async {
+    final m = await memory.add(text);
+    notifyListeners();
+    return m;
+  }
+
+  Future<void> updateMemory(String id, String text) async {
+    await memory.update(id, text);
+    notifyListeners();
+  }
+
+  Future<void> deleteMemory(String id) async {
+    await memory.remove(id);
+    notifyListeners();
+  }
+
+  Future<void> clearMemory() async {
+    await memory.clear();
+    notifyListeners();
+  }
+
+  /// Called by `memory_save`, which is only offered in runs where memory is on.
+  Future<bool> _saveMemoryFromAgent(String text) async => (await addMemory(text)) != null;
 
   Future<void> deleteChat(String id) async {
     running.remove(id)?.cancel();
@@ -441,7 +534,7 @@ class AppState extends ChangeNotifier {
   /// Saves [c], unless it was deleted meanwhile (a run that ends after the
   /// user deleted its chat must not write it back; [restoreChat] re-adds it).
   Future<void> _persist(Chat c) async {
-    if (!identical(chats[c.id], c)) return;
+    if (c.temporary || !identical(chats[c.id], c)) return;
     c.updatedAt = DateTime.now();
     await _chats.put(c.id, jsonEncode(c.toJson()));
   }
@@ -452,6 +545,7 @@ class AppState extends ChangeNotifier {
   final Map<String, Timer> _saveTimers = {};
   void _changed(Chat c) {
     _notifyThrottled();
+    if (c.temporary) return; // RAM only
     _saveTimers[c.id] ??= Timer(const Duration(milliseconds: 600), () {
       _saveTimers.remove(c.id);
       unawaited(_persist(c));
@@ -537,12 +631,15 @@ class AppState extends ChangeNotifier {
   }
 
   /// The system prompt sent to the model: the default (or the user's own
-  /// system prompt) plus their custom instructions / memory, if any.
-  String effectiveSystemPrompt(String defaultPrompt) {
+  /// system prompt), their custom instructions, and the saved memory items
+  /// when [withMemory] (off for temporary chats and chats with memory off).
+  String effectiveSystemPrompt(String defaultPrompt, {bool withMemory = true}) {
     final base = settings.systemPrompt.trim().isEmpty ? defaultPrompt : settings.systemPrompt;
-    final mem = settings.customInstructions.trim();
-    final withMem = mem.isEmpty ? base : '$base\n\n## About the user and how they want answers (their own words; follow it):\n$mem';
-    return '$withMem\n\n$kUntrustedToolOutputRule';
+    final ci = settings.customInstructions.trim();
+    var out = ci.isEmpty ? base : '$base\n\n## About the user and how they want answers (their own words; follow it):\n$ci';
+    final mem = withMemory && _ready ? memory.promptBlock() : '';
+    if (mem.isNotEmpty) out = '$out\n\n$mem';
+    return '$out\n\n$kUntrustedToolOutputRule';
   }
 
   /// Drops everything after the last user message and asks again.
@@ -566,17 +663,19 @@ class AppState extends ChangeNotifier {
     final started = DateTime.now();
     _changed(c);
     unawaited(background.started(c.id));
+    final withMemory = c.memoryOn;
     try {
       await mcp.ensureConnected(timeout: const Duration(seconds: 8));
       await agent.run(
         chat: c,
-        systemPrompt: effectiveSystemPrompt(defaultPrompt),
+        systemPrompt: effectiveSystemPrompt(defaultPrompt, withMemory: withMemory),
         maxSteps: settings.maxSteps,
         cancel: token,
         onUpdate: () => _changed(c),
+        allowTool: (t) => withMemory || t.name != kMemorySaveTool,
       );
     } finally {
-      running.remove(c.id);
+      if (identical(running[c.id], token)) running.remove(c.id);
       try {
         final found = artifactsForTurn(c, workspaceDir, started);
         if (found.isNotEmpty && c.messages.isNotEmpty && c.messages.last.role == 'assistant') {
@@ -593,7 +692,7 @@ class AppState extends ChangeNotifier {
       final err = last?.role == 'assistant' ? last!.error : null;
       unawaited(background.finished(
         c.id,
-        title: c.title,
+        title: c.temporary ? '' : c.title, // a temporary chat's words never reach the lock screen
         outcome: token.isCancelled || err == 'stopped' ? RunOutcome.stopped : (err == null ? RunOutcome.done : RunOutcome.failed),
       ));
     }

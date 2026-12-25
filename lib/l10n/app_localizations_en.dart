@@ -139,6 +139,7 @@ class LEn extends L {
       'datetime': 'Date & time',
       'phone_open_app': 'Open app',
       'fetch_url_local': 'Local network access',
+      'memory_save': 'Save to memory',
       'other': '$name',
     });
     return '$_temp0';
@@ -619,7 +620,7 @@ class LEn extends L {
   String get chatOptions => 'Chat options';
 
   @override
-  String get customInstructions => 'Custom instructions & memory';
+  String get customInstructions => 'Custom instructions';
 
   @override
   String get customInstructionsEmpty => 'Not set';
@@ -934,4 +935,79 @@ class LEn extends L {
   @override
   String get ttsNoVoice =>
       'No voice for this language is installed. Add one in Android Settings → Text-to-speech.';
+
+  @override
+  String get tempChat => 'Temporary chat';
+
+  @override
+  String get tempChatBanner =>
+      'Temporary chat: not saved, not listed or searchable, and it neither reads nor changes memory.';
+
+  @override
+  String get tempLeaveTitle => 'Discard this temporary chat?';
+
+  @override
+  String get tempLeaveBody =>
+      'Temporary chats aren\'t saved. Leaving deletes all of its messages for good.';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get memory => 'Memory';
+
+  @override
+  String memorySubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+      zero: 'Empty',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryIntro =>
+      'Notes the agent remembers across normal chats. Temporary chats, and chats with memory turned off, neither read nor add to it.';
+
+  @override
+  String get memoryEmpty => 'Nothing in memory yet.';
+
+  @override
+  String get memoryAdd => 'Add to memory';
+
+  @override
+  String get memoryEdit => 'Edit memory';
+
+  @override
+  String get memoryHint => 'e.g. I prefer short answers.';
+
+  @override
+  String get memoryDeleted => 'Removed from memory';
+
+  @override
+  String get memoryDeleteAll => 'Delete all memory';
+
+  @override
+  String memoryDeleteAllBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'All $count memory items will be deleted for good.',
+      one: 'The 1 memory item will be deleted for good.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryNotAdded =>
+      'Not added: empty, a duplicate, or memory is full.';
+
+  @override
+  String get useMemory => 'Use memory in this chat';
+
+  @override
+  String get memoryOffInChat => 'Memory is off in this chat';
 }

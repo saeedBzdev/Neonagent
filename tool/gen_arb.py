@@ -20,6 +20,7 @@ TOOLS = {
  'datetime': ('تاریخ و ساعت', 'Date & time'),
  'phone_open_app': ('باز کردن برنامه', 'Open app'),
  'fetch_url_local': ('دسترسی به شبکهٔ محلی', 'Local network access'),
+ 'memory_save': ('ذخیره در حافظه', 'Save to memory'),
 }
 STATUS = {
  'pending': ('در انتظار', 'pending'),
@@ -235,7 +236,7 @@ STRINGS = {
  'renameChat': ('تغییر نام', 'Rename', None),
  'chatName': ('نام گفتگو', 'Chat name', None),
  'chatOptions': ('گزینه‌های گفتگو', 'Chat options', None),
- 'customInstructions': ('دستورالعمل‌ها و حافظهٔ شخصی', 'Custom instructions & memory', None),
+ 'customInstructions': ('دستورالعمل‌های شخصی', 'Custom instructions', None),
  'customInstructionsEmpty': ('تنظیم نشده', 'Not set', None),
  'customInstructionsHint': ('چیزهایی که ایجنت همیشه باید دربارهٔ شما بداند و اینکه پاسخ‌ها را چطور می‌خواهید. به همهٔ گفتگوها اضافه می‌شود.',
                             'What the agent should always know about you and how you like answers. Added to every chat.', None),
@@ -344,6 +345,25 @@ STRINGS = {
  'stopReading': ('توقف خواندن', 'Stop reading', None),
  'ttsUnavailable': ('موتور تبدیل متن به گفتار روی این گوشی در دسترس نیست.', 'No text-to-speech engine is available on this phone.', None),
  'ttsNoVoice': ('صدایی برای این زبان نصب نیست. در تنظیمات اندروید ← تبدیل متن به گفتار یکی اضافه کنید.', 'No voice for this language is installed. Add one in Android Settings → Text-to-speech.', None),
+ # Feature 6: temporary chats + memory
+ 'tempChat': ('گفتگوی موقت', 'Temporary chat', None),
+ 'tempChatBanner': ('گفتگوی موقت: ذخیره نمی\u200cشود، در فهرست و جستجو نمی\u200cآید و حافظه را نه می\u200cخواند نه تغییر می\u200cدهد.', 'Temporary chat: not saved, not listed or searchable, and it neither reads nor changes memory.', None),
+ 'tempLeaveTitle': ('این گفتگوی موقت پاک شود؟', 'Discard this temporary chat?', None),
+ 'tempLeaveBody': ('گفتگوهای موقت ذخیره نمی\u200cشوند. با خروج، همهٔ پیام\u200cهایش برای همیشه پاک می\u200cشود.', "Temporary chats aren't saved. Leaving deletes all of its messages for good.", None),
+ 'discard': ('پاک کردن', 'Discard', None),
+ 'memory': ('حافظه', 'Memory', None),
+ 'memorySubtitle': ('{count, plural, =0{خالی} other{{count} مورد}}', '{count, plural, =0{Empty} =1{1 item} other{{count} items}}', {'count': {'type': 'int'}}),
+ 'memoryIntro': ('نکته\u200cهایی که ایجنت در گفتگوهای عادی به خاطر دارد. گفتگوهای موقت و گفتگوهایی که حافظه\u200cشان خاموش است نه آن را می\u200cخوانند و نه چیزی به آن اضافه می\u200cکنند.', 'Notes the agent remembers across normal chats. Temporary chats, and chats with memory turned off, neither read nor add to it.', None),
+ 'memoryEmpty': ('هنوز چیزی در حافظه نیست.', 'Nothing in memory yet.', None),
+ 'memoryAdd': ('افزودن به حافظه', 'Add to memory', None),
+ 'memoryEdit': ('ویرایش حافظه', 'Edit memory', None),
+ 'memoryHint': ('مثلاً: پاسخ\u200cهای کوتاه را ترجیح می\u200cدهم.', 'e.g. I prefer short answers.', None),
+ 'memoryDeleted': ('از حافظه حذف شد', 'Removed from memory', None),
+ 'memoryDeleteAll': ('پاک کردن کل حافظه', 'Delete all memory', None),
+ 'memoryDeleteAllBody': ('{count, plural, other{همهٔ {count} مورد حافظه برای همیشه پاک می\u200cشود.}}', '{count, plural, =1{The 1 memory item will be deleted for good.} other{All {count} memory items will be deleted for good.}}', {'count': {'type': 'int'}}),
+ 'memoryNotAdded': ('اضافه نشد: خالی، تکراری یا حافظه پر است.', 'Not added: empty, a duplicate, or memory is full.', None),
+ 'useMemory': ('استفاده از حافظه در این گفتگو', 'Use memory in this chat', None),
+ 'memoryOffInChat': ('حافظه در این گفتگو خاموش است', 'Memory is off in this chat', None),
 }
 
 def build(i, locale):
