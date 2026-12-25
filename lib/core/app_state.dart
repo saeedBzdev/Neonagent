@@ -29,6 +29,7 @@ import 'memory_store.dart';
 import 'models.dart';
 import 'native.dart';
 import 'permissions.dart';
+import 'tool_audit.dart';
 import 'secrets.dart';
 import 'version.dart';
 
@@ -63,6 +64,9 @@ class AppState extends ChangeNotifier {
 
   /// Long-term memory items (encrypted box `memory_enc`).
   late MemoryStore memory;
+
+  /// Tool activity log (encrypted box `audit_enc`, device-local, not in backups).
+  late ToolAuditLog audit;
   late String dataDir;
 
   AppSettings settings = AppSettings();
@@ -106,7 +110,14 @@ class AppState extends ChangeNotifier {
       onStreamUsageRejected: _rememberNoStreamUsage,
     )..onStatusChange = notifyListeners;
     gate = PermissionGate(policyOf: (t) => settings.policyFor(t));
-    agent = Agent(pool: pool, tools: buildTools, gate: gate, workspace: () => workspaceDir, imageClient: httpClient);
+    agent = Agent(
+      pool: pool,
+      tools: buildTools,
+      gate: gate,
+      workspace: () => workspaceDir,
+      imageClient: httpClient,
+      onToolAudit: (chat, call, d, st, took) => unawaited(recordToolCall(chat, call, d, st, took)),
+    );
     mcp = McpManager(
       servers: () => mcpServers,
       secretFor: secrets.read,
@@ -132,6 +143,7 @@ class AppState extends ChangeNotifier {
     _cfg = await openEncryptedBox('config', cipher);
     _chats = await openEncryptedBox('chats', cipher);
     memory = MemoryStore(await openEncryptedBox('memory', cipher));
+    audit = ToolAuditLog(await openEncryptedBox('audit', cipher));
     if (_dataWasReset) await _cfg.put(kDataResetNoticeKey, '1');
     final s = _cfg.get('settings');
     if (s != null) settings = AppSettings.fromJson(jsonDecode(s) as Map<String, dynamic>);
@@ -212,12 +224,13 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
       _dbLog('the saved database key is malformed');
     }
-    final hadData = await Hive.boxExists('config_enc') || await Hive.boxExists('chats_enc') || await Hive.boxExists('memory_enc');
+    final hadData = await Hive.boxExists('config_enc') || await Hive.boxExists('chats_enc') || await Hive.boxExists('memory_enc') || await Hive.boxExists('audit_enc');
     if (hadData) {
       _dbLog('encrypted boxes exist but their key is missing or unreadable; resetting local data with a new key');
       await Hive.deleteBoxFromDisk('config_enc');
       await Hive.deleteBoxFromDisk('chats_enc');
       await Hive.deleteBoxFromDisk('memory_enc');
+      await Hive.deleteBoxFromDisk('audit_enc');
       _dataWasReset = true;
     }
     final k = Hive.generateSecureKey();
@@ -562,6 +575,37 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
     }
     return out;
+  }
+
+  /// Adds one tool call to the activity log. A temporary chat's call keeps
+  /// only the tool, decision, outcome and timing (no chat id, no arguments).
+  Future<void> recordToolCall(Chat chat, ToolCallRec call, AuditDecision decision, AuditStatus status, Duration took) async {
+    if (!_ready) return;
+    final at = DateTime.now();
+    var summary = '';
+    if (!chat.temporary) {
+      try {
+        summary = summarizeToolArgs(call.argMap, secrets: await secretValuesForRedaction());
+      } catch (_) {
+        summary = '';
+      }
+    }
+    try {
+      await audit.add(
+        AuditEntry(
+          at: at,
+          chatId: chat.temporary ? '' : chat.id,
+          tool: call.name,
+          decision: decision,
+          status: status,
+          durationMs: took.inMilliseconds,
+          summary: summary,
+          temporary: chat.temporary,
+        ),
+      );
+    } catch (e) {
+      debugPrint('NeonAgent: audit log write failed (${e.runtimeType})');
+    }
   }
 
   /// What an export holds: saved chats (never the temporary one), pins,

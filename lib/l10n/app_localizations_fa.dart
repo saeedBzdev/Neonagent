@@ -1391,4 +1391,127 @@ class LFa extends L {
   String pricePerM(String inp, String out) {
     return 'ورودی $inp · خروجی $out';
   }
+
+  @override
+  String get toolActivity => 'فعالیت ابزارها';
+
+  @override
+  String get toolActivitySub =>
+      'گزارش هر بار اجرای ابزار، بدون محتوای فایل یا خروجی';
+
+  @override
+  String get toolActivityEmpty => 'هنوز ابزاری اجرا نشده است.';
+
+  @override
+  String get toolActivityNone => 'موردی با این فیلتر نیست.';
+
+  @override
+  String toolActivityNote(int count) {
+    return 'فقط روی همین دستگاه و رمزگذاری‌شده نگه داشته می‌شود؛ حداکثر $count مورد آخر. در پشتیبان‌گیری نیست. از گفتگوهای موقت فقط نام ابزار و نتیجه ثبت می‌شود.';
+  }
+
+  @override
+  String get auditAllTools => 'همهٔ ابزارها';
+
+  @override
+  String get auditAllStatus => 'همهٔ وضعیت‌ها';
+
+  @override
+  String get auditStatusOk => 'موفق';
+
+  @override
+  String get auditStatusError => 'خطا';
+
+  @override
+  String get auditStatusNotRun => 'اجرا نشد';
+
+  @override
+  String get auditDecisionAllow => 'اجازه داده شد';
+
+  @override
+  String get auditDecisionDeny => 'رد شد';
+
+  @override
+  String get auditDecisionAuto => 'خودکار';
+
+  @override
+  String get auditTime => 'زمان';
+
+  @override
+  String get auditTool => 'ابزار';
+
+  @override
+  String get auditDecision => 'اجازه';
+
+  @override
+  String get auditStatus => 'نتیجه';
+
+  @override
+  String get auditDuration => 'مدت';
+
+  @override
+  String get auditChat => 'گفتگو';
+
+  @override
+  String get auditArgs => 'خلاصهٔ ورودی';
+
+  @override
+  String get auditTemporary => 'گفتگوی موقت';
+
+  @override
+  String auditMs(String ms) {
+    return '$ms میلی‌ثانیه';
+  }
+
+  @override
+  String get auditClear => 'پاک کردن همه';
+
+  @override
+  String get auditClearQ => 'کل گزارش فعالیت ابزارها پاک شود؟';
+
+  @override
+  String get auditCleared => 'گزارش پاک شد';
+
+  @override
+  String get auditExport => 'خروجی Markdown';
+
+  @override
+  String get auditFilter => 'فیلتر';
+
+  @override
+  String get diffTitle => 'تغییرات فایل';
+
+  @override
+  String get diffNewFile => 'فایل جدید';
+
+  @override
+  String get diffAppend => 'افزودن به انتها';
+
+  @override
+  String diffCounts(int added, int removed) {
+    return '+$added −$removed';
+  }
+
+  @override
+  String diffSizes(String old, String now) {
+    return 'حجم: $old ← $now';
+  }
+
+  @override
+  String get diffBinary =>
+      'فایل باینری یا بزرگ است؛ فقط حجم نمایش داده می‌شود.';
+
+  @override
+  String diffTruncated(int count) {
+    return '$count خط دیگر نمایش داده نشده';
+  }
+
+  @override
+  String get diffUnchanged => 'محتوا تغییری نمی‌کند.';
+
+  @override
+  String get diffShow => 'نمایش تغییرات';
+
+  @override
+  String get diffHide => 'پنهان کردن تغییرات';
 }

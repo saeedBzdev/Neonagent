@@ -116,11 +116,26 @@ Future<void> runExport(BuildContext context, AppState state, Chat chat, {require
   final ext = format == ExportFormat.pdf ? 'pdf' : 'md';
   final mime = format == ExportFormat.pdf ? 'application/pdf' : 'text/markdown';
   final name = exportFileName(title, DateTime.now(), ext);
+  showToast(context, Icons.hourglass_top_rounded, l.exportBuilding);
+  Uint8List bytes;
+  try {
+    bytes = await buildExportBytes(state, chat, l, format: format, only: only, title: title);
+  } catch (e) {
+    debugPrint('NeonAgent: export failed (${e.runtimeType})');
+    if (context.mounted) showToast(context, Icons.error_outline, l.exportFailed);
+    return;
+  }
+  if (!context.mounted) return;
+  await deliverExportFile(context, state, bytes, name: name, mime: mime, share: share);
+}
+
+/// Hands finished export [bytes] to the system "Save as" screen or the share
+/// sheet, through a private temp file that is removed afterwards.
+Future<void> deliverExportFile(BuildContext context, AppState state, Uint8List bytes, {required String name, required String mime, required bool share}) async {
+  final l = L.of(context);
   File? tmp;
   var keep = false;
-  showToast(context, Icons.hourglass_top_rounded, l.exportBuilding);
   try {
-    final bytes = await buildExportBytes(state, chat, l, format: format, only: only, title: title);
     // Leftovers from an earlier share are no longer needed.
     await sweepExportTmp(state.dataDir, olderThan: kExportShareKeep);
     final dir = Directory(p.join(exportTmpDir(state.dataDir), DateTime.now().microsecondsSinceEpoch.toRadixString(36)));

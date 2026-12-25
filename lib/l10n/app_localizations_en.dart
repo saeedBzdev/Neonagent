@@ -1401,4 +1401,126 @@ class LEn extends L {
   String pricePerM(String inp, String out) {
     return 'in $inp · out $out';
   }
+
+  @override
+  String get toolActivity => 'Tool activity';
+
+  @override
+  String get toolActivitySub =>
+      'A log of every tool call, without file contents or output';
+
+  @override
+  String get toolActivityEmpty => 'No tool calls yet.';
+
+  @override
+  String get toolActivityNone => 'Nothing matches this filter.';
+
+  @override
+  String toolActivityNote(int count) {
+    return 'Kept encrypted on this device only, the last $count calls. Not included in backups. Temporary chats log only the tool and outcome.';
+  }
+
+  @override
+  String get auditAllTools => 'All tools';
+
+  @override
+  String get auditAllStatus => 'Any status';
+
+  @override
+  String get auditStatusOk => 'OK';
+
+  @override
+  String get auditStatusError => 'Error';
+
+  @override
+  String get auditStatusNotRun => 'Not run';
+
+  @override
+  String get auditDecisionAllow => 'Allowed';
+
+  @override
+  String get auditDecisionDeny => 'Denied';
+
+  @override
+  String get auditDecisionAuto => 'Auto';
+
+  @override
+  String get auditTime => 'Time';
+
+  @override
+  String get auditTool => 'Tool';
+
+  @override
+  String get auditDecision => 'Permission';
+
+  @override
+  String get auditStatus => 'Outcome';
+
+  @override
+  String get auditDuration => 'Duration';
+
+  @override
+  String get auditChat => 'Chat';
+
+  @override
+  String get auditArgs => 'Arguments (summary)';
+
+  @override
+  String get auditTemporary => 'Temporary chat';
+
+  @override
+  String auditMs(String ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String get auditClear => 'Clear all';
+
+  @override
+  String get auditClearQ => 'Clear the whole tool activity log?';
+
+  @override
+  String get auditCleared => 'Log cleared';
+
+  @override
+  String get auditExport => 'Export as Markdown';
+
+  @override
+  String get auditFilter => 'Filter';
+
+  @override
+  String get diffTitle => 'File changes';
+
+  @override
+  String get diffNewFile => 'New file';
+
+  @override
+  String get diffAppend => 'Append';
+
+  @override
+  String diffCounts(int added, int removed) {
+    return '+$added −$removed';
+  }
+
+  @override
+  String diffSizes(String old, String now) {
+    return 'Size: $old → $now';
+  }
+
+  @override
+  String get diffBinary => 'Binary or large file; only sizes are shown.';
+
+  @override
+  String diffTruncated(int count) {
+    return '$count more lines not shown';
+  }
+
+  @override
+  String get diffUnchanged => 'The content does not change.';
+
+  @override
+  String get diffShow => 'Show changes';
+
+  @override
+  String get diffHide => 'Hide changes';
 }

@@ -3,23 +3,30 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/file_diff.dart';
 import '../core/llm.dart' show CancelToken;
 import '../core/models.dart';
 import '../l10n/app_localizations.dart';
 import 'chat_page.dart' show toolIcon, toolTitle;
+import 'diff_view.dart';
 import 'motion.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
 /// What a tool call will do, exactly as it will run: the command for
 /// `shell`, host and command for `ssh_run`, otherwise the arguments as
-/// pretty-printed JSON. Never truncated.
-String describeCall(ToolCallRec c) {
+/// pretty-printed JSON. Never truncated, except that with [withDiff] (a
+/// file write whose change is shown as a diff) the text is given by size.
+String describeCall(ToolCallRec c, {bool withDiff = false}) {
   final a = c.argMap;
   String str(String k) => a[k] is String ? a[k] as String : (a[k] == null ? '' : jsonEncode(a[k]));
   if (c.name == 'shell' && a['command'] != null) return '\$ ${str('command')}';
   if (c.name == 'ssh_run' && a['command'] != null) return '${str('host')}\n\$ ${str('command')}';
   if (a.isEmpty) return c.args.trim().isEmpty ? '{}' : c.args;
+  // A file write's text is shown as a diff below; here only its size.
+  if (withDiff && a['content'] is String) {
+    return const JsonEncoder.withIndent('  ').convert({...a, 'content': '<${(a['content'] as String).length} chars>'});
+  }
   return const JsonEncoder.withIndent('  ').convert(a);
 }
 
@@ -33,7 +40,8 @@ String describeCall(ToolCallRec c) {
 /// Stop) an open sheet closes as a denial.
 enum PermissionAnswer { deny, once, chat, always }
 
-Future<PermissionAnswer> askPermission(BuildContext context, ToolCallRec call, {CancelToken? cancel}) async {
+/// [diff], for a file write, is the change it will make (shown as a diff).
+Future<PermissionAnswer> askPermission(BuildContext context, ToolCallRec call, {CancelToken? cancel, FileDiff? diff}) async {
   if (cancel?.isCancelled ?? false) return PermissionAnswer.deny;
   FocusManager.instance.primaryFocus?.unfocus();
   final high = isHighRisk(call.name);
@@ -63,7 +71,7 @@ Future<PermissionAnswer> askPermission(BuildContext context, ToolCallRec call, {
     showDragHandle: true,
     builder: (ctx) {
       route = ModalRoute.of(ctx);
-      return PermissionSheet(call: call, highRisk: high, allowRemember: !fresh);
+      return PermissionSheet(call: call, highRisk: high, allowRemember: !fresh, diff: diff);
     },
   );
   open = false;
@@ -80,7 +88,10 @@ class PermissionSheet extends StatefulWidget {
 
   /// Offer "Allow in this chat" and "Always allow" (low-risk tools only).
   final bool allowRemember;
-  const PermissionSheet({super.key, required this.call, required this.highRisk, this.allowRemember = false});
+
+  /// What a file write will change, shown under the arguments.
+  final FileDiff? diff;
+  const PermissionSheet({super.key, required this.call, required this.highRisk, this.allowRemember = false, this.diff});
   @override
   State<PermissionSheet> createState() => _PermissionSheetState();
 }
@@ -115,126 +126,130 @@ class _PermissionSheetState extends State<PermissionSheet> {
     final m = Motion.of(context);
     final c = widget.call;
     final tone = widget.highRisk ? pal.warning : pal.accent;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(24, 0, 24, 16 + MediaQuery.viewInsetsOf(context).bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: _ToolMark(icon: toolIcon(c.name), color: tone),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            l.confirmTitle(toolTitle(l, c.name)),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: pal.text, fontSize: 20, fontWeight: FontWeight.w500, height: 1.45),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                widget.highRisk ? Icons.warning_amber_rounded : Icons.visibility_outlined,
-                size: 16,
-                color: widget.highRisk ? pal.warning : pal.muted,
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: _ToolMark(icon: toolIcon(c.name), color: tone),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          l.confirmTitle(toolTitle(l, c.name)),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: pal.text, fontSize: 20, fontWeight: FontWeight.w500, height: 1.45),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(widget.highRisk ? Icons.warning_amber_rounded : Icons.visibility_outlined, size: 16, color: widget.highRisk ? pal.warning : pal.muted),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                c.name.startsWith('mcp__') ? l.riskMcp : (widget.highRisk ? l.riskHigh : l.riskNormal),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: widget.highRisk ? pal.warning : pal.muted, fontSize: 13.5, height: 1.5),
               ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  c.name.startsWith('mcp__') ? l.riskMcp : (widget.highRisk ? l.riskHigh : l.riskNormal),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: widget.highRisk ? pal.warning : pal.muted, fontSize: 13.5, height: 1.5),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(l.permDetails, style: TextStyle(color: pal.muted, fontSize: 12.5)),
-          const SizedBox(height: 6),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .35),
-            child: Container(
-              key: const ValueKey('perm-args'),
-              decoration: BoxDecoration(color: pal.surfaceHigh, borderRadius: BorderRadius.circular(Radii.sm)),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(12),
-                child: SelectableText(
-                  describeCall(c),
-                  textDirection: TextDirection.ltr,
-                  textAlign: TextAlign.left,
-                  style: TextStyle(color: pal.text, fontFamily: 'monospace', fontSize: 13, height: 1.45),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                  onPressed: () {
-                    Haptics.tap();
-                    Navigator.pop(context, PermissionAnswer.deny);
-                  },
-                  child: Text(l.deny),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _ArmingButton(
-                  label: l.allowOnce,
-                  armed: armed,
-                  delay: m.reduced ? Duration.zero : armDelay,
-                  onPressed: () {
-                    Haptics.send();
-                    Navigator.pop(context, PermissionAnswer.once);
-                  },
-                ),
-              ),
-            ],
-          ),
-          if (widget.allowRemember) ...[
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: pal.accent),
-                    onPressed: armed
-                        ? () {
-                            Haptics.send();
-                            Navigator.pop(context, PermissionAnswer.chat);
-                          }
-                        : null,
-                    child: Text(l.allowInChat, textAlign: TextAlign.center),
-                  ),
-                ),
-                Expanded(
-                  child: TextButton(
-                    style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: pal.accent),
-                    onPressed: armed
-                        ? () {
-                            Haptics.send();
-                            Navigator.pop(context, PermissionAnswer.always);
-                          }
-                        : null,
-                    child: Text(l.allowAlways, textAlign: TextAlign.center),
-                  ),
-                ),
-              ],
-            ),
-          ] else ...[
-            const SizedBox(height: 8),
-            Text(
-              l.permAskEveryTime,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: pal.muted, fontSize: 12.5, height: 1.5),
             ),
           ],
+        ),
+        const SizedBox(height: 16),
+        Text(l.permDetails, style: TextStyle(color: pal.muted, fontSize: 12.5)),
+        const SizedBox(height: 6),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * (widget.diff == null ? .35 : .15)),
+          child: Container(
+            key: const ValueKey('perm-args'),
+            decoration: BoxDecoration(color: pal.surfaceHigh, borderRadius: BorderRadius.circular(Radii.sm)),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(12),
+              child: SelectableText(
+                describeCall(c, withDiff: widget.diff != null),
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.left,
+                style: TextStyle(color: pal.text, fontFamily: 'monospace', fontSize: 13, height: 1.45),
+              ),
+            ),
+          ),
+        ),
+        if (widget.diff != null) ...[
+          const SizedBox(height: 12),
+          Text(l.diffTitle, style: TextStyle(color: pal.muted, fontSize: 12.5)),
+          const SizedBox(height: 6),
+          DiffView(diff: widget.diff!, maxHeight: MediaQuery.sizeOf(context).height * .3),
         ],
-      ),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: () {
+                  Haptics.tap();
+                  Navigator.pop(context, PermissionAnswer.deny);
+                },
+                child: Text(l.deny),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _ArmingButton(
+                label: l.allowOnce,
+                armed: armed,
+                delay: m.reduced ? Duration.zero : armDelay,
+                onPressed: () {
+                  Haptics.send();
+                  Navigator.pop(context, PermissionAnswer.once);
+                },
+              ),
+            ),
+          ],
+        ),
+        if (widget.allowRemember) ...[
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: pal.accent),
+                  onPressed: armed
+                      ? () {
+                          Haptics.send();
+                          Navigator.pop(context, PermissionAnswer.chat);
+                        }
+                      : null,
+                  child: Text(l.allowInChat, textAlign: TextAlign.center),
+                ),
+              ),
+              Expanded(
+                child: TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: pal.accent),
+                  onPressed: armed
+                      ? () {
+                          Haptics.send();
+                          Navigator.pop(context, PermissionAnswer.always);
+                        }
+                      : null,
+                  child: Text(l.allowAlways, textAlign: TextAlign.center),
+                ),
+              ),
+            ],
+          ),
+        ] else ...[
+          const SizedBox(height: 8),
+          Text(
+            l.permAskEveryTime,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: pal.muted, fontSize: 12.5, height: 1.5),
+          ),
+        ],
+      ],
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(24, 0, 24, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      // With a diff the sheet can be taller than a small screen: let it scroll.
+      child: widget.diff == null ? content : SingleChildScrollView(child: content),
     );
   }
 }
@@ -288,12 +303,7 @@ class _ArmingButton extends StatelessWidget {
                     child: Center(
                       child: Text(
                         label,
-                        style: TextStyle(
-                          color: armed ? pal.onAccent : pal.muted,
-                          fontWeight: FontWeight.w500,
-                          fontFamily: 'Vazirmatn',
-                          fontSize: 15,
-                        ),
+                        style: TextStyle(color: armed ? pal.onAccent : pal.muted, fontWeight: FontWeight.w500, fontFamily: 'Vazirmatn', fontSize: 15),
                       ),
                     ),
                   ),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
 import '../core/background_runs.dart';
+import '../core/file_diff.dart' show FileDiff, kFileWriteTools, previewFileWrite;
 import '../core/llm.dart' show CancelToken, kMaxImagesPerMessage;
 import '../core/models.dart';
 import '../core/native.dart' show NativeEvents;
@@ -116,7 +117,18 @@ class _ChatPageState extends State<ChatPage> {
     if (!mounted || (cancel?.isCancelled ?? false)) return false;
     // In the background the sheet waits unseen: tell the user it needs them.
     unawaited(s.background.needsAttention(chatId, s.chats[chatId]?.title ?? ''));
-    final a = await askPermission(context, call, cancel: cancel);
+    // A file write shows the change it will make; a failed read just means no diff.
+    FileDiff? diff;
+    if (kFileWriteTools.contains(call.name)) {
+      try {
+        diff = await previewFileWrite(s.workspaceDir, call);
+      } catch (e) {
+        debugPrint('NeonAgent: diff preview failed (${e.runtimeType})');
+      }
+      if (!mounted || (cancel?.isCancelled ?? false)) return false;
+    }
+    if (!mounted) return false;
+    final a = await askPermission(context, call, cancel: cancel, diff: diff);
     if (cancel?.isCancelled ?? false) return false;
     if (!fresh && a == PermissionAnswer.always) {
       s.settings.policies[call.name] = ToolPolicy.allow;

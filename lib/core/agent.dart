@@ -7,6 +7,7 @@ import 'llm.dart';
 import 'media/inline_images.dart';
 import 'models.dart';
 import 'permissions.dart';
+import 'tool_audit.dart';
 
 /// The agent loop: ask the model, run the tool calls it makes (through the
 /// permission gate), feed results back, repeat until it answers in plain
@@ -22,7 +23,21 @@ class Agent {
   /// HTTP client for downloading inline images a model returned by URL (tests inject one).
   final http.Client Function()? imageClient;
 
-  Agent({required this.pool, required this.tools, required this.gate, this.workspace, this.imageClient});
+  /// Told about every tool call once it is settled (ran, failed or was
+  /// refused), for the tool activity log.
+  final void Function(Chat chat, ToolCallRec call, AuditDecision decision, AuditStatus status, Duration took)? onToolAudit;
+
+  Agent({required this.pool, required this.tools, required this.gate, this.workspace, this.imageClient, this.onToolAudit});
+
+  void _audit(Chat chat, ToolCallRec call, AuditDecision d, AuditStatus s, [Duration took = Duration.zero]) {
+    final f = onToolAudit;
+    if (f == null) return;
+    try {
+      f(chat, call, d, s, took);
+    } catch (_) {
+      // The log must never break a run.
+    }
+  }
 
   Future<void> run({
     required Chat chat,
@@ -32,7 +47,10 @@ class Agent {
     required void Function() onUpdate,
     bool Function(AgentTool tool)? allowTool,
   }) async {
-    final toolList = [for (final t in tools()) if (allowTool == null || allowTool(t)) t];
+    final toolList = [
+      for (final t in tools())
+        if (allowTool == null || allowTool(t)) t,
+    ];
     final byName = {for (final t in toolList) t.name: t};
     final schemas = [for (final t in toolList) t.schema];
     for (var step = 0; step < maxSteps; step++) {
@@ -91,16 +109,21 @@ class Agent {
         if (cancel.isCancelled) {
           call.status = ToolStatus.denied;
           call.result = 'cancelled by user';
+          _audit(chat, call, AuditDecision.deny, AuditStatus.notRun);
           continue;
         }
         final tool = byName[call.name];
         if (tool == null) {
           call.status = ToolStatus.error;
           call.result = 'error: unknown tool ${call.name}';
+          _audit(chat, call, AuditDecision.deny, AuditStatus.error);
           continue;
         }
+        // "Always allow" runs without a sheet: logged as auto.
+        final auto = gate.policyOf(call.name) == ToolPolicy.allow;
         final d = await gate.check(call, chatId: chat.id, cancel: cancel);
         if (d != GateDecision.allowed) {
+          _audit(chat, call, AuditDecision.deny, AuditStatus.notRun);
           if (cancel.isCancelled) {
             call.status = ToolStatus.denied;
             call.result = 'cancelled by user';
@@ -112,16 +135,19 @@ class Agent {
           onUpdate();
           continue;
         }
+        final decision = auto ? AuditDecision.auto : AuditDecision.allow;
         // Nothing runs while a permission sheet is open (another chat's).
         await gate.whenIdle(cancel);
         if (cancel.isCancelled) {
           call.status = ToolStatus.denied;
           call.result = 'cancelled by user';
+          _audit(chat, call, decision, AuditStatus.notRun);
           onUpdate();
           continue;
         }
         call.status = ToolStatus.running;
         onUpdate();
+        final sw = Stopwatch()..start();
         try {
           // Long tools (generate_video) report progress through the zone; the card shows it.
           call.result = await runZoned(
@@ -142,6 +168,8 @@ class Agent {
           call.result = cancel.isCancelled ? 'cancelled by user' : 'error: $e';
           call.status = ToolStatus.error;
         }
+        sw.stop();
+        _audit(chat, call, decision, call.status == ToolStatus.done ? AuditStatus.ok : AuditStatus.error, sw.elapsed);
         onUpdate();
       }
       if (cancel.isCancelled) return;

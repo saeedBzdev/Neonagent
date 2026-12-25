@@ -12,6 +12,7 @@ import 'settings/providers_page.dart';
 import 'settings/security_page.dart';
 import 'settings/settings_widgets.dart';
 import 'settings/ssh_hosts_page.dart';
+import 'settings/tool_activity_page.dart';
 import 'settings/usage_page.dart';
 import 'settings/web_search_page.dart';
 import 'theme.dart';
@@ -114,6 +115,14 @@ class SettingsPage extends StatelessWidget {
                     subtitle: Text(l.toolPermissionsSubtitle),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(PermissionsPage(state: state)),
+                  ),
+                  ListTile(
+                    key: const ValueKey('settings-tool-activity'),
+                    leading: const IconTile(Icons.manage_history_rounded),
+                    title: Text(l.toolActivity),
+                    subtitle: Text(l.toolActivitySub),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => push(ToolActivityPage(state: state)),
                   ),
                   WebSearchRow(
                     state: state,

@@ -2481,6 +2481,228 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'ورودی {inp} · خروجی {out}'**
   String pricePerM(String inp, String out);
+
+  /// No description provided for @toolActivity.
+  ///
+  /// In fa, this message translates to:
+  /// **'فعالیت ابزارها'**
+  String get toolActivity;
+
+  /// No description provided for @toolActivitySub.
+  ///
+  /// In fa, this message translates to:
+  /// **'گزارش هر بار اجرای ابزار، بدون محتوای فایل یا خروجی'**
+  String get toolActivitySub;
+
+  /// No description provided for @toolActivityEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز ابزاری اجرا نشده است.'**
+  String get toolActivityEmpty;
+
+  /// No description provided for @toolActivityNone.
+  ///
+  /// In fa, this message translates to:
+  /// **'موردی با این فیلتر نیست.'**
+  String get toolActivityNone;
+
+  /// No description provided for @toolActivityNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'فقط روی همین دستگاه و رمزگذاری‌شده نگه داشته می‌شود؛ حداکثر {count} مورد آخر. در پشتیبان‌گیری نیست. از گفتگوهای موقت فقط نام ابزار و نتیجه ثبت می‌شود.'**
+  String toolActivityNote(int count);
+
+  /// No description provided for @auditAllTools.
+  ///
+  /// In fa, this message translates to:
+  /// **'همهٔ ابزارها'**
+  String get auditAllTools;
+
+  /// No description provided for @auditAllStatus.
+  ///
+  /// In fa, this message translates to:
+  /// **'همهٔ وضعیت‌ها'**
+  String get auditAllStatus;
+
+  /// No description provided for @auditStatusOk.
+  ///
+  /// In fa, this message translates to:
+  /// **'موفق'**
+  String get auditStatusOk;
+
+  /// No description provided for @auditStatusError.
+  ///
+  /// In fa, this message translates to:
+  /// **'خطا'**
+  String get auditStatusError;
+
+  /// No description provided for @auditStatusNotRun.
+  ///
+  /// In fa, this message translates to:
+  /// **'اجرا نشد'**
+  String get auditStatusNotRun;
+
+  /// No description provided for @auditDecisionAllow.
+  ///
+  /// In fa, this message translates to:
+  /// **'اجازه داده شد'**
+  String get auditDecisionAllow;
+
+  /// No description provided for @auditDecisionDeny.
+  ///
+  /// In fa, this message translates to:
+  /// **'رد شد'**
+  String get auditDecisionDeny;
+
+  /// No description provided for @auditDecisionAuto.
+  ///
+  /// In fa, this message translates to:
+  /// **'خودکار'**
+  String get auditDecisionAuto;
+
+  /// No description provided for @auditTime.
+  ///
+  /// In fa, this message translates to:
+  /// **'زمان'**
+  String get auditTime;
+
+  /// No description provided for @auditTool.
+  ///
+  /// In fa, this message translates to:
+  /// **'ابزار'**
+  String get auditTool;
+
+  /// No description provided for @auditDecision.
+  ///
+  /// In fa, this message translates to:
+  /// **'اجازه'**
+  String get auditDecision;
+
+  /// No description provided for @auditStatus.
+  ///
+  /// In fa, this message translates to:
+  /// **'نتیجه'**
+  String get auditStatus;
+
+  /// No description provided for @auditDuration.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدت'**
+  String get auditDuration;
+
+  /// No description provided for @auditChat.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگو'**
+  String get auditChat;
+
+  /// No description provided for @auditArgs.
+  ///
+  /// In fa, this message translates to:
+  /// **'خلاصهٔ ورودی'**
+  String get auditArgs;
+
+  /// No description provided for @auditTemporary.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگوی موقت'**
+  String get auditTemporary;
+
+  /// No description provided for @auditMs.
+  ///
+  /// In fa, this message translates to:
+  /// **'{ms} میلی‌ثانیه'**
+  String auditMs(String ms);
+
+  /// No description provided for @auditClear.
+  ///
+  /// In fa, this message translates to:
+  /// **'پاک کردن همه'**
+  String get auditClear;
+
+  /// No description provided for @auditClearQ.
+  ///
+  /// In fa, this message translates to:
+  /// **'کل گزارش فعالیت ابزارها پاک شود؟'**
+  String get auditClearQ;
+
+  /// No description provided for @auditCleared.
+  ///
+  /// In fa, this message translates to:
+  /// **'گزارش پاک شد'**
+  String get auditCleared;
+
+  /// No description provided for @auditExport.
+  ///
+  /// In fa, this message translates to:
+  /// **'خروجی Markdown'**
+  String get auditExport;
+
+  /// No description provided for @auditFilter.
+  ///
+  /// In fa, this message translates to:
+  /// **'فیلتر'**
+  String get auditFilter;
+
+  /// No description provided for @diffTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'تغییرات فایل'**
+  String get diffTitle;
+
+  /// No description provided for @diffNewFile.
+  ///
+  /// In fa, this message translates to:
+  /// **'فایل جدید'**
+  String get diffNewFile;
+
+  /// No description provided for @diffAppend.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن به انتها'**
+  String get diffAppend;
+
+  /// No description provided for @diffCounts.
+  ///
+  /// In fa, this message translates to:
+  /// **'+{added} −{removed}'**
+  String diffCounts(int added, int removed);
+
+  /// No description provided for @diffSizes.
+  ///
+  /// In fa, this message translates to:
+  /// **'حجم: {old} ← {now}'**
+  String diffSizes(String old, String now);
+
+  /// No description provided for @diffBinary.
+  ///
+  /// In fa, this message translates to:
+  /// **'فایل باینری یا بزرگ است؛ فقط حجم نمایش داده می‌شود.'**
+  String get diffBinary;
+
+  /// No description provided for @diffTruncated.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count} خط دیگر نمایش داده نشده'**
+  String diffTruncated(int count);
+
+  /// No description provided for @diffUnchanged.
+  ///
+  /// In fa, this message translates to:
+  /// **'محتوا تغییری نمی‌کند.'**
+  String get diffUnchanged;
+
+  /// No description provided for @diffShow.
+  ///
+  /// In fa, this message translates to:
+  /// **'نمایش تغییرات'**
+  String get diffShow;
+
+  /// No description provided for @diffHide.
+  ///
+  /// In fa, this message translates to:
+  /// **'پنهان کردن تغییرات'**
+  String get diffHide;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

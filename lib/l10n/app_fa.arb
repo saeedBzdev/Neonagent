@@ -591,5 +591,83 @@
         "type": "String"
       }
     }
-  }
+  },
+  "toolActivity": "فعالیت ابزارها",
+  "toolActivitySub": "گزارش هر بار اجرای ابزار، بدون محتوای فایل یا خروجی",
+  "toolActivityEmpty": "هنوز ابزاری اجرا نشده است.",
+  "toolActivityNone": "موردی با این فیلتر نیست.",
+  "toolActivityNote": "فقط روی همین دستگاه و رمزگذاری‌شده نگه داشته می‌شود؛ حداکثر {count} مورد آخر. در پشتیبان‌گیری نیست. از گفتگوهای موقت فقط نام ابزار و نتیجه ثبت می‌شود.",
+  "@toolActivityNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "auditAllTools": "همهٔ ابزارها",
+  "auditAllStatus": "همهٔ وضعیت‌ها",
+  "auditStatusOk": "موفق",
+  "auditStatusError": "خطا",
+  "auditStatusNotRun": "اجرا نشد",
+  "auditDecisionAllow": "اجازه داده شد",
+  "auditDecisionDeny": "رد شد",
+  "auditDecisionAuto": "خودکار",
+  "auditTime": "زمان",
+  "auditTool": "ابزار",
+  "auditDecision": "اجازه",
+  "auditStatus": "نتیجه",
+  "auditDuration": "مدت",
+  "auditChat": "گفتگو",
+  "auditArgs": "خلاصهٔ ورودی",
+  "auditTemporary": "گفتگوی موقت",
+  "auditMs": "{ms} میلی‌ثانیه",
+  "@auditMs": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "auditClear": "پاک کردن همه",
+  "auditClearQ": "کل گزارش فعالیت ابزارها پاک شود؟",
+  "auditCleared": "گزارش پاک شد",
+  "auditExport": "خروجی Markdown",
+  "auditFilter": "فیلتر",
+  "diffTitle": "تغییرات فایل",
+  "diffNewFile": "فایل جدید",
+  "diffAppend": "افزودن به انتها",
+  "diffCounts": "+{added} −{removed}",
+  "@diffCounts": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "removed": {
+        "type": "int"
+      }
+    }
+  },
+  "diffSizes": "حجم: {old} ← {now}",
+  "@diffSizes": {
+    "placeholders": {
+      "old": {
+        "type": "String"
+      },
+      "now": {
+        "type": "String"
+      }
+    }
+  },
+  "diffBinary": "فایل باینری یا بزرگ است؛ فقط حجم نمایش داده می‌شود.",
+  "diffTruncated": "{count} خط دیگر نمایش داده نشده",
+  "@diffTruncated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "diffUnchanged": "محتوا تغییری نمی‌کند.",
+  "diffShow": "نمایش تغییرات",
+  "diffHide": "پنهان کردن تغییرات"
 }
