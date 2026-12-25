@@ -1117,4 +1117,87 @@ class LFa extends L {
   String backupImported(int chats, int memory) {
     return 'وارد شد: $chats گفتگو، $memory مورد حافظه';
   }
+
+  @override
+  String get securityTitle => 'امنیت';
+
+  @override
+  String get securitySubtitle => 'قفل برنامه و پنهان‌سازی صفحه';
+
+  @override
+  String get appLock => 'قفل برنامه';
+
+  @override
+  String get appLockSub =>
+      'برای باز کردن نئون ایجنت، اثر انگشت، چهره یا قفل صفحهٔ گوشی خواسته می‌شود.';
+
+  @override
+  String get appLockTimeout => 'قفل پس از';
+
+  @override
+  String get lockImmediately => 'بلافاصله';
+
+  @override
+  String get lock30s => '۳۰ ثانیه';
+
+  @override
+  String get lock1m => '۱ دقیقه';
+
+  @override
+  String get lock5m => '۵ دقیقه';
+
+  @override
+  String get secureScreen => 'پنهان در برنامه‌های اخیر';
+
+  @override
+  String get secureScreenSub =>
+      'محتوای برنامه در فهرست برنامه‌های اخیر نمایش داده نمی‌شود و گرفتن اسکرین‌شات ممکن نیست.';
+
+  @override
+  String get lockPromptTitle => 'باز کردن قفل نئون ایجنت';
+
+  @override
+  String get lockPromptEnable =>
+      'برای روشن کردن قفل برنامه، هویت خود را تأیید کنید';
+
+  @override
+  String get lockPromptDisable =>
+      'برای خاموش کردن قفل برنامه، هویت خود را تأیید کنید';
+
+  @override
+  String get lockedTitle => 'نئون ایجنت قفل است';
+
+  @override
+  String get unlock => 'باز کردن قفل';
+
+  @override
+  String get lockNotEnrolled =>
+      'روی این گوشی اثر انگشت، چهره یا قفل صفحه تنظیم نشده است. برای استفاده از قفل برنامه، یکی را در تنظیمات گوشی فعال کنید.';
+
+  @override
+  String get lockUnsupported =>
+      'قفل برنامه به اندروید ۹ یا جدیدتر با اثر انگشت، چهره یا قفل صفحه نیاز دارد.';
+
+  @override
+  String get lockUnavailable =>
+      'حسگر اثر انگشت یا چهره الان در دسترس نیست. کمی بعد دوباره امتحان کنید.';
+
+  @override
+  String get lockLockout =>
+      'تلاش‌ها بیش از حد بود. بعداً دوباره امتحان کنید یا از رمز، الگو یا پین گوشی استفاده کنید.';
+
+  @override
+  String get lockFailed => 'تأیید هویت انجام نشد. دوباره امتحان کنید.';
+
+  @override
+  String get lockStaysOff => 'قفل برنامه خاموش ماند.';
+
+  @override
+  String get lockStaysOn => 'قفل برنامه روشن ماند.';
+
+  @override
+  String get lockEnabled => 'قفل برنامه روشن شد';
+
+  @override
+  String get secureScreenFailed => 'این تنظیم اعمال نشد';
 }

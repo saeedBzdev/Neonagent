@@ -559,6 +559,20 @@ class AppSettings {
   /// The Android 13+ notification permission was asked once already (first run).
   bool notifAsked;
 
+  /// Optional app lock (Settings → Security). Off by default; device-local:
+  /// never exported in a backup and kept as-is when one is restored.
+  bool appLock;
+
+  /// Seconds in the background before the app locks again (0 = immediately).
+  int lockTimeout;
+
+  /// FLAG_SECURE: blank in Recents, no screenshots. Device-local like [appLock].
+  bool secureScreen;
+
+  /// Keys of the device-local settings above.
+  static const deviceLocalKeys = {'appLock', 'lockTimeout', 'secureScreen'};
+  static const lockTimeouts = [0, 30, 60, 300];
+
   AppSettings({
     this.language = 'system',
     this.theme = 'system',
@@ -575,6 +589,9 @@ class AppSettings {
     this.videoSeconds = '8',
     this.videoSize = '1280x720',
     this.notifAsked = false,
+    this.appLock = false,
+    this.lockTimeout = 30,
+    this.secureScreen = false,
     Map<String, String>? mcpPins,
   }) : policies = policies ?? {},
        mcpPins = mcpPins ?? {};
@@ -608,6 +625,9 @@ class AppSettings {
     'videoSize': videoSize,
     if (mcpPins.isNotEmpty) 'mcpPins': mcpPins,
     if (notifAsked) 'notifAsked': true,
+    if (appLock) 'appLock': true,
+    'lockTimeout': lockTimeout,
+    if (secureScreen) 'secureScreen': true,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -631,5 +651,8 @@ class AppSettings {
     videoSeconds: j['videoSeconds'] as String? ?? '8',
     videoSize: j['videoSize'] as String? ?? '1280x720',
     mcpPins: {for (final e in (j['mcpPins'] as Map? ?? {}).entries) e.key as String: e.value.toString()},
+    appLock: j['appLock'] == true,
+    lockTimeout: lockTimeouts.contains(j['lockTimeout']) ? j['lockTimeout'] as int : 30,
+    secureScreen: j['secureScreen'] == true,
   );
 }

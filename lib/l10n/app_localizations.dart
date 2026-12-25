@@ -2001,6 +2001,156 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'وارد شد: {chats} گفتگو، {memory} مورد حافظه'**
   String backupImported(int chats, int memory);
+
+  /// No description provided for @securityTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'امنیت'**
+  String get securityTitle;
+
+  /// No description provided for @securitySubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'قفل برنامه و پنهان‌سازی صفحه'**
+  String get securitySubtitle;
+
+  /// No description provided for @appLock.
+  ///
+  /// In fa, this message translates to:
+  /// **'قفل برنامه'**
+  String get appLock;
+
+  /// No description provided for @appLockSub.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای باز کردن نئون ایجنت، اثر انگشت، چهره یا قفل صفحهٔ گوشی خواسته می‌شود.'**
+  String get appLockSub;
+
+  /// No description provided for @appLockTimeout.
+  ///
+  /// In fa, this message translates to:
+  /// **'قفل پس از'**
+  String get appLockTimeout;
+
+  /// No description provided for @lockImmediately.
+  ///
+  /// In fa, this message translates to:
+  /// **'بلافاصله'**
+  String get lockImmediately;
+
+  /// No description provided for @lock30s.
+  ///
+  /// In fa, this message translates to:
+  /// **'۳۰ ثانیه'**
+  String get lock30s;
+
+  /// No description provided for @lock1m.
+  ///
+  /// In fa, this message translates to:
+  /// **'۱ دقیقه'**
+  String get lock1m;
+
+  /// No description provided for @lock5m.
+  ///
+  /// In fa, this message translates to:
+  /// **'۵ دقیقه'**
+  String get lock5m;
+
+  /// No description provided for @secureScreen.
+  ///
+  /// In fa, this message translates to:
+  /// **'پنهان در برنامه‌های اخیر'**
+  String get secureScreen;
+
+  /// No description provided for @secureScreenSub.
+  ///
+  /// In fa, this message translates to:
+  /// **'محتوای برنامه در فهرست برنامه‌های اخیر نمایش داده نمی‌شود و گرفتن اسکرین‌شات ممکن نیست.'**
+  String get secureScreenSub;
+
+  /// No description provided for @lockPromptTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'باز کردن قفل نئون ایجنت'**
+  String get lockPromptTitle;
+
+  /// No description provided for @lockPromptEnable.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای روشن کردن قفل برنامه، هویت خود را تأیید کنید'**
+  String get lockPromptEnable;
+
+  /// No description provided for @lockPromptDisable.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای خاموش کردن قفل برنامه، هویت خود را تأیید کنید'**
+  String get lockPromptDisable;
+
+  /// No description provided for @lockedTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'نئون ایجنت قفل است'**
+  String get lockedTitle;
+
+  /// No description provided for @unlock.
+  ///
+  /// In fa, this message translates to:
+  /// **'باز کردن قفل'**
+  String get unlock;
+
+  /// No description provided for @lockNotEnrolled.
+  ///
+  /// In fa, this message translates to:
+  /// **'روی این گوشی اثر انگشت، چهره یا قفل صفحه تنظیم نشده است. برای استفاده از قفل برنامه، یکی را در تنظیمات گوشی فعال کنید.'**
+  String get lockNotEnrolled;
+
+  /// No description provided for @lockUnsupported.
+  ///
+  /// In fa, this message translates to:
+  /// **'قفل برنامه به اندروید ۹ یا جدیدتر با اثر انگشت، چهره یا قفل صفحه نیاز دارد.'**
+  String get lockUnsupported;
+
+  /// No description provided for @lockUnavailable.
+  ///
+  /// In fa, this message translates to:
+  /// **'حسگر اثر انگشت یا چهره الان در دسترس نیست. کمی بعد دوباره امتحان کنید.'**
+  String get lockUnavailable;
+
+  /// No description provided for @lockLockout.
+  ///
+  /// In fa, this message translates to:
+  /// **'تلاش‌ها بیش از حد بود. بعداً دوباره امتحان کنید یا از رمز، الگو یا پین گوشی استفاده کنید.'**
+  String get lockLockout;
+
+  /// No description provided for @lockFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'تأیید هویت انجام نشد. دوباره امتحان کنید.'**
+  String get lockFailed;
+
+  /// No description provided for @lockStaysOff.
+  ///
+  /// In fa, this message translates to:
+  /// **'قفل برنامه خاموش ماند.'**
+  String get lockStaysOff;
+
+  /// No description provided for @lockStaysOn.
+  ///
+  /// In fa, this message translates to:
+  /// **'قفل برنامه روشن ماند.'**
+  String get lockStaysOn;
+
+  /// No description provided for @lockEnabled.
+  ///
+  /// In fa, this message translates to:
+  /// **'قفل برنامه روشن شد'**
+  String get lockEnabled;
+
+  /// No description provided for @secureScreenFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'این تنظیم اعمال نشد'**
+  String get secureScreenFailed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

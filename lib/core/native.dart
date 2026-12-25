@@ -6,7 +6,14 @@ class NativeBridge {
   static const _ch = MethodChannel('neonagent/native');
   const NativeBridge();
 
-  Future<T?> _call<T>(String m, [Map<String, dynamic>? a]) => _ch.invokeMethod<T>(m, a);
+  Future<T?> _call<T>(String m, [Map<String, dynamic>? a]) {
+    // Calls that put a system screen over the app (pickers, share sheet,
+    // permission dialogs) must not trip the app lock. The unlock prompt itself
+    // is covered by [AppLock.busy].
+    if (!ExternalUi.methods.contains(m)) return _ch.invokeMethod<T>(m, a);
+    ExternalUi.begin();
+    return _ch.invokeMethod<T>(m, a).whenComplete(ExternalUi.end);
+  }
 
   Future<String> filesDir() async => (await _call<String>('filesDir')) ?? '';
 
@@ -101,6 +108,49 @@ class NativeBridge {
   }
 
   Future<bool> launch(String pkg) async => (await _call<bool>('launch', {'pkg': pkg})) ?? false;
+
+  /// App lock: whether the phone can verify the user (biometric or its screen
+  /// lock). ok | none (nothing enrolled) | unavailable (try later) | unsupported.
+  Future<String> lockStatus() async => (await _call<String>('lockStatus')) ?? 'unsupported';
+
+  /// Shows the system unlock prompt. ok | cancel | lockout | none | unavailable | busy | error | unsupported.
+  Future<String> lockAuthenticate({required String title, String subtitle = ''}) async =>
+      (await _call<String>('lockAuthenticate', {'title': title, 'subtitle': subtitle})) ?? 'error';
+
+  /// FLAG_SECURE: the app is blank in Recents and can't be captured.
+  Future<void> setSecureScreen(bool on) => _call<bool>('setSecureScreen', {'on': on});
+}
+
+/// Tracks native calls that cover the app with a system screen, so that
+/// leaving the app for them (and coming back) does not lock it.
+class ExternalUi {
+  ExternalUi._();
+
+  static const methods = {'pickFile', 'saveFile', 'saveFileFrom', 'pickAttachments', 'openFile', 'requestNotifications', 'sttStart'};
+
+  /// How long after such a call returns a pause still counts as caused by it.
+  static const grace = Duration(seconds: 3);
+
+  static DateTime Function() now = DateTime.now;
+  static int _depth = 0;
+  static DateTime? _lastEnd;
+
+  static void begin() => _depth++;
+
+  static void end() {
+    if (_depth > 0) _depth--;
+    _lastEnd = now();
+  }
+
+  /// A system screen is up, or one closed a moment ago.
+  static bool get active => _depth > 0 || (_lastEnd != null && now().difference(_lastEnd!) < grace);
+
+  /// Tests only.
+  static void reset() {
+    _depth = 0;
+    _lastEnd = null;
+    now = DateTime.now;
+  }
 }
 
 /// Calls from the Kotlin side (`neonagent/events`): shareReceived, openChat,

@@ -15,7 +15,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -24,8 +24,11 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipFile
 
-/** Native side of `neonagent/native`: app dir, SAF/photo/camera pickers, saver, open-with/share, app launcher. */
-class MainActivity : FlutterActivity() {
+/**
+ * Native side of `neonagent/native`: app dir, SAF/photo/camera pickers, saver, open-with/share, app launcher,
+ * app lock. A FlutterFragmentActivity because androidx BiometricPrompt needs a FragmentActivity.
+ */
+class MainActivity : FlutterFragmentActivity() {
     private var pendingPick: MethodChannel.Result? = null
     private var pendingPickMax = 1 shl 20
     private var pendingSave: MethodChannel.Result? = null
@@ -96,6 +99,12 @@ class MainActivity : FlutterActivity() {
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "filesDir" -> result.success(filesDir.absolutePath)
+            "lockStatus" -> result.success(AppLockAuth.status(this))
+            "lockAuthenticate" -> AppLockAuth.authenticate(this, call.argument<String>("title") ?: "", call.argument<String>("subtitle") ?: "", result)
+            "setSecureScreen" -> {
+                AppLockAuth.setSecure(this, call.argument<Boolean>("on") == true)
+                result.success(true)
+            }
             "takeOpenChat" -> {
                 val c = pendingOpenChat
                 pendingOpenChat = null
@@ -250,7 +259,7 @@ class MainActivity : FlutterActivity() {
         }.distinctBy { it["pkg"] }.take(20)
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         val granted = grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (requestCode == REQ_MIC) {

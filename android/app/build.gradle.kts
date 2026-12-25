@@ -87,6 +87,8 @@ flutter {
 dependencies {
     // FileProvider for "Open with…" / Share and the camera output (already pulled in by the embedding; pinned here).
     implementation("androidx.core:core:1.16.0")
+    // Optional app lock: system BiometricPrompt (biometric or the phone's PIN / pattern / password).
+    implementation("androidx.biometric:biometric:1.1.0")
 }
 
 // Strip tool for arm64 .so files: on GitHub Actions the NDK's llvm-strip (belt and braces —

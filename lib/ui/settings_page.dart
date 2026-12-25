@@ -9,6 +9,7 @@ import 'settings/image_gen_page.dart';
 import 'settings/memory_page.dart';
 import 'settings/permissions_page.dart';
 import 'settings/providers_page.dart';
+import 'settings/security_page.dart';
 import 'settings/settings_widgets.dart';
 import 'settings/ssh_hosts_page.dart';
 import 'settings/web_search_page.dart';
@@ -20,6 +21,7 @@ export 'settings/image_gen_page.dart';
 export 'settings/memory_page.dart';
 export 'settings/permissions_page.dart';
 export 'settings/providers_page.dart';
+export 'settings/security_page.dart';
 export 'settings/settings_widgets.dart';
 export 'settings/ssh_hosts_page.dart';
 export 'settings/web_search_page.dart';
@@ -182,6 +184,19 @@ class SettingsPage extends StatelessWidget {
                       '${st.maxSteps}',
                       style: TextStyle(color: pal.text, fontWeight: FontWeight.w700),
                     ),
+                  ),
+                ],
+              ),
+              SectionTitle(l.securityTitle),
+              SettingsGroup(
+                children: [
+                  ListTile(
+                    key: const ValueKey('settings-security'),
+                    leading: const IconTile(Icons.lock_outline_rounded),
+                    title: Text(l.securityTitle),
+                    subtitle: Text(l.securitySubtitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => push(SecurityPage(state: state)),
                   ),
                 ],
               ),

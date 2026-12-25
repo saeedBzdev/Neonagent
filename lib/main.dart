@@ -8,6 +8,7 @@ import 'core/app_state.dart';
 import 'core/native.dart';
 import 'core/secrets.dart';
 import 'l10n/app_localizations.dart';
+import 'ui/app_lock_gate.dart';
 import 'ui/chat_page.dart';
 import 'ui/launch_intro.dart';
 import 'ui/theme.dart';
@@ -61,8 +62,11 @@ class NeonAgentApp extends StatelessWidget {
           theme: buildTheme(Brightness.light),
           darkTheme: buildTheme(Brightness.dark),
           themeMode: themeModeOf(state.settings.theme),
-          builder: (context, child) =>
-              AnnotatedRegion<SystemUiOverlayStyle>(value: overlayStyleFor(context.pal), child: child ?? const SizedBox.shrink()),
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: overlayStyleFor(context.pal),
+            // Optional app lock: covers everything (dialogs included) until unlocked.
+            child: AppLockGate(lock: state.lock, child: child ?? const SizedBox.shrink()),
+          ),
           // Always resolved through [resolveAppLocale]: `system` follows the
           // phone's primary language live (fa → Persian, anything else →
           // English); WidgetsApp re-runs the callback when it changes.

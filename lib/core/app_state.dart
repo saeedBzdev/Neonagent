@@ -17,6 +17,7 @@ import '../tools/tool.dart';
 import '../tools/video_tools.dart';
 import '../tools/web_tools.dart';
 import 'agent.dart';
+import 'app_lock.dart';
 import 'artifacts.dart';
 import 'backup.dart';
 import 'background_runs.dart';
@@ -116,6 +117,9 @@ class AppState extends ChangeNotifier {
   String get workspaceDir => p.join(dataDir, 'workspace');
   bool _ready = false;
 
+  /// Optional biometric app lock (off by default).
+  late final AppLock lock = AppLock(native: native, settings: () => settings, save: saveSettings);
+
   Future<void> init(String dir) async {
     dataDir = dir;
     Hive.init(p.join(dir, 'db'));
@@ -139,6 +143,9 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
     }
     await Directory(workspaceDir).create(recursive: true);
+    // Cold start: locked (content covered) before the first frame when the lock is on.
+    lock.coldStart();
+    if (settings.secureScreen) unawaited(lock.applySecureScreen());
     _ready = true;
   }
 
@@ -547,7 +554,9 @@ class AppState extends ChangeNotifier {
           if (!c.temporary) c.toJson(),
       ],
       memory: [for (final m in memory.items) m.toJson()],
-      settings: settings.toJson()..remove('notifAsked'),
+      settings: settings.toJson()
+        ..remove('notifAsked')
+        ..removeWhere((k, _) => AppSettings.deviceLocalKeys.contains(k)),
       providers: [for (final e in providers) e.toJson()],
       mcpServers: [for (final e in mcpServers) e.toJson()],
       sshHosts: [for (final e in sshHosts) e.toJson()],
@@ -600,9 +609,15 @@ class AppState extends ChangeNotifier {
       for (final id in oldSecretIds.difference(_backupSecretIds().toSet())) {
         await secrets.delete(id);
       }
-      final keepNotif = settings.notifAsked;
+      final old = settings;
       try {
-        settings = AppSettings.fromJson(b.settings)..notifAsked = keepNotif;
+        // The app lock stays as set on this phone: a backup must neither turn it
+        // off nor turn it on (a lock this phone can't open would lock the user out).
+        settings = AppSettings.fromJson(b.settings)
+          ..notifAsked = old.notifAsked
+          ..appLock = old.appLock
+          ..lockTimeout = old.lockTimeout
+          ..secureScreen = old.secureScreen;
       } catch (_) {}
     } else {
       bool has<T>(List<T> l, String id, String Function(T) idOf) => l.any((e) => idOf(e) == id);

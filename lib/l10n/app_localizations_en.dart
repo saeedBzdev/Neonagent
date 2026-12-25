@@ -1128,4 +1128,85 @@ class LEn extends L {
   String backupImported(int chats, int memory) {
     return 'Imported: $chats chats, $memory memory items';
   }
+
+  @override
+  String get securityTitle => 'Security';
+
+  @override
+  String get securitySubtitle => 'App lock and screen privacy';
+
+  @override
+  String get appLock => 'App lock';
+
+  @override
+  String get appLockSub =>
+      'Ask for fingerprint, face or the phone’s screen lock to open Neon Agent.';
+
+  @override
+  String get appLockTimeout => 'Lock after';
+
+  @override
+  String get lockImmediately => 'Immediately';
+
+  @override
+  String get lock30s => '30 s';
+
+  @override
+  String get lock1m => '1 min';
+
+  @override
+  String get lock5m => '5 min';
+
+  @override
+  String get secureScreen => 'Hide in recent apps';
+
+  @override
+  String get secureScreenSub =>
+      'The app shows blank in the app switcher, and screenshots are blocked.';
+
+  @override
+  String get lockPromptTitle => 'Unlock Neon Agent';
+
+  @override
+  String get lockPromptEnable => 'Confirm it’s you to turn on app lock';
+
+  @override
+  String get lockPromptDisable => 'Confirm it’s you to turn off app lock';
+
+  @override
+  String get lockedTitle => 'Neon Agent is locked';
+
+  @override
+  String get unlock => 'Unlock';
+
+  @override
+  String get lockNotEnrolled =>
+      'This phone has no fingerprint, face or screen lock set up. Set one up in the phone’s Settings to use app lock.';
+
+  @override
+  String get lockUnsupported =>
+      'App lock needs Android 9 or newer with a fingerprint, face or screen lock.';
+
+  @override
+  String get lockUnavailable =>
+      'The fingerprint or face sensor isn’t available right now. Try again in a moment.';
+
+  @override
+  String get lockLockout =>
+      'Too many attempts. Try again later, or use the phone’s PIN, pattern or password.';
+
+  @override
+  String get lockFailed => 'Couldn’t verify it’s you. Try again.';
+
+  @override
+  String get lockStaysOff => 'App lock is still off.';
+
+  @override
+  String get lockStaysOn => 'App lock is still on.';
+
+  @override
+  String get lockEnabled => 'App lock is on';
+
+  @override
+  String get secureScreenFailed => 'Couldn’t change this setting';
 }
