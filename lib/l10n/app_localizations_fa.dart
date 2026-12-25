@@ -1263,4 +1263,132 @@ class LFa extends L {
 
   @override
   String get exportMathNote => 'فرمول‌ها به‌صورت متن LaTeX نمایش داده شده‌اند.';
+
+  @override
+  String usageIn(String n) {
+    return '$n ورودی';
+  }
+
+  @override
+  String usageOut(String n) {
+    return '$n خروجی';
+  }
+
+  @override
+  String usageCost(String cost) {
+    return '$cost دلار';
+  }
+
+  @override
+  String get usageK => ' هزار';
+
+  @override
+  String get usageM => ' میلیون';
+
+  @override
+  String get usageTitle => 'مصرف توکن';
+
+  @override
+  String get usageInput => 'توکن ورودی';
+
+  @override
+  String get usageOutput => 'توکن خروجی';
+
+  @override
+  String get usageCached => 'کش‌شده (بخشی از ورودی)';
+
+  @override
+  String get usageReasoning => 'استدلال (بخشی از خروجی)';
+
+  @override
+  String get usageTotal => 'مجموع توکن‌ها';
+
+  @override
+  String get usageCostLabel => 'هزینه';
+
+  @override
+  String usageReplies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count پاسخ',
+      zero: 'هیچ پاسخی',
+    );
+    return '$_temp0 با آمار مصرف';
+  }
+
+  @override
+  String get usageByModel => 'به تفکیک مدل';
+
+  @override
+  String get usageNone =>
+      'هنوز مصرفی در این گفتگو ثبت نشده است. برخی سرویس‌ها مصرف توکن را گزارش نمی‌کنند.';
+
+  @override
+  String usageNoPrice(String models) {
+    return 'قیمتی برای این مدل‌ها تعیین نشده، پس فقط توکن‌ها نمایش داده می‌شوند: $models';
+  }
+
+  @override
+  String get usageUnknownCost => 'نامشخص';
+
+  @override
+  String get usageSettings => 'مصرف و هزینه';
+
+  @override
+  String get usageSettingsSub => 'توکن‌ها و هزینهٔ پاسخ‌ها، قیمت مدل‌ها';
+
+  @override
+  String get showUsage => 'نمایش مصرف زیر پاسخ‌ها';
+
+  @override
+  String get showUsageSub =>
+      'یک خط کوچک با تعداد توکن‌ها، و هزینه وقتی برای مدل قیمت تعیین کرده باشید.';
+
+  @override
+  String get pricesTitle => 'قیمت مدل‌ها (دلار برای هر ۱ میلیون توکن)';
+
+  @override
+  String get pricesEmpty =>
+      'هنوز قیمتی ثبت نشده. بدون قیمت فقط تعداد توکن‌ها نمایش داده می‌شود و هزینه حدس زده نمی‌شود.';
+
+  @override
+  String get pricesNote =>
+      'مدل با شناسهٔ دقیق آن پیدا می‌شود. توکن‌های کش‌شده با قیمت ورودی حساب می‌شوند.';
+
+  @override
+  String get addPrice => 'افزودن قیمت';
+
+  @override
+  String get editPrice => 'ویرایش قیمت';
+
+  @override
+  String get addPricePreset => 'افزودن از نمونه‌ها';
+
+  @override
+  String get pricePresetsNote =>
+      'قیمت‌های DeepSeek نرخ ساعات اوج هستند (بررسی‌شده در دسامبر ۲۰۲۶؛ ساعات غیراوج نصف است). مدل‌های :free رایگان‌اند. قیمت فعلی را در صفحهٔ سرویس خود بررسی کنید.';
+
+  @override
+  String get pricePresetsAllAdded => 'همهٔ نمونه‌ها از قبل اضافه شده‌اند';
+
+  @override
+  String get priceModel => 'شناسهٔ مدل';
+
+  @override
+  String get priceInput => 'ورودی (دلار / ۱ میلیون)';
+
+  @override
+  String get priceOutput => 'خروجی (دلار / ۱ میلیون)';
+
+  @override
+  String get priceInvalid => 'یک عدد صفر یا بزرگ‌تر وارد کنید';
+
+  @override
+  String get priceModelRequired => 'شناسهٔ مدل را وارد کنید';
+
+  @override
+  String pricePerM(String inp, String out) {
+    return 'ورودی $inp · خروجی $out';
+  }
 }

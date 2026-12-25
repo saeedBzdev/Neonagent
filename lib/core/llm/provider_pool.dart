@@ -13,6 +13,7 @@ import 'api_errors.dart';
 import 'cancel_token.dart';
 import 'provider_adapt.dart';
 import 'stream_parse.dart';
+import '../usage.dart';
 
 /// Why a provider attempt failed, and whether the pool should try the next one.
 class ProviderError implements Exception {
@@ -28,6 +29,18 @@ class ProviderError implements Exception {
 /// 429, 5xx and network errors move on to the next provider. 401/403 too:
 /// a bad or revoked key is exactly what a key pool should route around.
 bool shouldFailover(int status) => status == 429 || status >= 500 || status == 401 || status == 403;
+
+/// A 400/422 whose error reads like "this request has a field I don't
+/// accept" (`stream_options`, unknown / extra parameters). Other 4xx errors
+/// are left alone so a real bad request is not sent twice.
+bool rejectsStreamOptions(int status, String body) {
+  if (status != 400 && status != 422) return false;
+  return RegExp(
+    r'stream_options|include_usage|stream options|unrecognized|unrecognised|unknown (field|param|argument|key|name)|'
+    r'extra (field|input|param|argument)|additional propert|not permitted|unexpected (field|param|keyword|argument)|unsupported (field|param)',
+    caseSensitive: false,
+  ).hasMatch(body);
+}
 
 enum ProviderHealth { unknown, ok, rateLimited, error }
 
@@ -50,7 +63,19 @@ class TurnResult {
   final Map<String, dynamic>? extra;
   /// Images the model returned inline (data URIs / https URLs); saved by the agent.
   final List<String> images;
-  TurnResult(this.content, this.reasoning, this.toolCalls, this.providerName, this.finishReason, {this.extra, this.images = const []});
+
+  /// Tokens this call used, with the configured model id; null when the provider reported none.
+  final TokenUsage? usage;
+  TurnResult(
+    this.content,
+    this.reasoning,
+    this.toolCalls,
+    this.providerName,
+    this.finishReason, {
+    this.extra,
+    this.images = const [],
+    this.usage,
+  });
 }
 
 typedef KeyLookup = Future<String?> Function(String providerId);
@@ -66,6 +91,13 @@ class ProviderPool {
   final Duration errorCooldown;
   void Function()? onStatusChange;
 
+  /// Called once when a provider rejected `stream_options` and answered
+  /// without it, so the app can remember that for this provider.
+  final void Function(ProviderConfig p)? onStreamUsageRejected;
+
+  /// Provider ids that rejected `stream_options` in this session.
+  final Set<String> _noStreamUsage = {};
+
   ProviderPool({
     required this.providers,
     required this.keyFor,
@@ -73,10 +105,15 @@ class ProviderPool {
     DateTime Function()? now,
     this.rateLimitCooldown = const Duration(seconds: 60),
     this.errorCooldown = const Duration(seconds: 20),
+    this.onStreamUsageRejected,
   }) : clientFactory = clientFactory ?? http.Client.new,
        now = now ?? DateTime.now;
 
   ProviderStatus statusOf(String id) => status.putIfAbsent(id, ProviderStatus.new);
+
+  /// Whether `stream_options: {include_usage: true}` is sent to [p]: yes,
+  /// unless it rejected it before (this session or saved on the provider).
+  bool sendsStreamUsage(ProviderConfig p) => !p.noStreamUsage && !_noStreamUsage.contains(p.id);
 
   /// Enabled providers in priority order; ones cooling down go to the back
   /// (they are still tried if everything else failed).
@@ -154,31 +191,55 @@ class ProviderPool {
     final client = clientFactory();
     final offCancel = cancel.onCancel(client.close);
     try {
-      final req = http.Request('POST', p.chatUri)
-        ..headers['Content-Type'] = 'application/json'
-        ..headers['Accept'] = 'text/event-stream';
-      if (key != null && key.isNotEmpty) req.headers['Authorization'] = 'Bearer $key';
       final wireTools = tools == null || tools.isEmpty ? null : toolsForProvider(tools, gemini: p.isGemini);
-      req.body = jsonEncode({
-        'model': p.cleanModel,
-        'messages': messagesForProvider(messages, p),
-        'stream': true,
-        if (wireTools != null && wireTools.isNotEmpty) 'tools': wireTools,
-        if (wireTools != null && wireTools.isNotEmpty) 'tool_choice': 'auto',
-      });
-      final http.StreamedResponse res;
-      try {
-        res = await client.send(req).timeout(timeout);
-      } on TimeoutException {
-        throw ProviderError('timeout', failover: true);
-      } on SocketException catch (e) {
-        throw ProviderError('network: ${e.message}', failover: true);
-      } on http.ClientException catch (e) {
+      final wireMessages = messagesForProvider(messages, p);
+      http.Request build(bool withUsage) {
+        final req = http.Request('POST', p.chatUri)
+          ..headers['Content-Type'] = 'application/json'
+          ..headers['Accept'] = 'text/event-stream';
+        if (key != null && key.isNotEmpty) req.headers['Authorization'] = 'Bearer $key';
+        req.body = jsonEncode({
+          'model': p.cleanModel,
+          'messages': wireMessages,
+          'stream': true,
+          if (withUsage) 'stream_options': {'include_usage': true},
+          if (wireTools != null && wireTools.isNotEmpty) 'tools': wireTools,
+          if (wireTools != null && wireTools.isNotEmpty) 'tool_choice': 'auto',
+        });
+        return req;
+      }
+
+      Future<http.StreamedResponse> send(bool withUsage) async {
+        try {
+          return await client.send(build(withUsage)).timeout(timeout);
+        } on TimeoutException {
+          throw ProviderError('timeout', failover: true);
+        } on SocketException catch (e) {
+          throw ProviderError('network: ${e.message}', failover: true);
+        } on http.ClientException catch (e) {
+          if (cancel.isCancelled) throw CancelledException();
+          throw ProviderError('network: ${e.message}', failover: true);
+        }
+      }
+
+      final withUsage = sendsStreamUsage(p);
+      var res = await send(withUsage);
+      String? errBody;
+      if (res.statusCode != 200) errBody = await res.stream.bytesToString().catchError((_) => '');
+      if (withUsage && rejectsStreamOptions(res.statusCode, errBody ?? '')) {
+        // The host rejected the `stream_options` field: try once without it,
+        // and remember that for this provider when it then works.
         if (cancel.isCancelled) throw CancelledException();
-        throw ProviderError('network: ${e.message}', failover: true);
+        res = await send(false);
+        errBody = null;
+        if (res.statusCode == 200) {
+          if (_noStreamUsage.add(p.id)) onStreamUsageRejected?.call(p);
+        } else {
+          errBody = await res.stream.bytesToString().catchError((_) => '');
+        }
       }
       if (res.statusCode != 200) {
-        final body = await res.stream.bytesToString().catchError((_) => '');
+        final body = errBody ?? '';
         final ra = int.tryParse(res.headers['retry-after'] ?? '') ?? apiErrorRetrySeconds(body);
         throw ProviderError(
           apiErrorText(body),
@@ -227,7 +288,16 @@ class ProviderPool {
         }
       }
       if (cancel.isCancelled) throw CancelledException();
-      return TurnResult(acc.content.toString(), acc.reasoning.toString(), acc.toolCalls, p.name, acc.finishReason, extra: acc.messageExtra, images: List.of(acc.images));
+      return TurnResult(
+        acc.content.toString(),
+        acc.reasoning.toString(),
+        acc.toolCalls,
+        p.name,
+        acc.finishReason,
+        extra: acc.messageExtra,
+        images: List.of(acc.images),
+        usage: acc.usage.result(model: p.cleanModel),
+      );
     } finally {
       offCancel();
       client.close();

@@ -71,6 +71,7 @@ class Agent {
       msg.reasoning = r.reasoning;
       msg.provider = r.providerName;
       msg.extra = r.extra;
+      msg.usage = r.usage;
       msg.toolCalls.addAll(r.toolCalls);
       final ws = workspace?.call();
       if (r.images.isNotEmpty && ws != null) {

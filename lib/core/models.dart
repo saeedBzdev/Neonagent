@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'usage.dart';
+
 String newId() {
   final r = Random.secure();
   final t = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
@@ -193,6 +195,10 @@ class ChatMessage {
   /// Message-level `extra_content` from the provider (e.g. a Gemini thought
   /// signature on a text turn). Echoed back unchanged.
   Map<String, dynamic>? extra;
+
+  /// Tokens this model call used (one agent-loop step), as the provider
+  /// reported them; null when it reported none (or for data saved before 0.1.9).
+  TokenUsage? usage;
   final DateTime at;
 
   ChatMessage({
@@ -206,6 +212,7 @@ class ChatMessage {
     this.error,
     this.provider,
     this.extra,
+    this.usage,
     DateTime? at,
   }) : id = id ?? newId(),
        toolCalls = toolCalls ?? [],
@@ -224,6 +231,7 @@ class ChatMessage {
     if (error != null) 'error': error,
     if (provider != null) 'provider': provider,
     if (extra != null && extra!.isNotEmpty) 'extra': extra,
+    if (usage != null && !usage!.isEmpty) 'usage': usage!.toJson(),
     'at': at.millisecondsSinceEpoch,
   };
 
@@ -238,6 +246,7 @@ class ChatMessage {
     error: j['error'] as String?,
     provider: j['provider'] as String?,
     extra: j['extra'] is Map ? Map<String, dynamic>.from(j['extra'] as Map) : null,
+    usage: TokenUsage.fromJson(j['usage']),
     at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int? ?? 0),
   );
 }
@@ -314,10 +323,29 @@ class ProviderConfig {
   bool enabled;
   String? presetId;
 
-  ProviderConfig({String? id, required this.name, required this.baseUrl, required this.model, this.enabled = true, this.presetId})
-    : id = id ?? newId();
+  /// The host rejected `stream_options: {include_usage: true}` once, so it is
+  /// no longer sent (cleared when the provider is edited).
+  bool noStreamUsage;
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'baseUrl': baseUrl, 'model': model, 'enabled': enabled, 'presetId': presetId};
+  ProviderConfig({
+    String? id,
+    required this.name,
+    required this.baseUrl,
+    required this.model,
+    this.enabled = true,
+    this.presetId,
+    this.noStreamUsage = false,
+  }) : id = id ?? newId();
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'baseUrl': baseUrl,
+    'model': model,
+    'enabled': enabled,
+    'presetId': presetId,
+    if (noStreamUsage) 'noStreamUsage': true,
+  };
 
   factory ProviderConfig.fromJson(Map<String, dynamic> j) => ProviderConfig(
     id: j['id'] as String,
@@ -326,6 +354,7 @@ class ProviderConfig {
     model: j['model'] as String? ?? '',
     enabled: j['enabled'] as bool? ?? true,
     presetId: j['presetId'] as String?,
+    noStreamUsage: j['noStreamUsage'] == true,
   );
 
   /// The model id as sent: trimmed, without zero-width characters or stray quotes.
@@ -368,6 +397,7 @@ class ProviderConfig {
 
   /// Cleans the user-typed fields in place (called on save).
   void sanitize() {
+    noStreamUsage = false; // edited: find out again whether the host takes stream_options
     name = name.trim();
     baseUrl = cleanConfigText(baseUrl);
     model = cleanConfigText(model);
@@ -569,6 +599,13 @@ class AppSettings {
   /// FLAG_SECURE: blank in Recents, no screenshots. Device-local like [appLock].
   bool secureScreen;
 
+  /// Show the token / cost line under replies (Settings → Usage & cost).
+  bool showUsage;
+
+  /// The user's per-model prices (USD per 1M tokens). Empty by default:
+  /// without a price only tokens are shown, never a guessed cost.
+  List<ModelPrice> prices;
+
   /// Keys of the device-local settings above.
   static const deviceLocalKeys = {'appLock', 'lockTimeout', 'secureScreen'};
   static const lockTimeouts = [0, 30, 60, 300];
@@ -592,8 +629,11 @@ class AppSettings {
     this.appLock = false,
     this.lockTimeout = 30,
     this.secureScreen = false,
+    this.showUsage = true,
+    List<ModelPrice>? prices,
     Map<String, String>? mcpPins,
   }) : policies = policies ?? {},
+       prices = prices ?? [],
        mcpPins = mcpPins ?? {};
 
   /// Read-only tools that neither read private data nor reach arbitrary
@@ -628,6 +668,8 @@ class AppSettings {
     if (appLock) 'appLock': true,
     'lockTimeout': lockTimeout,
     if (secureScreen) 'secureScreen': true,
+    if (!showUsage) 'showUsage': false,
+    if (prices.isNotEmpty) 'prices': [for (final p in prices) p.toJson()],
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -654,5 +696,10 @@ class AppSettings {
     appLock: j['appLock'] == true,
     lockTimeout: lockTimeouts.contains(j['lockTimeout']) ? j['lockTimeout'] as int : 30,
     secureScreen: j['secureScreen'] == true,
+    showUsage: j['showUsage'] != false,
+    prices: [
+      for (final p in (j['prices'] is List ? j['prices'] as List : const []))
+        ?ModelPrice.fromJson(p),
+    ],
   );
 }

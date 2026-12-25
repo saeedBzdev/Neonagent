@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../models.dart';
+import '../usage.dart';
 
 /// Accumulates OpenAI streaming deltas (content, reasoning_content and
 /// incremental tool_calls) into one assistant turn. Provider-specific
@@ -22,8 +23,13 @@ class DeltaAccumulator {
   /// content parts and Gemini-style `inline_data` parts.
   final List<String> images = [];
 
+  /// Token usage the provider reported (OpenAI `usage`, Anthropic
+  /// message_start / message_delta, Gemini `usageMetadata`).
+  final UsageAccumulator usage = UsageAccumulator();
+
   /// Applies one parsed `data:` JSON chunk. Returns true if visible text changed.
   bool apply(Map<String, dynamic> chunk) {
+    usage.apply(chunk); // the usage chunk often has no choices at all
     final choices = chunk['choices'];
     if (choices is! List || choices.isEmpty) return false;
     final choice = choices.first as Map;

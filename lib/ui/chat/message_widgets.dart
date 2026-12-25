@@ -17,6 +17,7 @@ import '../tokens.dart';
 import '../voice_widgets.dart';
 import 'chat_text.dart';
 import 'tool_card.dart';
+import 'usage_view.dart';
 
 // --------------------------------------------------------------------------- messages
 
@@ -122,8 +123,12 @@ class AssistantBlock extends StatelessWidget {
 
   /// Read-aloud for the finished reply (null hides the action).
   final SpeechOutput? tts;
+
+  /// Token / cost line for the turn this message ends (null hides it).
+  final String? usageText;
   const AssistantBlock({super.key, 
     this.tts,
+    this.usageText,
     required this.msg,
     required this.workspace,
     required this.streaming,
@@ -223,6 +228,7 @@ class AssistantBlock extends StatelessWidget {
                 ],
               ),
             ),
+          if (!streaming && usageText != null) UsageLine(text: usageText!),
         ],
       ),
     );

@@ -99,8 +99,12 @@ class AppState extends ChangeNotifier {
   );
 
   AppState({required this.secrets, this.native = const NativeBridge(), this.httpClient}) {
-    pool = ProviderPool(providers: () => providers, keyFor: (id) => secrets.read(apiKeyId(id)), clientFactory: httpClient)
-      ..onStatusChange = notifyListeners;
+    pool = ProviderPool(
+      providers: () => providers,
+      keyFor: (id) => secrets.read(apiKeyId(id)),
+      clientFactory: httpClient,
+      onStreamUsageRejected: _rememberNoStreamUsage,
+    )..onStatusChange = notifyListeners;
     gate = PermissionGate(policyOf: (t) => settings.policyFor(t));
     agent = Agent(pool: pool, tools: buildTools, gate: gate, workspace: () => workspaceDir, imageClient: httpClient);
     mcp = McpManager(
@@ -396,6 +400,14 @@ class AppState extends ChangeNotifier {
     appearance.value++;
     notifyListeners(); // apply instantly, then persist
     await _cfg.put('settings', jsonEncode(settings.toJson()));
+  }
+
+  /// A provider rejected `stream_options` (see [ProviderPool]): stop sending it there.
+  void _rememberNoStreamUsage(ProviderConfig p) {
+    for (final x in providers) {
+      if (x.id == p.id) x.noStreamUsage = true;
+    }
+    if (_ready) unawaited(saveProviders());
   }
 
   Future<void> saveProviders() async {
@@ -857,7 +869,12 @@ class AppState extends ChangeNotifier {
 
   /// One tiny non-tool request to check a provider and its key.
   Future<String?> testProvider(ProviderConfig pc) async {
-    final single = ProviderPool(providers: () => [pc], keyFor: (id) => secrets.read(apiKeyId(id)), clientFactory: httpClient);
+    final single = ProviderPool(
+      providers: () => [pc],
+      keyFor: (id) => secrets.read(apiKeyId(id)),
+      clientFactory: httpClient,
+      onStreamUsageRejected: _rememberNoStreamUsage,
+    );
     try {
       await single.complete(
         messages: [

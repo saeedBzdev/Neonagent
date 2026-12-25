@@ -511,5 +511,85 @@
       }
     }
   },
-  "exportMathNote": "فرمول‌ها به‌صورت متن LaTeX نمایش داده شده‌اند."
+  "exportMathNote": "فرمول‌ها به‌صورت متن LaTeX نمایش داده شده‌اند.",
+  "usageIn": "{n} ورودی",
+  "@usageIn": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "usageOut": "{n} خروجی",
+  "@usageOut": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "usageCost": "{cost} دلار",
+  "@usageCost": {
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "usageK": " هزار",
+  "usageM": " میلیون",
+  "usageTitle": "مصرف توکن",
+  "usageInput": "توکن ورودی",
+  "usageOutput": "توکن خروجی",
+  "usageCached": "کش‌شده (بخشی از ورودی)",
+  "usageReasoning": "استدلال (بخشی از خروجی)",
+  "usageTotal": "مجموع توکن‌ها",
+  "usageCostLabel": "هزینه",
+  "usageReplies": "{count, plural, =0{هیچ پاسخی} other{{count} پاسخ}} با آمار مصرف",
+  "@usageReplies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usageByModel": "به تفکیک مدل",
+  "usageNone": "هنوز مصرفی در این گفتگو ثبت نشده است. برخی سرویس‌ها مصرف توکن را گزارش نمی‌کنند.",
+  "usageNoPrice": "قیمتی برای این مدل‌ها تعیین نشده، پس فقط توکن‌ها نمایش داده می‌شوند: {models}",
+  "@usageNoPrice": {
+    "placeholders": {
+      "models": {
+        "type": "String"
+      }
+    }
+  },
+  "usageUnknownCost": "نامشخص",
+  "usageSettings": "مصرف و هزینه",
+  "usageSettingsSub": "توکن‌ها و هزینهٔ پاسخ‌ها، قیمت مدل‌ها",
+  "showUsage": "نمایش مصرف زیر پاسخ‌ها",
+  "showUsageSub": "یک خط کوچک با تعداد توکن‌ها، و هزینه وقتی برای مدل قیمت تعیین کرده باشید.",
+  "pricesTitle": "قیمت مدل‌ها (دلار برای هر ۱ میلیون توکن)",
+  "pricesEmpty": "هنوز قیمتی ثبت نشده. بدون قیمت فقط تعداد توکن‌ها نمایش داده می‌شود و هزینه حدس زده نمی‌شود.",
+  "pricesNote": "مدل با شناسهٔ دقیق آن پیدا می‌شود. توکن‌های کش‌شده با قیمت ورودی حساب می‌شوند.",
+  "addPrice": "افزودن قیمت",
+  "editPrice": "ویرایش قیمت",
+  "addPricePreset": "افزودن از نمونه‌ها",
+  "pricePresetsNote": "قیمت‌های DeepSeek نرخ ساعات اوج هستند (بررسی‌شده در دسامبر ۲۰۲۶؛ ساعات غیراوج نصف است). مدل‌های :free رایگان‌اند. قیمت فعلی را در صفحهٔ سرویس خود بررسی کنید.",
+  "pricePresetsAllAdded": "همهٔ نمونه‌ها از قبل اضافه شده‌اند",
+  "priceModel": "شناسهٔ مدل",
+  "priceInput": "ورودی (دلار / ۱ میلیون)",
+  "priceOutput": "خروجی (دلار / ۱ میلیون)",
+  "priceInvalid": "یک عدد صفر یا بزرگ‌تر وارد کنید",
+  "priceModelRequired": "شناسهٔ مدل را وارد کنید",
+  "pricePerM": "ورودی {inp} · خروجی {out}",
+  "@pricePerM": {
+    "placeholders": {
+      "inp": {
+        "type": "String"
+      },
+      "out": {
+        "type": "String"
+      }
+    }
+  }
 }

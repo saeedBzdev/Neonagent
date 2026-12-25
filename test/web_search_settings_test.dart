@@ -27,6 +27,8 @@ void main() {
     final (_, secrets) = await open(tester);
     expect(find.text('Keenable (built in)'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Web search'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Web search'));
     await tester.pumpAndSettle();
     expect(find.text('Recommended'), findsOneWidget);
@@ -60,6 +62,8 @@ void main() {
 
   testWidgets('Advanced: the search proxy URL can be overridden and reset', (tester) async {
     final (state, _) = await open(tester);
+    await tester.ensureVisible(find.text('Web search'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Web search'));
     await tester.pumpAndSettle();
     expect(find.text("Default: Neon Agent's proxy"), findsOneWidget);
@@ -80,6 +84,8 @@ void main() {
 
   testWidgets('the Neon proxy can be turned off, with a plain disclosure (M3)', (tester) async {
     final (state, _) = await open(tester);
+    await tester.ensureVisible(find.text('Web search'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Web search'));
     await tester.pumpAndSettle();
     final sw = find.byKey(const ValueKey('use-search-proxy'));

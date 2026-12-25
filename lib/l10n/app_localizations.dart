@@ -2271,6 +2271,216 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'فرمول‌ها به‌صورت متن LaTeX نمایش داده شده‌اند.'**
   String get exportMathNote;
+
+  /// No description provided for @usageIn.
+  ///
+  /// In fa, this message translates to:
+  /// **'{n} ورودی'**
+  String usageIn(String n);
+
+  /// No description provided for @usageOut.
+  ///
+  /// In fa, this message translates to:
+  /// **'{n} خروجی'**
+  String usageOut(String n);
+
+  /// No description provided for @usageCost.
+  ///
+  /// In fa, this message translates to:
+  /// **'{cost} دلار'**
+  String usageCost(String cost);
+
+  /// No description provided for @usageK.
+  ///
+  /// In fa, this message translates to:
+  /// **' هزار'**
+  String get usageK;
+
+  /// No description provided for @usageM.
+  ///
+  /// In fa, this message translates to:
+  /// **' میلیون'**
+  String get usageM;
+
+  /// No description provided for @usageTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'مصرف توکن'**
+  String get usageTitle;
+
+  /// No description provided for @usageInput.
+  ///
+  /// In fa, this message translates to:
+  /// **'توکن ورودی'**
+  String get usageInput;
+
+  /// No description provided for @usageOutput.
+  ///
+  /// In fa, this message translates to:
+  /// **'توکن خروجی'**
+  String get usageOutput;
+
+  /// No description provided for @usageCached.
+  ///
+  /// In fa, this message translates to:
+  /// **'کش‌شده (بخشی از ورودی)'**
+  String get usageCached;
+
+  /// No description provided for @usageReasoning.
+  ///
+  /// In fa, this message translates to:
+  /// **'استدلال (بخشی از خروجی)'**
+  String get usageReasoning;
+
+  /// No description provided for @usageTotal.
+  ///
+  /// In fa, this message translates to:
+  /// **'مجموع توکن‌ها'**
+  String get usageTotal;
+
+  /// No description provided for @usageCostLabel.
+  ///
+  /// In fa, this message translates to:
+  /// **'هزینه'**
+  String get usageCostLabel;
+
+  /// No description provided for @usageReplies.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, =0{هیچ پاسخی} other{{count} پاسخ}} با آمار مصرف'**
+  String usageReplies(int count);
+
+  /// No description provided for @usageByModel.
+  ///
+  /// In fa, this message translates to:
+  /// **'به تفکیک مدل'**
+  String get usageByModel;
+
+  /// No description provided for @usageNone.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز مصرفی در این گفتگو ثبت نشده است. برخی سرویس‌ها مصرف توکن را گزارش نمی‌کنند.'**
+  String get usageNone;
+
+  /// No description provided for @usageNoPrice.
+  ///
+  /// In fa, this message translates to:
+  /// **'قیمتی برای این مدل‌ها تعیین نشده، پس فقط توکن‌ها نمایش داده می‌شوند: {models}'**
+  String usageNoPrice(String models);
+
+  /// No description provided for @usageUnknownCost.
+  ///
+  /// In fa, this message translates to:
+  /// **'نامشخص'**
+  String get usageUnknownCost;
+
+  /// No description provided for @usageSettings.
+  ///
+  /// In fa, this message translates to:
+  /// **'مصرف و هزینه'**
+  String get usageSettings;
+
+  /// No description provided for @usageSettingsSub.
+  ///
+  /// In fa, this message translates to:
+  /// **'توکن‌ها و هزینهٔ پاسخ‌ها، قیمت مدل‌ها'**
+  String get usageSettingsSub;
+
+  /// No description provided for @showUsage.
+  ///
+  /// In fa, this message translates to:
+  /// **'نمایش مصرف زیر پاسخ‌ها'**
+  String get showUsage;
+
+  /// No description provided for @showUsageSub.
+  ///
+  /// In fa, this message translates to:
+  /// **'یک خط کوچک با تعداد توکن‌ها، و هزینه وقتی برای مدل قیمت تعیین کرده باشید.'**
+  String get showUsageSub;
+
+  /// No description provided for @pricesTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'قیمت مدل‌ها (دلار برای هر ۱ میلیون توکن)'**
+  String get pricesTitle;
+
+  /// No description provided for @pricesEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز قیمتی ثبت نشده. بدون قیمت فقط تعداد توکن‌ها نمایش داده می‌شود و هزینه حدس زده نمی‌شود.'**
+  String get pricesEmpty;
+
+  /// No description provided for @pricesNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدل با شناسهٔ دقیق آن پیدا می‌شود. توکن‌های کش‌شده با قیمت ورودی حساب می‌شوند.'**
+  String get pricesNote;
+
+  /// No description provided for @addPrice.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن قیمت'**
+  String get addPrice;
+
+  /// No description provided for @editPrice.
+  ///
+  /// In fa, this message translates to:
+  /// **'ویرایش قیمت'**
+  String get editPrice;
+
+  /// No description provided for @addPricePreset.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن از نمونه‌ها'**
+  String get addPricePreset;
+
+  /// No description provided for @pricePresetsNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'قیمت‌های DeepSeek نرخ ساعات اوج هستند (بررسی‌شده در دسامبر ۲۰۲۶؛ ساعات غیراوج نصف است). مدل‌های :free رایگان‌اند. قیمت فعلی را در صفحهٔ سرویس خود بررسی کنید.'**
+  String get pricePresetsNote;
+
+  /// No description provided for @pricePresetsAllAdded.
+  ///
+  /// In fa, this message translates to:
+  /// **'همهٔ نمونه‌ها از قبل اضافه شده‌اند'**
+  String get pricePresetsAllAdded;
+
+  /// No description provided for @priceModel.
+  ///
+  /// In fa, this message translates to:
+  /// **'شناسهٔ مدل'**
+  String get priceModel;
+
+  /// No description provided for @priceInput.
+  ///
+  /// In fa, this message translates to:
+  /// **'ورودی (دلار / ۱ میلیون)'**
+  String get priceInput;
+
+  /// No description provided for @priceOutput.
+  ///
+  /// In fa, this message translates to:
+  /// **'خروجی (دلار / ۱ میلیون)'**
+  String get priceOutput;
+
+  /// No description provided for @priceInvalid.
+  ///
+  /// In fa, this message translates to:
+  /// **'یک عدد صفر یا بزرگ‌تر وارد کنید'**
+  String get priceInvalid;
+
+  /// No description provided for @priceModelRequired.
+  ///
+  /// In fa, this message translates to:
+  /// **'شناسهٔ مدل را وارد کنید'**
+  String get priceModelRequired;
+
+  /// No description provided for @pricePerM.
+  ///
+  /// In fa, this message translates to:
+  /// **'ورودی {inp} · خروجی {out}'**
+  String pricePerM(String inp, String out);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -14,6 +14,7 @@ import 'chat/chat_drawer.dart';
 import 'chat/chat_text.dart';
 import 'chat/dialogs.dart';
 import 'chat/export_sheet.dart';
+import 'chat/usage_view.dart';
 import 'chat/message_widgets.dart';
 import 'chat/welcome.dart';
 import 'composer.dart';
@@ -333,6 +334,7 @@ class _ChatPageState extends State<ChatPage> {
                     onSelected: (v) {
                       if (v == 'memory') s.setChatMemory(chat.id, !chat.useMemory);
                       if (v == 'export') showExportSheet(context, s, chat);
+                      if (v == 'usage') showUsageSheet(context, s, chat);
                     },
                     itemBuilder: (ctx) => [
                       if (!temp)
@@ -346,6 +348,11 @@ class _ChatPageState extends State<ChatPage> {
                         key: const ValueKey('export-chat'),
                         value: 'export',
                         child: Text(l.exportChat),
+                      ),
+                      PopupMenuItem<String>(
+                        key: const ValueKey('chat-usage'),
+                        value: 'usage',
+                        child: Text(l.usageTitle),
                       ),
                     ],
                   ),
@@ -391,6 +398,7 @@ class _ChatPageState extends State<ChatPage> {
                                         )
                                       : AssistantBlock(
                                           tts: _tts,
+                                          usageText: usageLineFor(context, s, chat, i),
                                           msg: m,
                                           workspace: s.workspaceDir,
                                           afterUser: prevUser,

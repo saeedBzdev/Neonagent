@@ -1272,4 +1272,133 @@ class LEn extends L {
 
   @override
   String get exportMathNote => 'Math is shown as its LaTeX source.';
+
+  @override
+  String usageIn(String n) {
+    return '$n in';
+  }
+
+  @override
+  String usageOut(String n) {
+    return '$n out';
+  }
+
+  @override
+  String usageCost(String cost) {
+    return '\$$cost';
+  }
+
+  @override
+  String get usageK => 'k';
+
+  @override
+  String get usageM => 'M';
+
+  @override
+  String get usageTitle => 'Usage';
+
+  @override
+  String get usageInput => 'Input tokens';
+
+  @override
+  String get usageOutput => 'Output tokens';
+
+  @override
+  String get usageCached => 'Cached (part of input)';
+
+  @override
+  String get usageReasoning => 'Reasoning (part of output)';
+
+  @override
+  String get usageTotal => 'Total tokens';
+
+  @override
+  String get usageCostLabel => 'Cost';
+
+  @override
+  String usageReplies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count replies',
+      one: '1 reply',
+      zero: 'No replies',
+    );
+    return '$_temp0 with usage';
+  }
+
+  @override
+  String get usageByModel => 'By model';
+
+  @override
+  String get usageNone =>
+      'No token usage recorded in this chat yet. Some providers don’t report it.';
+
+  @override
+  String usageNoPrice(String models) {
+    return 'No price set for $models, so only tokens are shown.';
+  }
+
+  @override
+  String get usageUnknownCost => 'Unknown';
+
+  @override
+  String get usageSettings => 'Usage & cost';
+
+  @override
+  String get usageSettingsSub => 'Tokens and cost of replies, model prices';
+
+  @override
+  String get showUsage => 'Show usage under replies';
+
+  @override
+  String get showUsageSub =>
+      'A small line with the tokens, and the cost when the model has a price.';
+
+  @override
+  String get pricesTitle => 'Model prices (USD per 1M tokens)';
+
+  @override
+  String get pricesEmpty =>
+      'No prices yet. Without a price only tokens are shown; a cost is never guessed.';
+
+  @override
+  String get pricesNote =>
+      'Models are matched by their exact id. Cached tokens are counted at the input price.';
+
+  @override
+  String get addPrice => 'Add price';
+
+  @override
+  String get editPrice => 'Edit price';
+
+  @override
+  String get addPricePreset => 'Add from presets';
+
+  @override
+  String get pricePresetsNote =>
+      'DeepSeek prices are peak rates checked in December 2026 (off-peak is half). The :free models cost nothing. Check your provider’s page for current prices.';
+
+  @override
+  String get pricePresetsAllAdded => 'All presets are already added';
+
+  @override
+  String get priceModel => 'Model id';
+
+  @override
+  String get priceInput => 'Input (USD / 1M)';
+
+  @override
+  String get priceOutput => 'Output (USD / 1M)';
+
+  @override
+  String get priceInvalid => 'Enter a number, 0 or more';
+
+  @override
+  String get priceModelRequired => 'Enter the model id';
+
+  @override
+  String pricePerM(String inp, String out) {
+    return 'in $inp · out $out';
+  }
 }
