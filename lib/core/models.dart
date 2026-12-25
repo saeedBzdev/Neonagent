@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'persona.dart';
 import 'plan.dart';
 import 'usage.dart';
 
@@ -279,6 +280,10 @@ class Chat {
   /// Not serialized: a temporary chat cannot come back from storage.
   final bool temporary;
 
+  /// The persona this chat runs with (data from before personas = Default).
+  /// Changing it applies from the next message.
+  String personaId;
+
   Chat({
     String? id,
     this.title = '',
@@ -289,6 +294,7 @@ class Chat {
     this.pinnedAt,
     this.useMemory = true,
     this.temporary = false,
+    this.personaId = kDefaultPersonaId,
   })
     : id = id ?? newId(),
       createdAt = createdAt ?? DateTime.now(),
@@ -304,6 +310,7 @@ class Chat {
     if (pinned) 'pinned': true,
     if (pinned && pinnedAt != null) 'pinnedAt': pinnedAt!.millisecondsSinceEpoch,
     if (!useMemory) 'useMemory': false,
+    if (personaId != kDefaultPersonaId) 'personaId': personaId,
   };
 
   factory Chat.fromJson(Map<String, dynamic> j) => Chat(
@@ -315,6 +322,7 @@ class Chat {
     pinned: j['pinned'] == true,
     pinnedAt: j['pinnedAt'] is int ? DateTime.fromMillisecondsSinceEpoch(j['pinnedAt'] as int) : null,
     useMemory: j['useMemory'] != false,
+    personaId: j['personaId'] is String && (j['personaId'] as String).isNotEmpty ? j['personaId'] as String : kDefaultPersonaId,
   );
 
   /// Memory is read and written in this chat.

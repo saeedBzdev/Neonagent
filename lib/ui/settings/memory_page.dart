@@ -1,20 +1,30 @@
-/// Settings → Memory: the long-term memory items (add, edit, delete one,
-/// delete all).
+/// Settings → Memory: one persona's long-term memory items (add, edit,
+/// delete one, delete all), with a persona switch when there are several.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
 import '../../core/memory_store.dart';
+import '../../core/persona.dart';
 import '../../l10n/app_localizations.dart';
 import '../chat/dialogs.dart';
+import '../chat/persona_picker.dart';
 import '../motion.dart';
 import '../theme.dart';
 import '../tokens.dart';
 
-class MemoryPage extends StatelessWidget {
+class MemoryPage extends StatefulWidget {
   final AppState state;
   const MemoryPage({super.key, required this.state});
+
+  @override
+  State<MemoryPage> createState() => _MemoryPageState();
+}
+
+class _MemoryPageState extends State<MemoryPage> {
+  AppState get state => widget.state;
+  String _persona = kDefaultPersonaId;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +33,8 @@ class MemoryPage extends StatelessWidget {
       builder: (context, _) {
         final l = L.of(context);
         final pal = context.pal;
-        final items = state.memory.items;
+        final persona = state.personaById(_persona).id; // a deleted one falls back to Default
+        final items = state.memory.itemsFor(persona);
         return Scaffold(
           appBar: AppBar(
             title: Text(l.memory),
@@ -49,8 +60,29 @@ class MemoryPage extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
-                child: Text(l.memoryIntro, style: TextStyle(color: pal.muted, height: 1.5)),
+                child: Text(
+                  state.personas.length > 1 ? '${l.memoryIntro} ${l.memoryPersonaHint}' : l.memoryIntro,
+                  style: TextStyle(color: pal.muted, height: 1.5),
+                ),
               ),
+              if (state.personas.length > 1)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final p in state.personas)
+                        ChoiceChip(
+                          key: ValueKey('memory-persona-${p.id}'),
+                          avatar: Text(p.mark),
+                          label: Text(personaLabel(l, p)),
+                          selected: p.id == persona,
+                          onSelected: (_) => setState(() => _persona = p.id),
+                        ),
+                    ],
+                  ),
+                ),
               if (items.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 48),
@@ -110,7 +142,7 @@ class MemoryPage extends StatelessWidget {
     c.dispose();
     if (r == null) return;
     if (m == null) {
-      final added = await state.addMemory(r);
+      final added = await state.addMemory(r, personaId: state.personaById(_persona).id);
       if (added == null && context.mounted) showToast(context, Icons.info_outline, l.memoryNotAdded);
     } else {
       await state.updateMemory(m.id, r);
@@ -126,7 +158,8 @@ class MemoryPage extends StatelessWidget {
 
   Future<void> _deleteAll(BuildContext context) async {
     final l = L.of(context);
-    final ok = await confirm(context, l.memoryDeleteAllBody(state.memory.items.length), l.memoryDeleteAll);
-    if (ok) await state.clearMemory();
+    final persona = state.personaById(_persona).id;
+    final ok = await confirm(context, l.memoryDeleteAllBody(state.memory.itemsFor(persona).length), l.memoryDeleteAll);
+    if (ok) await state.clearMemory(personaId: persona);
   }
 }

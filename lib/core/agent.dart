@@ -11,6 +11,15 @@ import 'permissions.dart';
 import 'plan.dart';
 import 'tool_audit.dart';
 
+/// A run's model choice (from its persona): a preferred provider, a model
+/// for it, and a temperature. All empty = the normal provider order.
+class ModelChoice {
+  final String? providerId;
+  final String model;
+  final double? temperature;
+  const ModelChoice({this.providerId, this.model = '', this.temperature});
+}
+
 /// The agent loop: ask the model, run the tool calls it makes (through the
 /// permission gate), feed results back, repeat until it answers in plain
 /// text or [maxSteps] model calls are used.
@@ -48,6 +57,7 @@ class Agent {
     required CancelToken cancel,
     required void Function() onUpdate,
     bool Function(AgentTool tool)? allowTool,
+    ModelChoice model = const ModelChoice(),
   }) async {
     // The run's plan lives on its first assistant message (the top of the turn).
     ChatMessage? planHolder;
@@ -59,7 +69,7 @@ class Agent {
       },
     );
     try {
-      await _loop(chat, systemPrompt, maxSteps, cancel, onUpdate, allowTool, planTool, (m) => planHolder ??= m);
+      await _loop(chat, systemPrompt, maxSteps, cancel, onUpdate, allowTool, model, planTool, (m) => planHolder ??= m);
     } finally {
       // Stopped, failed or out of steps: nothing is "in progress" any more.
       final last = chat.messages.isEmpty ? null : chat.messages.last;
@@ -75,6 +85,7 @@ class Agent {
     CancelToken cancel,
     void Function() onUpdate,
     bool Function(AgentTool tool)? allowTool,
+    ModelChoice model,
     PlanUpdateTool planTool,
     void Function(ChatMessage first) onTurnMessage,
   ) async {
@@ -97,6 +108,9 @@ class Agent {
           messages: wire,
           tools: schemas,
           cancel: cancel,
+          preferProvider: model.providerId,
+          model: model.model,
+          temperature: model.temperature,
           onDelta: (acc, provider) {
             msg.content = acc.content.toString();
             msg.reasoning = acc.reasoning.toString();

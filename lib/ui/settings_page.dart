@@ -8,6 +8,7 @@ import 'settings/backup_page.dart';
 import 'settings/image_gen_page.dart';
 import 'settings/memory_page.dart';
 import 'settings/permissions_page.dart';
+import 'settings/personas_page.dart';
 import 'settings/providers_page.dart';
 import 'settings/security_page.dart';
 import 'settings/settings_widgets.dart';
@@ -22,6 +23,7 @@ export 'settings/backup_page.dart';
 export 'settings/image_gen_page.dart';
 export 'settings/memory_page.dart';
 export 'settings/permissions_page.dart';
+export 'settings/personas_page.dart';
 export 'settings/providers_page.dart';
 export 'settings/security_page.dart';
 export 'settings/settings_widgets.dart';
@@ -81,6 +83,14 @@ class SettingsPage extends StatelessWidget {
                     subtitle: Text(l.providersSubtitle(state.providers.where((p) => p.enabled).length)),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(ProvidersPage(state: state)),
+                  ),
+                  ListTile(
+                    key: const ValueKey('settings-personas'),
+                    leading: const IconTile(Icons.face_retouching_natural_outlined),
+                    title: Text(l.personas),
+                    subtitle: Text(l.personasSubtitle(state.personas.length)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => push(PersonasPage(state: state)),
                   ),
                   ListTile(
                     leading: const IconTile(Icons.auto_awesome_motion_outlined),

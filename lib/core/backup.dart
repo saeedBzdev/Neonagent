@@ -82,6 +82,10 @@ class BackupPayload {
   /// Memory item JSON objects (as `MemoryItem.toJson`).
   final List<Map<String, dynamic>> memory;
 
+  /// `Persona.toJson` objects; empty in backups made before personas (their
+  /// chats and memory belong to the Default persona).
+  final List<Map<String, dynamic>> personas;
+
   /// `AppSettings.toJson`.
   final Map<String, dynamic> settings;
   final List<Map<String, dynamic>> providers;
@@ -96,6 +100,7 @@ class BackupPayload {
     this.appVersion = '',
     this.chats = const [],
     this.memory = const [],
+    this.personas = const [],
     this.settings = const {},
     this.providers = const [],
     this.mcpServers = const [],
@@ -112,6 +117,7 @@ class BackupPayload {
     'appVersion': appVersion,
     'chats': chats,
     'memory': memory,
+    if (personas.isNotEmpty) 'personas': personas,
     'settings': settings,
     'providers': providers,
     'mcpServers': mcpServers,
@@ -135,6 +141,7 @@ class BackupPayload {
       appVersion: j['appVersion'] as String? ?? '',
       chats: _list(j['chats']),
       memory: _list(j['memory']),
+      personas: _list(j['personas']),
       settings: j['settings'] is Map ? Map<String, dynamic>.from(j['settings'] as Map) : const {},
       providers: _list(j['providers']),
       mcpServers: _list(j['mcpServers']),

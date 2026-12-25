@@ -329,8 +329,8 @@ class _UiState extends AppState {
   bool live = false;
   bool cleared = false;
   @override
-  Future<void> clearMemory() async {
-    if (!live) return super.clearMemory();
+  Future<void> clearMemory({String? personaId}) async {
+    if (!live) return super.clearMemory(personaId: personaId);
     cleared = true;
     notifyListeners();
   }

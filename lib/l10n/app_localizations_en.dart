@@ -1560,4 +1560,111 @@ class LEn extends L {
 
   @override
   String get exportPlan => 'Plan';
+
+  @override
+  String get personas => 'Personas';
+
+  @override
+  String personasSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personas',
+      one: '1 persona',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get personasIntro =>
+      'Each persona has its own model, system prompt, tools and memory. The Default persona keeps your earlier settings and cannot be deleted.';
+
+  @override
+  String get personaDefaultName => 'Default';
+
+  @override
+  String get personaAdd => 'New persona';
+
+  @override
+  String get personaEdit => 'Edit persona';
+
+  @override
+  String get personaName => 'Name';
+
+  @override
+  String get personaNameRequired => 'Enter a name';
+
+  @override
+  String get personaEmoji => 'Emoji';
+
+  @override
+  String get personaProvider => 'Default provider';
+
+  @override
+  String get personaProviderAuto => 'Usual provider order';
+
+  @override
+  String get personaProviderHint =>
+      'If this provider is unavailable, the others are tried in order.';
+
+  @override
+  String get personaModel => 'Model';
+
+  @override
+  String get personaModelHint => 'Empty = the provider\'s own model';
+
+  @override
+  String get personaPrompt => 'System prompt';
+
+  @override
+  String get personaPromptHint => 'Empty = the app\'s default prompt';
+
+  @override
+  String get personaTemperature => 'Temperature';
+
+  @override
+  String get personaTemperatureDefault => 'Provider default';
+
+  @override
+  String get personaTools => 'Allowed tools';
+
+  @override
+  String get personaToolsHint =>
+      'Only these tools are offered to the model. Risky tools still ask for permission every time.';
+
+  @override
+  String get personaAllTools => 'All tools';
+
+  @override
+  String personaToolsCount(int count, int total) {
+    return '$count of $total tools';
+  }
+
+  @override
+  String get personaDelete => 'Delete persona';
+
+  @override
+  String personaDeleteQ(String name) {
+    return 'Delete “$name”? Its memory is deleted too and its chats move to the Default persona.';
+  }
+
+  @override
+  String get personaPick => 'Persona';
+
+  @override
+  String get personaSwitchTitle => 'Switch persona?';
+
+  @override
+  String personaSwitchBody(String name) {
+    return 'From your next message this chat uses “$name”. Earlier messages stay as they are.';
+  }
+
+  @override
+  String get personaSwitch => 'Switch';
+
+  @override
+  String get personaManage => 'Manage personas';
+
+  @override
+  String get memoryPersonaHint => 'Each persona has its own memory.';
 }

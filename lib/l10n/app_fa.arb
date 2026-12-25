@@ -703,5 +703,66 @@
   },
   "planShowSteps": "نمایش مراحل",
   "planHideSteps": "پنهان کردن مراحل",
-  "exportPlan": "برنامه"
+  "exportPlan": "برنامه",
+  "personas": "پرسوناها",
+  "personasSubtitle": "{count, plural, other{{count} پرسونا}}",
+  "@personasSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "personasIntro": "هر پرسونا مدل، دستور سیستمی، ابزارها و حافظهٔ خودش را دارد. پرسونای «پیش‌فرض» تنظیمات قبلی شما را نگه می‌دارد و حذف نمی‌شود.",
+  "personaDefaultName": "پیش‌فرض",
+  "personaAdd": "پرسونای جدید",
+  "personaEdit": "ویرایش پرسونا",
+  "personaName": "نام",
+  "personaNameRequired": "یک نام بنویسید",
+  "personaEmoji": "ایموجی",
+  "personaProvider": "سرویس‌دهندهٔ پیش‌فرض",
+  "personaProviderAuto": "ترتیب معمول سرویس‌ها",
+  "personaProviderHint": "اگر این سرویس در دسترس نباشد، بقیهٔ سرویس‌ها به ترتیب امتحان می‌شوند.",
+  "personaModel": "مدل",
+  "personaModelHint": "خالی = مدل خود سرویس",
+  "personaPrompt": "دستور سیستمی",
+  "personaPromptHint": "خالی = دستور پیش‌فرض برنامه",
+  "personaTemperature": "دما (Temperature)",
+  "personaTemperatureDefault": "پیش‌فرض سرویس",
+  "personaTools": "ابزارهای مجاز",
+  "personaToolsHint": "فقط این ابزارها به مدل پیشنهاد می‌شوند. ابزارهای پرخطر همچنان هر بار اجازه می‌خواهند.",
+  "personaAllTools": "همهٔ ابزارها",
+  "personaToolsCount": "{count} از {total} ابزار",
+  "@personaToolsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "personaDelete": "حذف پرسونا",
+  "personaDeleteQ": "«{name}» حذف شود؟ حافظهٔ آن هم پاک می‌شود و گفتگوهایش به پرسونای پیش‌فرض منتقل می‌شوند.",
+  "@personaDeleteQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "personaPick": "پرسونا",
+  "personaSwitchTitle": "پرسونا عوض شود؟",
+  "personaSwitchBody": "از پیام بعدی، این گفتگو با «{name}» ادامه پیدا می‌کند. پیام‌های قبلی دست نمی‌خورند.",
+  "@personaSwitchBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "personaSwitch": "عوض کن",
+  "personaManage": "مدیریت پرسوناها",
+  "memoryPersonaHint": "هر پرسونا حافظهٔ جداگانه‌ای دارد."
 }

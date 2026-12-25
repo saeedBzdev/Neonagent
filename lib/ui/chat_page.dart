@@ -17,6 +17,7 @@ import 'chat/dialogs.dart';
 import 'chat/export_sheet.dart';
 import 'chat/usage_view.dart';
 import 'chat/message_widgets.dart';
+import 'chat/persona_picker.dart';
 import 'chat/welcome.dart';
 import 'composer.dart';
 import 'motion.dart';
@@ -29,6 +30,7 @@ export 'chat/chat_drawer.dart';
 export 'chat/chat_text.dart';
 export 'chat/dialogs.dart';
 export 'chat/message_widgets.dart';
+export 'chat/persona_picker.dart';
 export 'chat/tool_card.dart';
 export 'chat/welcome.dart';
 
@@ -322,6 +324,7 @@ class _ChatPageState extends State<ChatPage> {
                       style: TextStyle(fontWeight: FontWeight.w500, fontSize: 17, color: pal.text),
                     ),
               actions: [
+                PersonaButton(state: s),
                 if (empty || temp)
                   IconButton(
                     key: const ValueKey('temp-toggle'),

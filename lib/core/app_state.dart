@@ -30,6 +30,7 @@ import 'plan.dart';
 import 'models.dart';
 import 'native.dart';
 import 'permissions.dart';
+import 'persona.dart';
 import 'tool_audit.dart';
 import 'secrets.dart';
 import 'version.dart';
@@ -76,6 +77,13 @@ class AppState extends ChangeNotifier {
   List<McpServerConfig> mcpServers = [];
   final Map<String, Chat> chats = {};
   String? currentId;
+
+  /// Personas, the built-in Default first (see persona.dart).
+  List<Persona> personas = [Persona.builtInDefault()];
+
+  /// The persona a new chat (or a new temporary chat) starts with: what the
+  /// user picked on the empty chat screen. Kept for the session.
+  String newChatPersonaId = kDefaultPersonaId;
 
   /// The open temporary chat, if any. Kept only here (never in [chats],
   /// never in Hive), so it is not listed, searched, pinned or saved, and
@@ -152,6 +160,21 @@ class AppState extends ChangeNotifier {
     if (pr != null) providers = [for (final e in jsonDecode(pr) as List) ProviderConfig.fromJson(Map<String, dynamic>.from(e as Map))];
     final mc = _cfg.get('mcp');
     if (mc != null) mcpServers = [for (final e in jsonDecode(mc) as List) McpServerConfig.fromJson(Map<String, dynamic>.from(e as Map))];
+    final pe = _cfg.get('personas');
+    if (pe != null) {
+      final list = <Persona>[];
+      for (final e in jsonDecode(pe) as List) {
+        try {
+          list.add(Persona.fromJson(Map<String, dynamic>.from(e as Map)));
+        } catch (_) {}
+      }
+      personas = normalizePersonas(list);
+    } else {
+      // Upgrade: the Default persona takes over the current settings (its
+      // prompt is Settings → System prompt) and owns the existing memory.
+      personas = [Persona.builtInDefault()];
+      await _cfg.put('personas', _personasJson());
+    }
     final sh = _cfg.get('ssh');
     if (sh != null) sshHosts = [for (final e in jsonDecode(sh) as List) SshHost.fromJson(Map<String, dynamic>.from(e as Map))];
     for (final v in _chats.values) {
@@ -492,7 +515,7 @@ class AppState extends ChangeNotifier {
   void startTemporaryChat() {
     final old = tempChat;
     if (old != null) _discardTemp(old);
-    final c = Chat(temporary: true, useMemory: false);
+    final c = Chat(temporary: true, useMemory: false, personaId: personaById(newChatPersonaId).id);
     tempChat = c;
     currentId = c.id;
     notifyListeners();
@@ -527,10 +550,115 @@ class AppState extends ChangeNotifier {
     await _chats.put(c.id, jsonEncode(c.toJson()));
   }
 
+  // ---------------------------------------------------------------- personas
+
+  String _personasJson() => jsonEncode([for (final p in personas) p.toJson()]);
+
+  Persona get defaultPersona => personas.firstWhere((p) => p.isDefault, orElse: Persona.builtInDefault);
+
+  /// The persona with [id]; the Default one for null or an unknown id (a
+  /// deleted persona, or data from another device).
+  Persona personaById(String? id) {
+    for (final p in personas) {
+      if (p.id == id) return p;
+    }
+    return defaultPersona;
+  }
+
+  /// The open chat's persona, or the one picked for a new chat.
+  Persona get activePersona {
+    final c = current;
+    return personaById(c == null ? newChatPersonaId : c.personaId);
+  }
+
+  /// The persona's system prompt as typed (Default: Settings → System prompt).
+  String personaPrompt(Persona p) => p.isDefault ? settings.systemPrompt : p.systemPrompt;
+
+  Future<void> savePersonas() async {
+    personas = normalizePersonas(personas);
+    notifyListeners();
+    if (_ready) await _cfg.put('personas', _personasJson());
+  }
+
+  /// Adds [p] or replaces the persona with its id. For the Default persona
+  /// [prompt] goes to Settings → System prompt (its one home).
+  Future<void> upsertPersona(Persona p, {String? prompt}) async {
+    p.sanitize();
+    if (p.name.isEmpty && !p.isDefault) p.name = '…';
+    if (prompt != null) {
+      if (p.isDefault) {
+        settings.systemPrompt = prompt;
+      } else {
+        p.systemPrompt = prompt.length > kMaxPersonaPromptChars ? prompt.substring(0, kMaxPersonaPromptChars) : prompt;
+      }
+    }
+    final i = personas.indexWhere((x) => x.id == p.id);
+    if (i >= 0) {
+      personas[i] = p;
+    } else {
+      personas.add(p);
+    }
+    if (p.isDefault && prompt != null) await saveSettings();
+    await savePersonas();
+  }
+
+  /// Deletes a persona (never the Default one) and its memory. Its chats
+  /// move to the Default persona.
+  Future<bool> deletePersona(String id) async {
+    if (id == kDefaultPersonaId || !personas.any((p) => p.id == id)) return false;
+    personas.removeWhere((p) => p.id == id);
+    await memory.clear(personaId: id);
+    if (newChatPersonaId == id) newChatPersonaId = kDefaultPersonaId;
+    final t = tempChat;
+    if (t != null && t.personaId == id) t.personaId = kDefaultPersonaId;
+    for (final c in chats.values) {
+      if (c.personaId != id) continue;
+      c.personaId = kDefaultPersonaId;
+      if (_ready) await _chats.put(c.id, jsonEncode(c.toJson()));
+    }
+    await savePersonas();
+    return true;
+  }
+
+  /// Sets the persona of chat [chatId] (saved or temporary). A run already
+  /// going keeps the persona it started with: the change applies from the
+  /// next message. Null [chatId] = the persona for the next new chat.
+  Future<void> setChatPersona(String? chatId, String personaId) async {
+    final pid = personaById(personaId).id;
+    if (chatId == null) {
+      newChatPersonaId = pid;
+      notifyListeners();
+      return;
+    }
+    final t = tempChat;
+    final c = t != null && t.id == chatId ? t : chats[chatId];
+    if (c == null || c.personaId == pid) return;
+    c.personaId = pid;
+    notifyListeners();
+    if (!c.temporary && _ready && identical(chats[c.id], c)) await _chats.put(c.id, jsonEncode(c.toJson()));
+  }
+
+  /// Every tool a persona can allow: the built-in ones and the MCP tools
+  /// connected now, plus MCP tools a persona already names.
+  List<String> personaToolChoices() {
+    final out = <String>[...kToolNames];
+    final seen = out.toSet();
+    for (final t in mcp.tools(builtIn: seen)) {
+      if (seen.add(t.name)) out.add(t.name);
+    }
+    for (final p in personas) {
+      for (final t in p.allowedTools ?? const <String>{}) {
+        if (seen.add(t)) out.add(t);
+      }
+    }
+    return out;
+  }
+
   // ---------------------------------------------------------------- memory
 
-  Future<MemoryItem?> addMemory(String text) async {
-    final m = await memory.add(text);
+  /// Adds a memory item to [personaId]'s namespace (Default when omitted).
+  Future<MemoryItem?> addMemory(String text, {String personaId = kDefaultPersonaId}) async {
+    final m = await memory.add(text, personaId: personaById(personaId).id);
     notifyListeners();
     return m;
   }
@@ -545,13 +673,28 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> clearMemory() async {
-    await memory.clear();
+  /// Deletes all memory, or only [personaId]'s.
+  Future<void> clearMemory({String? personaId}) async {
+    await memory.clear(personaId: personaId);
     notifyListeners();
   }
 
-  /// Called by `memory_save`, which is only offered in runs where memory is on.
-  Future<bool> _saveMemoryFromAgent(String text) async => (await addMemory(text)) != null;
+  /// Called by `memory_save`, which is only offered in runs where memory is
+  /// on. Saves into the persona the run started with ([_runPersona]).
+  Future<bool> _saveMemoryFromAgent(String text, CancelToken cancel) async {
+    String? chatId;
+    for (final e in running.entries) {
+      if (identical(e.value, cancel)) chatId = e.key;
+    }
+    final run = chatId == null ? null : _runPersona[chatId];
+    final t = tempChat;
+    final c = chatId == null ? null : (t != null && t.id == chatId ? t : chats[chatId]);
+    if (c != null && !c.memoryOn) return false; // never into memory from a temporary / memory-off chat
+    return (await addMemory(text, personaId: run ?? c?.personaId ?? kDefaultPersonaId)) != null;
+  }
+
+  /// The persona id each running chat's run started with.
+  final Map<String, String> _runPersona = {};
 
   // ---------------------------------------------------------------- backup
 
@@ -627,6 +770,7 @@ class AppState extends ChangeNotifier {
           if (!c.temporary) c.toJson(),
       ],
       memory: [for (final m in memory.items) m.toJson()],
+      personas: [for (final p in personas) p.toJson()],
       settings: settings.toJson()
         ..remove('notifAsked')
         ..removeWhere((k, _) => AppSettings.deviceLocalKeys.contains(k)),
@@ -663,6 +807,7 @@ class AppState extends ChangeNotifier {
     final inProviders = parse(b.providers, ProviderConfig.fromJson);
     final inMcp = parse(b.mcpServers, McpServerConfig.fromJson);
     final inSsh = parse(b.sshHosts, SshHost.fromJson);
+    final inPersonas = parse(b.personas, Persona.fromJson);
 
     if (replace) {
       for (final id in chats.keys.toList()) {
@@ -677,6 +822,11 @@ class AppState extends ChangeNotifier {
         mcp.forget(s.id);
       }
       providers = inProviders;
+      // A backup from before personas has only the Default one.
+      personas = normalizePersonas(inPersonas);
+      if (!personas.any((p) => p.id == newChatPersonaId)) newChatPersonaId = kDefaultPersonaId;
+      final t = tempChat;
+      if (t != null && !personas.any((p) => p.id == t.personaId)) t.personaId = kDefaultPersonaId;
       mcpServers = inMcp;
       sshHosts = inSsh;
       for (final id in oldSecretIds.difference(_backupSecretIds().toSet())) {
@@ -695,11 +845,15 @@ class AppState extends ChangeNotifier {
     } else {
       bool has<T>(List<T> l, String id, String Function(T) idOf) => l.any((e) => idOf(e) == id);
       providers = [...providers, for (final e in inProviders) if (!has(providers, e.id, (x) => x.id)) e];
+      // The Default persona here is kept as it is; new personas are added.
+      personas = normalizePersonas([...personas, for (final e in inPersonas) if (!e.isDefault && !has(personas, e.id, (x) => x.id)) e]);
       mcpServers = [...mcpServers, for (final e in inMcp) if (!has(mcpServers, e.id, (x) => x.id)) e];
       sshHosts = [...sshHosts, for (final e in inSsh) if (!has(sshHosts, e.id, (x) => x.id)) e];
     }
+    final known = {for (final p in personas) p.id};
     for (final c in incoming) {
       if (chats.containsKey(c.id)) continue;
+      if (!known.contains(c.personaId)) c.personaId = kDefaultPersonaId;
       chats[c.id] = c;
       await _chats.put(c.id, jsonEncode(c.toJson()));
       addedChats++;
@@ -707,7 +861,10 @@ class AppState extends ChangeNotifier {
     final mem = <MemoryItem>[];
     for (final j in b.memory) {
       try {
-        mem.add(MemoryItem.fromJson(j));
+        final m = MemoryItem.fromJson(j);
+        // An item whose persona is not here (old backup: none) goes to Default.
+        if (!known.contains(m.personaId)) m.personaId = kDefaultPersonaId;
+        mem.add(m);
       } catch (_) {}
     }
     final addedMemory = await memory.importItems(mem, replace: replace);
@@ -722,6 +879,7 @@ class AppState extends ChangeNotifier {
     await _cfg.put('providers', jsonEncode(providers.map((e) => e.toJson()).toList()));
     await _cfg.put('mcp', jsonEncode(mcpServers.map((e) => e.toJson()).toList()));
     await _cfg.put('ssh', jsonEncode(sshHosts.map((e) => e.toJson()).toList()));
+    await _cfg.put('personas', _personasJson());
     await saveSettings();
     return (chats: addedChats, memory: addedMemory, secrets: addedSecrets);
   }
@@ -797,7 +955,7 @@ class AppState extends ChangeNotifier {
     var c = current;
     if (c == null) {
       final title = t.isNotEmpty ? t : attachments.first.name;
-      c = Chat(title: title.length > 40 ? '${title.substring(0, 40)}…' : title);
+      c = Chat(title: title.length > 40 ? '${title.substring(0, 40)}…' : title, personaId: personaById(newChatPersonaId).id);
       chats[c.id] = c;
       currentId = c.id;
     }
@@ -841,14 +999,17 @@ class AppState extends ChangeNotifier {
     await _chats.put(c.id, jsonEncode(c.toJson()));
   }
 
-  /// The system prompt sent to the model: the default (or the user's own
-  /// system prompt), their custom instructions, and the saved memory items
-  /// when [withMemory] (off for temporary chats and chats with memory off).
-  String effectiveSystemPrompt(String defaultPrompt, {bool withMemory = true}) {
-    final base = settings.systemPrompt.trim().isEmpty ? defaultPrompt : settings.systemPrompt;
+  /// The system prompt sent to the model: the persona's prompt (Default:
+  /// the user's own system prompt; empty = the app default), their custom
+  /// instructions, and the persona's memory items when [withMemory] (off
+  /// for temporary chats and chats with memory off).
+  String effectiveSystemPrompt(String defaultPrompt, {bool withMemory = true, Persona? persona}) {
+    final pe = persona ?? defaultPersona;
+    final own = personaPrompt(pe);
+    final base = own.trim().isEmpty ? defaultPrompt : own;
     final ci = settings.customInstructions.trim();
     var out = ci.isEmpty ? base : '$base\n\n## About the user and how they want answers (their own words; follow it):\n$ci';
-    final mem = withMemory && _ready ? memory.promptBlock() : '';
+    final mem = withMemory && _ready ? memory.promptBlock(personaId: pe.id) : '';
     if (mem.isNotEmpty) out = '$out\n\n$mem';
     return '$out\n\n$kPlanRule\n\n$kUntrustedToolOutputRule';
   }
@@ -875,18 +1036,31 @@ class AppState extends ChangeNotifier {
     _changed(c);
     unawaited(background.started(c.id));
     final withMemory = c.memoryOn;
+    // The persona is read once: switching mid-run applies from the next message.
+    final persona = personaById(c.personaId).copy();
+    _runPersona[c.id] = persona.id;
     try {
       await mcp.ensureConnected(timeout: const Duration(seconds: 8));
       await agent.run(
         chat: c,
-        systemPrompt: effectiveSystemPrompt(defaultPrompt, withMemory: withMemory),
+        systemPrompt: effectiveSystemPrompt(defaultPrompt, withMemory: withMemory, persona: persona),
         maxSteps: settings.maxSteps,
         cancel: token,
         onUpdate: () => _changed(c),
-        allowTool: (t) => withMemory || t.name != kMemorySaveTool,
+        // The persona only narrows the list; an allowed tool still meets the
+        // normal permission policy and sheet in the agent loop.
+        allowTool: (t) => (withMemory || t.name != kMemorySaveTool) && persona.allows(t.name),
+        model: ModelChoice(
+          providerId: persona.providerId,
+          model: persona.providerId == null ? '' : persona.model,
+          temperature: persona.temperature,
+        ),
       );
     } finally {
-      if (identical(running[c.id], token)) running.remove(c.id);
+      if (identical(running[c.id], token)) {
+        running.remove(c.id);
+        _runPersona.remove(c.id);
+      }
       try {
         final found = artifactsForTurn(c, workspaceDir, started);
         if (found.isNotEmpty && c.messages.isNotEmpty && c.messages.last.role == 'assistant') {

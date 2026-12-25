@@ -2745,6 +2745,186 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'برنامه'**
   String get exportPlan;
+
+  /// No description provided for @personas.
+  ///
+  /// In fa, this message translates to:
+  /// **'پرسوناها'**
+  String get personas;
+
+  /// No description provided for @personasSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, other{{count} پرسونا}}'**
+  String personasSubtitle(int count);
+
+  /// No description provided for @personasIntro.
+  ///
+  /// In fa, this message translates to:
+  /// **'هر پرسونا مدل، دستور سیستمی، ابزارها و حافظهٔ خودش را دارد. پرسونای «پیش‌فرض» تنظیمات قبلی شما را نگه می‌دارد و حذف نمی‌شود.'**
+  String get personasIntro;
+
+  /// No description provided for @personaDefaultName.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیش‌فرض'**
+  String get personaDefaultName;
+
+  /// No description provided for @personaAdd.
+  ///
+  /// In fa, this message translates to:
+  /// **'پرسونای جدید'**
+  String get personaAdd;
+
+  /// No description provided for @personaEdit.
+  ///
+  /// In fa, this message translates to:
+  /// **'ویرایش پرسونا'**
+  String get personaEdit;
+
+  /// No description provided for @personaName.
+  ///
+  /// In fa, this message translates to:
+  /// **'نام'**
+  String get personaName;
+
+  /// No description provided for @personaNameRequired.
+  ///
+  /// In fa, this message translates to:
+  /// **'یک نام بنویسید'**
+  String get personaNameRequired;
+
+  /// No description provided for @personaEmoji.
+  ///
+  /// In fa, this message translates to:
+  /// **'ایموجی'**
+  String get personaEmoji;
+
+  /// No description provided for @personaProvider.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرویس‌دهندهٔ پیش‌فرض'**
+  String get personaProvider;
+
+  /// No description provided for @personaProviderAuto.
+  ///
+  /// In fa, this message translates to:
+  /// **'ترتیب معمول سرویس‌ها'**
+  String get personaProviderAuto;
+
+  /// No description provided for @personaProviderHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'اگر این سرویس در دسترس نباشد، بقیهٔ سرویس‌ها به ترتیب امتحان می‌شوند.'**
+  String get personaProviderHint;
+
+  /// No description provided for @personaModel.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدل'**
+  String get personaModel;
+
+  /// No description provided for @personaModelHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'خالی = مدل خود سرویس'**
+  String get personaModelHint;
+
+  /// No description provided for @personaPrompt.
+  ///
+  /// In fa, this message translates to:
+  /// **'دستور سیستمی'**
+  String get personaPrompt;
+
+  /// No description provided for @personaPromptHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'خالی = دستور پیش‌فرض برنامه'**
+  String get personaPromptHint;
+
+  /// No description provided for @personaTemperature.
+  ///
+  /// In fa, this message translates to:
+  /// **'دما (Temperature)'**
+  String get personaTemperature;
+
+  /// No description provided for @personaTemperatureDefault.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیش‌فرض سرویس'**
+  String get personaTemperatureDefault;
+
+  /// No description provided for @personaTools.
+  ///
+  /// In fa, this message translates to:
+  /// **'ابزارهای مجاز'**
+  String get personaTools;
+
+  /// No description provided for @personaToolsHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'فقط این ابزارها به مدل پیشنهاد می‌شوند. ابزارهای پرخطر همچنان هر بار اجازه می‌خواهند.'**
+  String get personaToolsHint;
+
+  /// No description provided for @personaAllTools.
+  ///
+  /// In fa, this message translates to:
+  /// **'همهٔ ابزارها'**
+  String get personaAllTools;
+
+  /// No description provided for @personaToolsCount.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count} از {total} ابزار'**
+  String personaToolsCount(int count, int total);
+
+  /// No description provided for @personaDelete.
+  ///
+  /// In fa, this message translates to:
+  /// **'حذف پرسونا'**
+  String get personaDelete;
+
+  /// No description provided for @personaDeleteQ.
+  ///
+  /// In fa, this message translates to:
+  /// **'«{name}» حذف شود؟ حافظهٔ آن هم پاک می‌شود و گفتگوهایش به پرسونای پیش‌فرض منتقل می‌شوند.'**
+  String personaDeleteQ(String name);
+
+  /// No description provided for @personaPick.
+  ///
+  /// In fa, this message translates to:
+  /// **'پرسونا'**
+  String get personaPick;
+
+  /// No description provided for @personaSwitchTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'پرسونا عوض شود؟'**
+  String get personaSwitchTitle;
+
+  /// No description provided for @personaSwitchBody.
+  ///
+  /// In fa, this message translates to:
+  /// **'از پیام بعدی، این گفتگو با «{name}» ادامه پیدا می‌کند. پیام‌های قبلی دست نمی‌خورند.'**
+  String personaSwitchBody(String name);
+
+  /// No description provided for @personaSwitch.
+  ///
+  /// In fa, this message translates to:
+  /// **'عوض کن'**
+  String get personaSwitch;
+
+  /// No description provided for @personaManage.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدیریت پرسوناها'**
+  String get personaManage;
+
+  /// No description provided for @memoryPersonaHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'هر پرسونا حافظهٔ جداگانه‌ای دارد.'**
+  String get memoryPersonaHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -1551,4 +1551,110 @@ class LFa extends L {
 
   @override
   String get exportPlan => 'برنامه';
+
+  @override
+  String get personas => 'پرسوناها';
+
+  @override
+  String personasSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count پرسونا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get personasIntro =>
+      'هر پرسونا مدل، دستور سیستمی، ابزارها و حافظهٔ خودش را دارد. پرسونای «پیش‌فرض» تنظیمات قبلی شما را نگه می‌دارد و حذف نمی‌شود.';
+
+  @override
+  String get personaDefaultName => 'پیش‌فرض';
+
+  @override
+  String get personaAdd => 'پرسونای جدید';
+
+  @override
+  String get personaEdit => 'ویرایش پرسونا';
+
+  @override
+  String get personaName => 'نام';
+
+  @override
+  String get personaNameRequired => 'یک نام بنویسید';
+
+  @override
+  String get personaEmoji => 'ایموجی';
+
+  @override
+  String get personaProvider => 'سرویس‌دهندهٔ پیش‌فرض';
+
+  @override
+  String get personaProviderAuto => 'ترتیب معمول سرویس‌ها';
+
+  @override
+  String get personaProviderHint =>
+      'اگر این سرویس در دسترس نباشد، بقیهٔ سرویس‌ها به ترتیب امتحان می‌شوند.';
+
+  @override
+  String get personaModel => 'مدل';
+
+  @override
+  String get personaModelHint => 'خالی = مدل خود سرویس';
+
+  @override
+  String get personaPrompt => 'دستور سیستمی';
+
+  @override
+  String get personaPromptHint => 'خالی = دستور پیش‌فرض برنامه';
+
+  @override
+  String get personaTemperature => 'دما (Temperature)';
+
+  @override
+  String get personaTemperatureDefault => 'پیش‌فرض سرویس';
+
+  @override
+  String get personaTools => 'ابزارهای مجاز';
+
+  @override
+  String get personaToolsHint =>
+      'فقط این ابزارها به مدل پیشنهاد می‌شوند. ابزارهای پرخطر همچنان هر بار اجازه می‌خواهند.';
+
+  @override
+  String get personaAllTools => 'همهٔ ابزارها';
+
+  @override
+  String personaToolsCount(int count, int total) {
+    return '$count از $total ابزار';
+  }
+
+  @override
+  String get personaDelete => 'حذف پرسونا';
+
+  @override
+  String personaDeleteQ(String name) {
+    return '«$name» حذف شود؟ حافظهٔ آن هم پاک می‌شود و گفتگوهایش به پرسونای پیش‌فرض منتقل می‌شوند.';
+  }
+
+  @override
+  String get personaPick => 'پرسونا';
+
+  @override
+  String get personaSwitchTitle => 'پرسونا عوض شود؟';
+
+  @override
+  String personaSwitchBody(String name) {
+    return 'از پیام بعدی، این گفتگو با «$name» ادامه پیدا می‌کند. پیام‌های قبلی دست نمی‌خورند.';
+  }
+
+  @override
+  String get personaSwitch => 'عوض کن';
+
+  @override
+  String get personaManage => 'مدیریت پرسوناها';
+
+  @override
+  String get memoryPersonaHint => 'هر پرسونا حافظهٔ جداگانه‌ای دارد.';
 }

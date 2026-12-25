@@ -117,9 +117,27 @@ class ProviderPool {
 
   /// Enabled providers in priority order; ones cooling down go to the back
   /// (they are still tried if everything else failed).
-  List<ProviderConfig> attemptOrder() {
+  ///
+  /// [prefer] (a persona's provider) goes first within its group when it is
+  /// enabled; [model] replaces that one provider's model for this call.
+  List<ProviderConfig> attemptOrder({String? prefer, String model = ''}) {
     final t = now();
     final en = providers().where((p) => p.enabled).toList();
+    final i = prefer == null ? -1 : en.indexWhere((p) => p.id == prefer);
+    if (i > 0) en.insert(0, en.removeAt(i));
+    final m = cleanConfigText(model);
+    if (i >= 0 && m.isNotEmpty) {
+      final p = en[0];
+      en[0] = ProviderConfig(
+        id: p.id,
+        name: p.name,
+        baseUrl: p.baseUrl,
+        model: m,
+        enabled: p.enabled,
+        presetId: p.presetId,
+        noStreamUsage: p.noStreamUsage,
+      );
+    }
     final ready = en.where((p) => !(statusOf(p.id).cooldownUntil?.isAfter(t) ?? false)).toList();
     final cooling = en.where((p) => !ready.contains(p)).toList();
     return [...ready, ...cooling];
@@ -143,8 +161,11 @@ class ProviderPool {
     required CancelToken cancel,
     void Function(DeltaAccumulator acc, String provider)? onDelta,
     Duration timeout = const Duration(seconds: 90),
+    String? preferProvider,
+    String model = '',
+    double? temperature,
   }) async {
-    final order = attemptOrder();
+    final order = attemptOrder(prefer: preferProvider, model: model);
     if (order.isEmpty) throw ProviderError('no-providers', failover: false);
     final errors = <String>[];
     for (final p in order) {
@@ -152,7 +173,7 @@ class ProviderPool {
       final acc = DeltaAccumulator();
       var streamed = false;
       try {
-        final r = await _attempt(p, messages, tools, cancel, timeout, (a) {
+        final r = await _attempt(p, messages, tools, cancel, timeout, temperature, (a) {
           streamed = true;
           onDelta?.call(a, p.name);
         }, acc);
@@ -181,6 +202,7 @@ class ProviderPool {
     List<Map<String, dynamic>>? tools,
     CancelToken cancel,
     Duration timeout,
+    double? temperature,
     void Function(DeltaAccumulator) onDelta,
     DeltaAccumulator acc,
   ) async {
@@ -202,6 +224,7 @@ class ProviderPool {
           'model': p.cleanModel,
           'messages': wireMessages,
           'stream': true,
+          'temperature': ?temperature,
           if (withUsage) 'stream_options': {'include_usage': true},
           if (wireTools != null && wireTools.isNotEmpty) 'tools': wireTools,
           if (wireTools != null && wireTools.isNotEmpty) 'tool_choice': 'auto',
