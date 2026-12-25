@@ -1200,4 +1200,67 @@ class LFa extends L {
 
   @override
   String get secureScreenFailed => 'این تنظیم اعمال نشد';
+
+  @override
+  String get exportChat => 'خروجی گرفتن از گفتگو';
+
+  @override
+  String get exportMessage => 'خروجی گرفتن از پیام';
+
+  @override
+  String get exportSaveMarkdown => 'ذخیره به‌صورت Markdown';
+
+  @override
+  String get exportSavePdf => 'ذخیره به‌صورت PDF';
+
+  @override
+  String get exportShareMarkdown => 'اشتراک‌گذاری Markdown';
+
+  @override
+  String get exportSharePdf => 'اشتراک‌گذاری PDF';
+
+  @override
+  String get exportBuilding => 'در حال ساخت فایل…';
+
+  @override
+  String get exportSaved => 'فایل ذخیره شد';
+
+  @override
+  String get exportFailed => 'ساخت یا ذخیرهٔ فایل ممکن نشد';
+
+  @override
+  String get exportNoShare => 'برنامه‌ای برای اشتراک‌گذاری پیدا نشد';
+
+  @override
+  String get exportTempNote =>
+      'این گفتگو موقت است؛ فایل فقط جایی ساخته می‌شود که خودتان انتخاب کنید.';
+
+  @override
+  String get exportYou => 'شما';
+
+  @override
+  String get exportAssistant => 'دستیار';
+
+  @override
+  String get exportExportedOn => 'تاریخ خروجی';
+
+  @override
+  String get exportTools => 'ابزارها';
+
+  @override
+  String get exportAttachments => 'پیوست‌ها';
+
+  @override
+  String get exportFiles => 'فایل‌های ساخته‌شده';
+
+  @override
+  String get exportError => 'خطا';
+
+  @override
+  String exportPage(int page, int total) {
+    return 'صفحهٔ $page از $total';
+  }
+
+  @override
+  String get exportMathNote => 'فرمول‌ها به‌صورت متن LaTeX نمایش داده شده‌اند.';
 }

@@ -25,7 +25,10 @@ class UserBubble extends StatelessWidget {
   final String workspace;
   final bool first;
   final VoidCallback? onEdit;
-  const UserBubble({super.key, required this.msg, required this.workspace, this.first = false, this.onEdit});
+
+  /// Export this message (offered in the long-press text menu).
+  final VoidCallback? onExport;
+  const UserBubble({super.key, required this.msg, required this.workspace, this.first = false, this.onEdit, this.onExport});
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
@@ -73,6 +76,21 @@ class UserBubble extends StatelessWidget {
                 ),
                 child: SelectableText(
                   msg.content,
+                  contextMenuBuilder: onExport == null
+                      ? _defaultEditableMenu
+                      : (ctx, st) => AdaptiveTextSelectionToolbar.buttonItems(
+                          anchors: st.contextMenuAnchors,
+                          buttonItems: [
+                            ...st.contextMenuButtonItems,
+                            ContextMenuButtonItem(
+                              label: L.of(ctx).exportMessage,
+                              onPressed: () {
+                                st.hideToolbar();
+                                onExport!();
+                              },
+                            ),
+                          ],
+                        ),
                   textDirection: dirOf(msg.content, dir),
                   style: TextStyle(color: pal.text, fontSize: 15.5, height: 1.65),
                 ),
@@ -99,6 +117,9 @@ class AssistantBlock extends StatelessWidget {
   final bool afterUser;
   final VoidCallback onRegenerate;
 
+  /// Export this message (action row and long-press text menu).
+  final VoidCallback? onExport;
+
   /// Read-aloud for the finished reply (null hides the action).
   final SpeechOutput? tts;
   const AssistantBlock({super.key, 
@@ -109,6 +130,7 @@ class AssistantBlock extends StatelessWidget {
     required this.canRegenerate,
     required this.onRegenerate,
     this.afterUser = false,
+    this.onExport,
   });
 
   @override
@@ -133,6 +155,21 @@ class AssistantBlock extends StatelessWidget {
             Directionality(
               textDirection: dirOf(msg.content, dir),
               child: SelectionArea(
+                contextMenuBuilder: onExport == null
+                    ? _defaultSelectableMenu
+                    : (ctx, st) => AdaptiveTextSelectionToolbar.buttonItems(
+                        anchors: st.contextMenuAnchors,
+                        buttonItems: [
+                          ...st.contextMenuButtonItems,
+                          ContextMenuButtonItem(
+                            label: L.of(ctx).exportMessage,
+                            onPressed: () {
+                              st.hideToolbar();
+                              onExport!();
+                            },
+                          ),
+                        ],
+                      ),
                 child: AssistantMarkdown(data: msg.content, workspace: workspace),
               ),
             ),
@@ -167,6 +204,7 @@ class AssistantBlock extends StatelessWidget {
                     ),
                   if (tts != null && msg.content.trim().isNotEmpty) ReadAloudButton(tts: tts!, messageId: msg.id, text: msg.content),
                   if (canRegenerate) _SmallAction(tooltip: l.regenerate, icon: Icons.refresh_rounded, onTap: onRegenerate),
+                  if (onExport != null) _SmallAction(tooltip: l.exportMessage, icon: Icons.ios_share_rounded, onTap: onExport!),
                   const Spacer(),
                   if (msg.provider != null)
                     Container(
@@ -190,6 +228,9 @@ class AssistantBlock extends StatelessWidget {
     );
   }
 }
+
+Widget _defaultEditableMenu(BuildContext context, EditableTextState st) => AdaptiveTextSelectionToolbar.editableText(editableTextState: st);
+Widget _defaultSelectableMenu(BuildContext context, SelectableRegionState st) => AdaptiveTextSelectionToolbar.selectableRegion(selectableRegionState: st);
 
 class _SmallAction extends StatelessWidget {
   final String tooltip;

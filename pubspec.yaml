@@ -26,6 +26,7 @@ dependencies:
   markdown: ^7.4.0
   video_player: ^2.14.1
   flutter_math_fork: ^0.7.4
+  pdf: ^3.14.0
 
 dev_dependencies:
   flutter_test:
@@ -37,6 +38,8 @@ flutter:
   generate: true
   assets:
     - assets/brand/orb.webp
+    # PDF export: code font (OFL, assets/fonts/FiraMono-OFL.txt). Vazirmatn comes from the fonts below.
+    - assets/fonts/FiraMono-Regular.ttf
   fonts:
     - family: Orbitron
       fonts:

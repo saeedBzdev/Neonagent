@@ -13,6 +13,7 @@ import '../l10n/app_localizations.dart';
 import 'chat/chat_drawer.dart';
 import 'chat/chat_text.dart';
 import 'chat/dialogs.dart';
+import 'chat/export_sheet.dart';
 import 'chat/message_widgets.dart';
 import 'chat/welcome.dart';
 import 'composer.dart';
@@ -326,18 +327,25 @@ class _ChatPageState extends State<ChatPage> {
                       s.openChat(null);
                     },
                   ),
-                if (!empty && !temp)
+                if (!empty)
                   PopupMenuButton<String>(
                     key: const ValueKey('chat-menu'),
                     onSelected: (v) {
                       if (v == 'memory') s.setChatMemory(chat.id, !chat.useMemory);
+                      if (v == 'export') showExportSheet(context, s, chat);
                     },
                     itemBuilder: (ctx) => [
-                      CheckedPopupMenuItem<String>(
-                        key: const ValueKey('use-memory'),
-                        value: 'memory',
-                        checked: chat.useMemory,
-                        child: Text(l.useMemory),
+                      if (!temp)
+                        CheckedPopupMenuItem<String>(
+                          key: const ValueKey('use-memory'),
+                          value: 'memory',
+                          checked: chat.useMemory,
+                          child: Text(l.useMemory),
+                        ),
+                      PopupMenuItem<String>(
+                        key: const ValueKey('export-chat'),
+                        value: 'export',
+                        child: Text(l.exportChat),
                       ),
                     ],
                   ),
@@ -379,6 +387,7 @@ class _ChatPageState extends State<ChatPage> {
                                           workspace: s.workspaceDir,
                                           first: i == 0,
                                           onEdit: lastUser && !s.isRunning && m.content.isNotEmpty ? () => _startEdit(m) : null,
+                                          onExport: () => showExportSheet(context, s, chat, only: m),
                                         )
                                       : AssistantBlock(
                                           tts: _tts,
@@ -388,6 +397,7 @@ class _ChatPageState extends State<ChatPage> {
                                           streaming: isLast && s.isRunning,
                                           canRegenerate: isLast && !s.isRunning,
                                           onRegenerate: () => s.regenerate(defaultPrompt: l.defaultSystemPrompt),
+                                          onExport: () => showExportSheet(context, s, chat, only: m),
                                         ),
                                 );
                               },

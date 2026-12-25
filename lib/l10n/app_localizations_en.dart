@@ -1209,4 +1209,67 @@ class LEn extends L {
 
   @override
   String get secureScreenFailed => 'Couldn’t change this setting';
+
+  @override
+  String get exportChat => 'Export chat';
+
+  @override
+  String get exportMessage => 'Export message';
+
+  @override
+  String get exportSaveMarkdown => 'Save as Markdown';
+
+  @override
+  String get exportSavePdf => 'Save as PDF';
+
+  @override
+  String get exportShareMarkdown => 'Share as Markdown';
+
+  @override
+  String get exportSharePdf => 'Share as PDF';
+
+  @override
+  String get exportBuilding => 'Preparing the file…';
+
+  @override
+  String get exportSaved => 'File saved';
+
+  @override
+  String get exportFailed => 'Could not export the file';
+
+  @override
+  String get exportNoShare => 'No app can receive this file';
+
+  @override
+  String get exportTempNote =>
+      'This chat is temporary. The file is only kept where you choose to put it.';
+
+  @override
+  String get exportYou => 'You';
+
+  @override
+  String get exportAssistant => 'Assistant';
+
+  @override
+  String get exportExportedOn => 'Exported';
+
+  @override
+  String get exportTools => 'Tools';
+
+  @override
+  String get exportAttachments => 'Attachments';
+
+  @override
+  String get exportFiles => 'Files made';
+
+  @override
+  String get exportError => 'Error';
+
+  @override
+  String exportPage(int page, int total) {
+    return 'Page $page of $total';
+  }
+
+  @override
+  String get exportMathNote => 'Math is shown as its LaTeX source.';
 }

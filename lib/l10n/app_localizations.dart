@@ -2151,6 +2151,126 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'این تنظیم اعمال نشد'**
   String get secureScreenFailed;
+
+  /// No description provided for @exportChat.
+  ///
+  /// In fa, this message translates to:
+  /// **'خروجی گرفتن از گفتگو'**
+  String get exportChat;
+
+  /// No description provided for @exportMessage.
+  ///
+  /// In fa, this message translates to:
+  /// **'خروجی گرفتن از پیام'**
+  String get exportMessage;
+
+  /// No description provided for @exportSaveMarkdown.
+  ///
+  /// In fa, this message translates to:
+  /// **'ذخیره به‌صورت Markdown'**
+  String get exportSaveMarkdown;
+
+  /// No description provided for @exportSavePdf.
+  ///
+  /// In fa, this message translates to:
+  /// **'ذخیره به‌صورت PDF'**
+  String get exportSavePdf;
+
+  /// No description provided for @exportShareMarkdown.
+  ///
+  /// In fa, this message translates to:
+  /// **'اشتراک‌گذاری Markdown'**
+  String get exportShareMarkdown;
+
+  /// No description provided for @exportSharePdf.
+  ///
+  /// In fa, this message translates to:
+  /// **'اشتراک‌گذاری PDF'**
+  String get exportSharePdf;
+
+  /// No description provided for @exportBuilding.
+  ///
+  /// In fa, this message translates to:
+  /// **'در حال ساخت فایل…'**
+  String get exportBuilding;
+
+  /// No description provided for @exportSaved.
+  ///
+  /// In fa, this message translates to:
+  /// **'فایل ذخیره شد'**
+  String get exportSaved;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'ساخت یا ذخیرهٔ فایل ممکن نشد'**
+  String get exportFailed;
+
+  /// No description provided for @exportNoShare.
+  ///
+  /// In fa, this message translates to:
+  /// **'برنامه‌ای برای اشتراک‌گذاری پیدا نشد'**
+  String get exportNoShare;
+
+  /// No description provided for @exportTempNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'این گفتگو موقت است؛ فایل فقط جایی ساخته می‌شود که خودتان انتخاب کنید.'**
+  String get exportTempNote;
+
+  /// No description provided for @exportYou.
+  ///
+  /// In fa, this message translates to:
+  /// **'شما'**
+  String get exportYou;
+
+  /// No description provided for @exportAssistant.
+  ///
+  /// In fa, this message translates to:
+  /// **'دستیار'**
+  String get exportAssistant;
+
+  /// No description provided for @exportExportedOn.
+  ///
+  /// In fa, this message translates to:
+  /// **'تاریخ خروجی'**
+  String get exportExportedOn;
+
+  /// No description provided for @exportTools.
+  ///
+  /// In fa, this message translates to:
+  /// **'ابزارها'**
+  String get exportTools;
+
+  /// No description provided for @exportAttachments.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیوست‌ها'**
+  String get exportAttachments;
+
+  /// No description provided for @exportFiles.
+  ///
+  /// In fa, this message translates to:
+  /// **'فایل‌های ساخته‌شده'**
+  String get exportFiles;
+
+  /// No description provided for @exportError.
+  ///
+  /// In fa, this message translates to:
+  /// **'خطا'**
+  String get exportError;
+
+  /// No description provided for @exportPage.
+  ///
+  /// In fa, this message translates to:
+  /// **'صفحهٔ {page} از {total}'**
+  String exportPage(int page, int total);
+
+  /// No description provided for @exportMathNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'فرمول‌ها به‌صورت متن LaTeX نمایش داده شده‌اند.'**
+  String get exportMathNote;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

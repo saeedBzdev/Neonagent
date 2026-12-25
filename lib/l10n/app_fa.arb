@@ -481,5 +481,35 @@
   "lockStaysOff": "قفل برنامه خاموش ماند.",
   "lockStaysOn": "قفل برنامه روشن ماند.",
   "lockEnabled": "قفل برنامه روشن شد",
-  "secureScreenFailed": "این تنظیم اعمال نشد"
+  "secureScreenFailed": "این تنظیم اعمال نشد",
+  "exportChat": "خروجی گرفتن از گفتگو",
+  "exportMessage": "خروجی گرفتن از پیام",
+  "exportSaveMarkdown": "ذخیره به‌صورت Markdown",
+  "exportSavePdf": "ذخیره به‌صورت PDF",
+  "exportShareMarkdown": "اشتراک‌گذاری Markdown",
+  "exportSharePdf": "اشتراک‌گذاری PDF",
+  "exportBuilding": "در حال ساخت فایل…",
+  "exportSaved": "فایل ذخیره شد",
+  "exportFailed": "ساخت یا ذخیرهٔ فایل ممکن نشد",
+  "exportNoShare": "برنامه‌ای برای اشتراک‌گذاری پیدا نشد",
+  "exportTempNote": "این گفتگو موقت است؛ فایل فقط جایی ساخته می‌شود که خودتان انتخاب کنید.",
+  "exportYou": "شما",
+  "exportAssistant": "دستیار",
+  "exportExportedOn": "تاریخ خروجی",
+  "exportTools": "ابزارها",
+  "exportAttachments": "پیوست‌ها",
+  "exportFiles": "فایل‌های ساخته‌شده",
+  "exportError": "خطا",
+  "exportPage": "صفحهٔ {page} از {total}",
+  "@exportPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exportMathNote": "فرمول‌ها به‌صورت متن LaTeX نمایش داده شده‌اند."
 }

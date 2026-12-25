@@ -21,6 +21,7 @@ import 'app_lock.dart';
 import 'artifacts.dart';
 import 'backup.dart';
 import 'background_runs.dart';
+import 'export/export_files.dart';
 import 'chat_search.dart';
 import 'llm.dart';
 import 'mcp.dart';
@@ -143,6 +144,8 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
     }
     await Directory(workspaceDir).create(recursive: true);
+    // A chat export shared just before the app was killed.
+    unawaited(sweepExportTmp(dir));
     // Cold start: locked (content covered) before the first frame when the lock is on.
     lock.coldStart();
     if (settings.secureScreen) unawaited(lock.applySecureScreen());
@@ -535,6 +538,19 @@ class AppState extends ChangeNotifier {
     kBraveSearchKeyId,
     kTavilyKeyId,
   ];
+
+  /// Every secret value saved for the current configuration, so a chat
+  /// export can mask any that ended up in a message.
+  Future<List<String>> secretValuesForRedaction() async {
+    final out = <String>[];
+    for (final id in _backupSecretIds()) {
+      try {
+        final v = await secrets.read(id);
+        if (v != null && v.trim().isNotEmpty) out.add(v);
+      } catch (_) {}
+    }
+    return out;
+  }
 
   /// What an export holds: saved chats (never the temporary one), pins,
   /// memory items and settings. Secrets only when [includeSecrets].

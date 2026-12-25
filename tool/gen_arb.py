@@ -425,6 +425,27 @@ STRINGS = {
  'lockStaysOn': ('قفل برنامه روشن ماند.', 'App lock is still on.', None),
  'lockEnabled': ('قفل برنامه روشن شد', 'App lock is on', None),
  'secureScreenFailed': ('این تنظیم اعمال نشد', 'Couldn’t change this setting', None),
+ # Feature 9: export chats and messages
+ 'exportChat': ('خروجی گرفتن از گفتگو', 'Export chat', None),
+ 'exportMessage': ('خروجی گرفتن از پیام', 'Export message', None),
+ 'exportSaveMarkdown': ('ذخیره به‌صورت Markdown', 'Save as Markdown', None),
+ 'exportSavePdf': ('ذخیره به‌صورت PDF', 'Save as PDF', None),
+ 'exportShareMarkdown': ('اشتراک‌گذاری Markdown', 'Share as Markdown', None),
+ 'exportSharePdf': ('اشتراک‌گذاری PDF', 'Share as PDF', None),
+ 'exportBuilding': ('در حال ساخت فایل…', 'Preparing the file…', None),
+ 'exportSaved': ('فایل ذخیره شد', 'File saved', None),
+ 'exportFailed': ('ساخت یا ذخیرهٔ فایل ممکن نشد', 'Could not export the file', None),
+ 'exportNoShare': ('برنامه‌ای برای اشتراک‌گذاری پیدا نشد', 'No app can receive this file', None),
+ 'exportTempNote': ('این گفتگو موقت است؛ فایل فقط جایی ساخته می‌شود که خودتان انتخاب کنید.', 'This chat is temporary. The file is only kept where you choose to put it.', None),
+ 'exportYou': ('شما', 'You', None),
+ 'exportAssistant': ('دستیار', 'Assistant', None),
+ 'exportExportedOn': ('تاریخ خروجی', 'Exported', None),
+ 'exportTools': ('ابزارها', 'Tools', None),
+ 'exportAttachments': ('پیوست‌ها', 'Attachments', None),
+ 'exportFiles': ('فایل‌های ساخته‌شده', 'Files made', None),
+ 'exportError': ('خطا', 'Error', None),
+ 'exportPage': ('صفحهٔ {page} از {total}', 'Page {page} of {total}', {'page': {'type': 'int'}, 'total': {'type': 'int'}}),
+ 'exportMathNote': ('فرمول‌ها به‌صورت متن LaTeX نمایش داده شده‌اند.', 'Math is shown as its LaTeX source.', None),
 }
 
 def build(i, locale):
