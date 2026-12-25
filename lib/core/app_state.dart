@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 
 import '../tools/file_tools.dart';
 import '../tools/image_tools.dart';
+import '../tools/kb_tools.dart';
 import '../tools/memory_tools.dart';
 import '../tools/phone_tools.dart';
 import '../tools/system_tools.dart';
@@ -22,6 +23,7 @@ import 'artifacts.dart';
 import 'backup.dart';
 import 'background_runs.dart';
 import 'export/export_files.dart';
+import 'knowledge_base.dart';
 import 'chat_search.dart';
 import 'llm.dart';
 import 'mcp.dart';
@@ -53,6 +55,7 @@ const kToolNames = <String>[
   'datetime',
   'phone_open_app',
   kMemorySaveTool,
+  kKbSearchTool,
 ];
 
 /// App-wide state: settings, chats, providers, SSH hosts and the agent.
@@ -66,6 +69,10 @@ class AppState extends ChangeNotifier {
 
   /// Long-term memory items (encrypted box `memory_enc`).
   late MemoryStore memory;
+
+  /// Per-persona pinned files (index in the encrypted box `kb_enc`, text
+  /// copies in `<data>/kb`, outside the workspace the agent can write).
+  late KnowledgeBase kb;
 
   /// Tool activity log (encrypted box `audit_enc`, device-local, not in backups).
   late ToolAuditLog audit;
@@ -152,6 +159,7 @@ class AppState extends ChangeNotifier {
     _cfg = await openEncryptedBox('config', cipher);
     _chats = await openEncryptedBox('chats', cipher);
     memory = MemoryStore(await openEncryptedBox('memory', cipher));
+    kb = KnowledgeBase(await openEncryptedBox('kb', cipher), kbDir);
     audit = ToolAuditLog(await openEncryptedBox('audit', cipher));
     if (_dataWasReset) await _cfg.put(kDataResetNoticeKey, '1');
     final s = _cfg.get('settings');
@@ -186,6 +194,7 @@ class AppState extends ChangeNotifier {
     await Directory(workspaceDir).create(recursive: true);
     // A chat export shared just before the app was killed.
     unawaited(sweepExportTmp(dir));
+    unawaited(kb.sweep());
     // Cold start: locked (content covered) before the first frame when the lock is on.
     lock.coldStart();
     if (settings.secureScreen) unawaited(lock.applySecureScreen());
@@ -248,13 +257,14 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
       _dbLog('the saved database key is malformed');
     }
-    final hadData = await Hive.boxExists('config_enc') || await Hive.boxExists('chats_enc') || await Hive.boxExists('memory_enc') || await Hive.boxExists('audit_enc');
+    final hadData = await Hive.boxExists('config_enc') || await Hive.boxExists('chats_enc') || await Hive.boxExists('memory_enc') || await Hive.boxExists('audit_enc') || await Hive.boxExists('kb_enc');
     if (hadData) {
       _dbLog('encrypted boxes exist but their key is missing or unreadable; resetting local data with a new key');
       await Hive.deleteBoxFromDisk('config_enc');
       await Hive.deleteBoxFromDisk('chats_enc');
       await Hive.deleteBoxFromDisk('memory_enc');
       await Hive.deleteBoxFromDisk('audit_enc');
+      await Hive.deleteBoxFromDisk('kb_enc');
       _dataWasReset = true;
     }
     final k = Hive.generateSecureKey();
@@ -333,6 +343,7 @@ class AppState extends ChangeNotifier {
     DateTimeTool(),
     PhoneOpenAppTool(native),
     MemorySaveTool(_saveMemoryFromAgent),
+    KbSearchTool(_kbSearchFromAgent),
   ].where((t) => settings.policyFor(t.name) != ToolPolicy.deny).toList();
 
   /// The provider + model chosen for image generation, or null if not set up
@@ -608,6 +619,7 @@ class AppState extends ChangeNotifier {
     if (id == kDefaultPersonaId || !personas.any((p) => p.id == id)) return false;
     personas.removeWhere((p) => p.id == id);
     await memory.clear(personaId: id);
+    await kb.clear(personaId: id);
     if (newChatPersonaId == id) newChatPersonaId = kDefaultPersonaId;
     final t = tempChat;
     if (t != null && t.personaId == id) t.personaId = kDefaultPersonaId;
@@ -696,6 +708,113 @@ class AppState extends ChangeNotifier {
   /// The persona id each running chat's run started with.
   final Map<String, String> _runPersona = {};
 
+  /// Knowledge-base files each running chat's run has quoted so far.
+  final Map<String, Set<String>> _runKbRefs = {};
+
+  String? _chatIdOf(CancelToken cancel) {
+    for (final e in running.entries) {
+      if (identical(e.value, cancel)) return e.key;
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- knowledge base
+
+  /// Private folder for knowledge-base text copies (not under [workspaceDir]).
+  String get kbDir => p.join(dataDir, 'kb');
+
+  /// Called by `kb_search` (read-only): searches the knowledge base of the
+  /// persona the run started with. Works in temporary chats too; it never writes.
+  Future<List<KbHit>> _kbSearchFromAgent(String query, int k, CancelToken cancel) async {
+    final chatId = _chatIdOf(cancel);
+    final pid = (chatId == null ? null : _runPersona[chatId]) ?? kDefaultPersonaId;
+    final hits = await kb.search(pid, query, k: k, includeAlways: true);
+    if (chatId != null) _runKbRefs.putIfAbsent(chatId, () => {}).addAll(hits.map((h) => h.file.name));
+    return hits;
+  }
+
+  /// Whether the open chat's persona has pinned files (chat header mark).
+  bool kbActiveFor(Chat? c) => _ready && kb.hasFiles(personaById(c == null ? newChatPersonaId : c.personaId).id);
+
+  /// Pins phone files (system picker) to [personaId]. PDFs need their text
+  /// extracted by the picker; files are copied into the private kb folder
+  /// and the picker's temporary copy is deleted.
+  Future<List<(String, KbAddError?)>> pickKbFiles(String personaId) async {
+    final tmp = p.join(dataDir, 'kb_tmp');
+    await Directory(tmp).create(recursive: true);
+    final out = <(String, KbAddError?)>[];
+    try {
+      final raw = await native.pickAttachments(dir: tmp, source: 'files', maxItems: 10, maxFileBytes: 20 << 20);
+      for (final r in raw) {
+        final name = r['name']?.toString() ?? 'file';
+        final path = r['path']?.toString();
+        if (r['error'] != null || path == null) {
+          out.add((name, KbAddError.notText));
+          continue;
+        }
+        final pdf = r['pdfText'];
+        final res = await kb.addFile(personaById(personaId).id, path, name: name, pdfText: pdf is String ? pdf : null);
+        out.add((name, res.error));
+      }
+    } finally {
+      try {
+        await Directory(tmp).delete(recursive: true);
+      } catch (_) {}
+    }
+    notifyListeners();
+    return out;
+  }
+
+  /// Workspace files that can be pinned (text, code, PDF), relative paths.
+  Future<List<String>> kbWorkspaceCandidates({int max = 300}) async {
+    final out = <String>[];
+    final root = Directory(workspaceDir);
+    if (!await root.exists()) return out;
+    try {
+      await for (final e in root.list(recursive: true, followLinks: false)) {
+        if (e is! File || !kbAccepts(e.path)) continue;
+        out.add(p.relative(e.path, from: workspaceDir));
+        if (out.length >= max) break;
+      }
+    } catch (_) {}
+    out.sort();
+    return out;
+  }
+
+  /// Pins a workspace file ([rel]) to [personaId]. A PDF uses the text the
+  /// attachment import saved beside it (`<file>.pdf.txt`), if any.
+  Future<KbAddError?> addKbFromWorkspace(String personaId, String rel) async {
+    String full;
+    try {
+      full = safeJoin(workspaceDir, rel);
+    } catch (_) {
+      return KbAddError.unsupported;
+    }
+    String? pdfText;
+    if (kbIsPdf(full)) {
+      final side = File('$full.txt');
+      if (await side.exists() && await side.length() <= kKbMaxFileBytes) {
+        try {
+          pdfText = await side.readAsString();
+        } catch (_) {}
+      }
+    }
+    final r = await kb.addFile(personaById(personaId).id, full, pdfText: pdfText);
+    notifyListeners();
+    return r.error;
+  }
+
+  Future<void> removeKbFile(String id) async {
+    await kb.remove(id);
+    notifyListeners();
+  }
+
+  Future<bool> setKbAlwaysInclude(String id, bool on) async {
+    final ok = await kb.setAlwaysInclude(id, on);
+    notifyListeners();
+    return ok;
+  }
+
   // ---------------------------------------------------------------- backup
 
   /// Secret ids that belong to the current configuration (never `hive:key`).
@@ -771,6 +890,8 @@ class AppState extends ChangeNotifier {
       ],
       memory: [for (final m in memory.items) m.toJson()],
       personas: [for (final p in personas) p.toJson()],
+      // File text only while the total stays under kKbBackupMaxBytes; the rest as metadata.
+      kb: [for (final e in await kb.exportEntries()) e.toJson()],
       settings: settings.toJson()
         ..remove('notifAsked')
         ..removeWhere((k, _) => AppSettings.deviceLocalKeys.contains(k)),
@@ -786,7 +907,7 @@ class AppState extends ChangeNotifier {
   /// the current settings. Replace swaps all of them for the backup's (the
   /// open temporary chat is left alone). Secrets are written only when
   /// [importSecrets] and the file has them.
-  Future<({int chats, int memory, int secrets})> applyBackup(BackupPayload b, {required bool replace, bool importSecrets = false}) async {
+  Future<({int chats, int memory, int secrets, int kb})> applyBackup(BackupPayload b, {required bool replace, bool importSecrets = false}) async {
     var addedChats = 0;
     final incoming = <Chat>[];
     for (final j in b.chats) {
@@ -868,6 +989,13 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
     }
     final addedMemory = await memory.importItems(mem, replace: replace);
+    final addedKb = await kb.importEntries(
+      [
+        for (final j in b.kb) ?KbBackupEntry.fromJson(j),
+      ],
+      personas: known,
+      replace: replace,
+    );
     var addedSecrets = 0;
     if (importSecrets) {
       for (final e in b.secrets.entries) {
@@ -881,7 +1009,7 @@ class AppState extends ChangeNotifier {
     await _cfg.put('ssh', jsonEncode(sshHosts.map((e) => e.toJson()).toList()));
     await _cfg.put('personas', _personasJson());
     await saveSettings();
-    return (chats: addedChats, memory: addedMemory, secrets: addedSecrets);
+    return (chats: addedChats, memory: addedMemory, secrets: addedSecrets, kb: addedKb);
   }
 
   Future<void> deleteChat(String id) async {
@@ -1003,7 +1131,7 @@ class AppState extends ChangeNotifier {
   /// the user's own system prompt; empty = the app default), their custom
   /// instructions, and the persona's memory items when [withMemory] (off
   /// for temporary chats and chats with memory off).
-  String effectiveSystemPrompt(String defaultPrompt, {bool withMemory = true, Persona? persona}) {
+  String effectiveSystemPrompt(String defaultPrompt, {bool withMemory = true, Persona? persona, String kbBlock = ''}) {
     final pe = persona ?? defaultPersona;
     final own = personaPrompt(pe);
     final base = own.trim().isEmpty ? defaultPrompt : own;
@@ -1011,6 +1139,7 @@ class AppState extends ChangeNotifier {
     var out = ci.isEmpty ? base : '$base\n\n## About the user and how they want answers (their own words; follow it):\n$ci';
     final mem = withMemory && _ready ? memory.promptBlock(personaId: pe.id) : '';
     if (mem.isNotEmpty) out = '$out\n\n$mem';
+    if (kbBlock.isNotEmpty) out = '$out\n\n$kbBlock';
     return '$out\n\n$kPlanRule\n\n$kUntrustedToolOutputRule';
   }
 
@@ -1039,17 +1168,28 @@ class AppState extends ChangeNotifier {
     // The persona is read once: switching mid-run applies from the next message.
     final persona = personaById(c.personaId).copy();
     _runPersona[c.id] = persona.id;
+    _runKbRefs.remove(c.id);
+    final kbOn = kb.hasFiles(persona.id);
+    var kbCtx = KbContext.empty;
     try {
+      if (kbOn) {
+        // Read-only, also in temporary chats: the latest user message picks the excerpts.
+        final last = c.messages.lastWhere((m) => m.role == 'user', orElse: () => ChatMessage(role: 'user'));
+        try {
+          kbCtx = await kb.promptContext(persona.id, last.content);
+        } catch (_) {}
+      }
       await mcp.ensureConnected(timeout: const Duration(seconds: 8));
       await agent.run(
         chat: c,
-        systemPrompt: effectiveSystemPrompt(defaultPrompt, withMemory: withMemory, persona: persona),
+        systemPrompt: effectiveSystemPrompt(defaultPrompt, withMemory: withMemory, persona: persona, kbBlock: kbCtx.block),
         maxSteps: settings.maxSteps,
         cancel: token,
         onUpdate: () => _changed(c),
         // The persona only narrows the list; an allowed tool still meets the
         // normal permission policy and sheet in the agent loop.
-        allowTool: (t) => (withMemory || t.name != kMemorySaveTool) && persona.allows(t.name),
+        allowTool: (t) =>
+            (withMemory || t.name != kMemorySaveTool) && (kbOn || t.name != kKbSearchTool) && persona.allows(t.name),
         model: ModelChoice(
           providerId: persona.providerId,
           model: persona.providerId == null ? '' : persona.model,
@@ -1057,9 +1197,16 @@ class AppState extends ChangeNotifier {
         ),
       );
     } finally {
+      final refs = <String>{...kbCtx.files, ...?_runKbRefs[c.id]};
       if (identical(running[c.id], token)) {
         running.remove(c.id);
         _runPersona.remove(c.id);
+        _runKbRefs.remove(c.id);
+      }
+      if (refs.isNotEmpty && c.messages.isNotEmpty && c.messages.last.role == 'assistant') {
+        c.messages.last.kbRefs
+          ..clear()
+          ..addAll(refs);
       }
       try {
         final found = artifactsForTurn(c, workspaceDir, started);

@@ -86,6 +86,10 @@ class BackupPayload {
   /// chats and memory belong to the Default persona).
   final List<Map<String, dynamic>> personas;
 
+  /// Knowledge-base files (`KbBackupEntry.toJson`): metadata, with the text
+  /// when the total stayed under the size limit. Empty in older backups.
+  final List<Map<String, dynamic>> kb;
+
   /// `AppSettings.toJson`.
   final Map<String, dynamic> settings;
   final List<Map<String, dynamic>> providers;
@@ -101,6 +105,7 @@ class BackupPayload {
     this.chats = const [],
     this.memory = const [],
     this.personas = const [],
+    this.kb = const [],
     this.settings = const {},
     this.providers = const [],
     this.mcpServers = const [],
@@ -118,6 +123,7 @@ class BackupPayload {
     'chats': chats,
     'memory': memory,
     if (personas.isNotEmpty) 'personas': personas,
+    if (kb.isNotEmpty) 'kb': kb,
     'settings': settings,
     'providers': providers,
     'mcpServers': mcpServers,
@@ -142,6 +148,7 @@ class BackupPayload {
       chats: _list(j['chats']),
       memory: _list(j['memory']),
       personas: _list(j['personas']),
+      kb: _list(j['kb']),
       settings: j['settings'] is Map ? Map<String, dynamic>.from(j['settings'] as Map) : const {},
       providers: _list(j['providers']),
       mcpServers: _list(j['mcpServers']),

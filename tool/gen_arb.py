@@ -21,6 +21,7 @@ TOOLS = {
  'phone_open_app': ('باز کردن برنامه', 'Open app'),
  'fetch_url_local': ('دسترسی به شبکهٔ محلی', 'Local network access'),
  'memory_save': ('ذخیره در حافظه', 'Save to memory'),
+ 'kb_search': ('جستجوی دانش\u200cنامه', 'Search knowledge'),
  'plan_update': ('برنامهٔ کار', 'Plan'),
 }
 STATUS = {
@@ -568,6 +569,29 @@ STRINGS = {
  'personaSwitch': ('عوض کن', 'Switch', None),
  'personaManage': ('مدیریت پرسوناها', 'Manage personas', None),
  'memoryPersonaHint': ('هر پرسونا حافظهٔ جداگانه\u200cای دارد.', 'Each persona has its own memory.', None),
+ # Feature 14: per-persona knowledge base
+ 'kbTitle': ('دانش\u200cنامه', 'Knowledge', None),
+ 'kbSubtitle': ('{count, plural, other{{count} فایل سنجاق\u200cشده}}', '{count, plural, =0{No pinned files} =1{1 pinned file} other{{count} pinned files}}', {'count': {'type': 'int'}}),
+ 'kbIntro': ('فایل\u200cهایی که این\u200cجا سنجاق می\u200cکنید (متن، مارک\u200cداون، کد، CSV، JSON و متن PDF) فقط برای همین پرسونا جست\u200cوجو می\u200cشوند و تکه\u200cهای مرتبطشان به\u200cعنوان «مرجع غیرقابل\u200cاعتماد» به مدل داده می\u200cشود. یک نسخه در پوشهٔ خصوصی برنامه نگه داشته می\u200cشود، بیرون از فضای کاری.', 'Files you pin here (text, Markdown, code, CSV, JSON and PDF text) are searched only for this persona, and the relevant parts are given to the model as untrusted reference material. A copy is kept in the app\'s private folder, outside the workspace.', None),
+ 'kbUsage': ('{used} از {total} · {files} از {maxFiles} فایل', '{used} of {total} · {files} of {maxFiles} files', {'used': {'type': 'String'}, 'total': {'type': 'String'}, 'files': {'type': 'int'}, 'maxFiles': {'type': 'int'}}),
+ 'kbAdd': ('افزودن فایل', 'Add file', None),
+ 'kbFromPhone': ('از حافظهٔ گوشی', 'From the phone', None),
+ 'kbFromWorkspace': ('از فضای کاری', 'From the workspace', None),
+ 'kbWorkspaceEmpty': ('فایل متنی، کد یا PDF در فضای کاری نیست.', 'There are no text, code or PDF files in the workspace.', None),
+ 'kbEmpty': ('هنوز فایلی سنجاق نشده است.', 'No files pinned yet.', None),
+ 'kbAlways': ('همیشه همراه پیام', 'Always include', None),
+ 'kbAlwaysHint': ('«همیشه همراه پیام» کل فایل را به هر گفتگو اضافه می\u200cکند (فقط فایل\u200cهای تا ۸٬۰۰۰ نویسه). بقیه فقط وقتی به پرسش مربوط باشند استفاده می\u200cشوند.', '“Always include” adds the whole file to every chat (only files up to 8,000 characters). The others are used only when they match the question.', None),
+ 'kbAlwaysTooBig': ('برای «همیشه همراه» بزرگ است', 'too large to always include', None),
+ 'kbRemove': ('حذف از دانش\u200cنامه', 'Remove from knowledge', None),
+ 'kbRemoveQ': ('«{name}» از دانش\u200cنامه حذف شود؟', 'Remove “{name}” from knowledge?', {'name': {'type': 'String'}}),
+ 'kbMissing': ('متن این فایل در نسخهٔ پشتیبان نبود؛ دوباره اضافه\u200cاش کنید.', 'This file’s text was not in the backup; add it again.', None),
+ 'kbAdded': ('{count, plural, other{{count} فایل اضافه شد}}', '{count, plural, =0{No files added} =1{1 file added} other{{count} files added}}', {'count': {'type': 'int'}}),
+ 'kbAddFailed': ('{name}: {reason}', '{name}: {reason}', {'name': {'type': 'String'}, 'reason': {'type': 'String'}}),
+ 'kbReason': ('{reason, select, unsupported{این نوع فایل پشتیبانی نمی\u200cشود} pdfNoText{متن این PDF خوانده نشد؛ رد شد} notText{فایل متنی نیست یا خوانده نشد} empty{فایل خالی است} tooLarge{بیش از ۱ مگابایت متن} quotaFull{سقف ۵ مگابایت این پرسونا پر است} tooMany{سقف ۵۰ فایل پر است} duplicate{این فایل قبلاً اضافه شده} other{{reason}}}', '{reason, select, unsupported{this file type is not supported} pdfNoText{no text could be read from this PDF; skipped} notText{not a text file, or it could not be read} empty{the file is empty} tooLarge{more than 1 MB of text} quotaFull{this persona’s 5 MB limit is full} tooMany{the 50-file limit is reached} duplicate{already added} other{{reason}}}', {'reason': {'type': 'String'}}),
+ 'kbSaveFirst': ('برای سنجاق کردن فایل، اول پرسونا را ذخیره کنید.', 'Save the persona first to pin files.', None),
+ 'kbInUse': ('{count, plural, other{دانش\u200cنامه فعال: {count} فایل}}', '{count, plural, =1{Knowledge on: 1 file} other{Knowledge on: {count} files}}', {'count': {'type': 'int'}}),
+ 'kbReferenced': ('فایل\u200cهای مرجع', 'Referenced files', None),
+ 'backupKbNote': ('فایل\u200cهای دانش\u200cنامه تا ۸ مگابایت همراه متنشان ذخیره می\u200cشوند؛ بیشتر از آن فقط نامشان می\u200cآید و پس از بازیابی باید دوباره اضافه شوند.', 'Knowledge files are saved with their text up to 8 MB in total; beyond that only their names are saved, and you add them again after restoring.', None),
 }
 
 def build(i, locale):

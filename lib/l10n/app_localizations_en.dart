@@ -140,6 +140,7 @@ class LEn extends L {
       'phone_open_app': 'Open app',
       'fetch_url_local': 'Local network access',
       'memory_save': 'Save to memory',
+      'kb_search': 'Search knowledge',
       'plan_update': 'Plan',
       'other': '$name',
     });
@@ -1667,4 +1668,120 @@ class LEn extends L {
 
   @override
   String get memoryPersonaHint => 'Each persona has its own memory.';
+
+  @override
+  String get kbTitle => 'Knowledge';
+
+  @override
+  String kbSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pinned files',
+      one: '1 pinned file',
+      zero: 'No pinned files',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get kbIntro =>
+      'Files you pin here (text, Markdown, code, CSV, JSON and PDF text) are searched only for this persona, and the relevant parts are given to the model as untrusted reference material. A copy is kept in the app\'s private folder, outside the workspace.';
+
+  @override
+  String kbUsage(String used, String total, int files, int maxFiles) {
+    return '$used of $total · $files of $maxFiles files';
+  }
+
+  @override
+  String get kbAdd => 'Add file';
+
+  @override
+  String get kbFromPhone => 'From the phone';
+
+  @override
+  String get kbFromWorkspace => 'From the workspace';
+
+  @override
+  String get kbWorkspaceEmpty =>
+      'There are no text, code or PDF files in the workspace.';
+
+  @override
+  String get kbEmpty => 'No files pinned yet.';
+
+  @override
+  String get kbAlways => 'Always include';
+
+  @override
+  String get kbAlwaysHint =>
+      '“Always include” adds the whole file to every chat (only files up to 8,000 characters). The others are used only when they match the question.';
+
+  @override
+  String get kbAlwaysTooBig => 'too large to always include';
+
+  @override
+  String get kbRemove => 'Remove from knowledge';
+
+  @override
+  String kbRemoveQ(String name) {
+    return 'Remove “$name” from knowledge?';
+  }
+
+  @override
+  String get kbMissing =>
+      'This file’s text was not in the backup; add it again.';
+
+  @override
+  String kbAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files added',
+      one: '1 file added',
+      zero: 'No files added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String kbAddFailed(String name, String reason) {
+    return '$name: $reason';
+  }
+
+  @override
+  String kbReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'unsupported': 'this file type is not supported',
+      'pdfNoText': 'no text could be read from this PDF; skipped',
+      'notText': 'not a text file, or it could not be read',
+      'empty': 'the file is empty',
+      'tooLarge': 'more than 1 MB of text',
+      'quotaFull': 'this persona’s 5 MB limit is full',
+      'tooMany': 'the 50-file limit is reached',
+      'duplicate': 'already added',
+      'other': '$reason',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get kbSaveFirst => 'Save the persona first to pin files.';
+
+  @override
+  String kbInUse(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Knowledge on: $count files',
+      one: 'Knowledge on: 1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get kbReferenced => 'Referenced files';
+
+  @override
+  String get backupKbNote =>
+      'Knowledge files are saved with their text up to 8 MB in total; beyond that only their names are saved, and you add them again after restoring.';
 }

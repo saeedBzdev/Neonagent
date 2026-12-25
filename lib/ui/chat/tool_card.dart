@@ -29,6 +29,7 @@ IconData toolIcon(String name) {
     'clipboard_read' || 'clipboard_write' => Icons.content_paste,
     'datetime' => Icons.schedule,
     'memory_save' => Icons.psychology_alt_outlined,
+    'kb_search' => Icons.menu_book_outlined,
     _ => Icons.description_outlined,
   };
 }

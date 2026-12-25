@@ -12,6 +12,7 @@ import '../chat/dialogs.dart';
 import '../chat/persona_picker.dart';
 import '../chat/tool_card.dart';
 import '../theme.dart';
+import 'knowledge_page.dart';
 import 'settings_widgets.dart';
 
 class PersonasPage extends StatelessWidget {
@@ -55,6 +56,7 @@ class PersonasPage extends StatelessWidget {
                         [
                           p.allowedTools == null ? l.personaAllTools : l.personaToolsCount(p.allowedTools!.length, all),
                           l.memorySubtitle(state.memory.itemsFor(p.id).length),
+                          if (state.kb.filesFor(p.id).isNotEmpty) l.kbSubtitle(state.kb.filesFor(p.id).length),
                         ].join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -233,6 +235,17 @@ class _PersonaEditPageState extends State<PersonaEditPage> {
               label: _p.temperature!.toStringAsFixed(1),
               onChanged: (v) => setState(() => _p.temperature = v),
             ),
+          const SizedBox(height: 4),
+          ListTile(
+            key: const ValueKey('persona-knowledge'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.menu_book_outlined),
+            title: Text(l.kbTitle),
+            subtitle: Text(widget.persona == null ? l.kbSaveFirst : l.kbSubtitle(s.kb.filesFor(_p.id).length)),
+            trailing: const Icon(Icons.chevron_right),
+            enabled: widget.persona != null,
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => KnowledgePage(state: s, personaId: _p.id))),
+          ),
           const SizedBox(height: 8),
           Text(l.personaTools, style: TextStyle(fontWeight: FontWeight.w600, color: pal.text)),
           const SizedBox(height: 4),

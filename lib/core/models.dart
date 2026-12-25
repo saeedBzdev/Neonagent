@@ -205,6 +205,10 @@ class ChatMessage {
   /// The run's checklist (`plan_update`), kept on the turn's first assistant
   /// message. Null for messages without one (and all data before 0.1.9).
   AgentPlan? plan;
+
+  /// Knowledge-base files given to the model for the turn this message ends
+  /// (file names, shown as small chips).
+  final List<String> kbRefs;
   final DateTime at;
 
   ChatMessage({
@@ -220,8 +224,10 @@ class ChatMessage {
     this.extra,
     this.usage,
     this.plan,
+    List<String>? kbRefs,
     DateTime? at,
   }) : id = id ?? newId(),
+       kbRefs = kbRefs ?? [],
        toolCalls = toolCalls ?? [],
        attachments = attachments ?? [],
        artifacts = artifacts ?? [],
@@ -240,6 +246,7 @@ class ChatMessage {
     if (extra != null && extra!.isNotEmpty) 'extra': extra,
     if (usage != null && !usage!.isEmpty) 'usage': usage!.toJson(),
     if (plan != null && plan!.steps.isNotEmpty) 'plan': plan!.toJson(),
+    if (kbRefs.isNotEmpty) 'kbRefs': kbRefs,
     'at': at.millisecondsSinceEpoch,
   };
 
@@ -256,6 +263,7 @@ class ChatMessage {
     extra: j['extra'] is Map ? Map<String, dynamic>.from(j['extra'] as Map) : null,
     usage: TokenUsage.fromJson(j['usage']),
     plan: AgentPlan.fromJson(j['plan']),
+    kbRefs: [for (final r in (j['kbRefs'] is List ? j['kbRefs'] as List : const [])) r.toString()],
     at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int? ?? 0),
   );
 }
@@ -653,9 +661,10 @@ class AppSettings {
        mcpPins = mcpPins ?? {};
 
   /// Read-only tools that neither read private data nor reach arbitrary
-  /// URLs run without asking unless the user changed them; everything else
+  /// URLs (`kb_search` only reads files the user pinned for the model)
+  /// run without asking unless the user changed them; everything else
   /// (including `file_read` and `fetch_url`) asks first.
-  static const lowRiskTools = {'web_search', 'datetime', 'file_list'};
+  static const lowRiskTools = {'web_search', 'datetime', 'file_list', 'kb_search'};
 
   /// The policy for [tool]. A stored "allow" never applies to a tool that
   /// [needsFreshConsent] (it may predate that rule): such tools always ask.

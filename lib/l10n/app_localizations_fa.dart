@@ -139,6 +139,7 @@ class LFa extends L {
       'phone_open_app': 'باز کردن برنامه',
       'fetch_url_local': 'دسترسی به شبکهٔ محلی',
       'memory_save': 'ذخیره در حافظه',
+      'kb_search': 'جستجوی دانش‌نامه',
       'plan_update': 'برنامهٔ کار',
       'other': '$name',
     });
@@ -1657,4 +1658,114 @@ class LFa extends L {
 
   @override
   String get memoryPersonaHint => 'هر پرسونا حافظهٔ جداگانه‌ای دارد.';
+
+  @override
+  String get kbTitle => 'دانش‌نامه';
+
+  @override
+  String kbSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فایل سنجاق‌شده',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get kbIntro =>
+      'فایل‌هایی که این‌جا سنجاق می‌کنید (متن، مارک‌داون، کد، CSV، JSON و متن PDF) فقط برای همین پرسونا جست‌وجو می‌شوند و تکه‌های مرتبطشان به‌عنوان «مرجع غیرقابل‌اعتماد» به مدل داده می‌شود. یک نسخه در پوشهٔ خصوصی برنامه نگه داشته می‌شود، بیرون از فضای کاری.';
+
+  @override
+  String kbUsage(String used, String total, int files, int maxFiles) {
+    return '$used از $total · $files از $maxFiles فایل';
+  }
+
+  @override
+  String get kbAdd => 'افزودن فایل';
+
+  @override
+  String get kbFromPhone => 'از حافظهٔ گوشی';
+
+  @override
+  String get kbFromWorkspace => 'از فضای کاری';
+
+  @override
+  String get kbWorkspaceEmpty => 'فایل متنی، کد یا PDF در فضای کاری نیست.';
+
+  @override
+  String get kbEmpty => 'هنوز فایلی سنجاق نشده است.';
+
+  @override
+  String get kbAlways => 'همیشه همراه پیام';
+
+  @override
+  String get kbAlwaysHint =>
+      '«همیشه همراه پیام» کل فایل را به هر گفتگو اضافه می‌کند (فقط فایل‌های تا ۸٬۰۰۰ نویسه). بقیه فقط وقتی به پرسش مربوط باشند استفاده می‌شوند.';
+
+  @override
+  String get kbAlwaysTooBig => 'برای «همیشه همراه» بزرگ است';
+
+  @override
+  String get kbRemove => 'حذف از دانش‌نامه';
+
+  @override
+  String kbRemoveQ(String name) {
+    return '«$name» از دانش‌نامه حذف شود؟';
+  }
+
+  @override
+  String get kbMissing =>
+      'متن این فایل در نسخهٔ پشتیبان نبود؛ دوباره اضافه‌اش کنید.';
+
+  @override
+  String kbAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فایل اضافه شد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String kbAddFailed(String name, String reason) {
+    return '$name: $reason';
+  }
+
+  @override
+  String kbReason(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'unsupported': 'این نوع فایل پشتیبانی نمی‌شود',
+      'pdfNoText': 'متن این PDF خوانده نشد؛ رد شد',
+      'notText': 'فایل متنی نیست یا خوانده نشد',
+      'empty': 'فایل خالی است',
+      'tooLarge': 'بیش از ۱ مگابایت متن',
+      'quotaFull': 'سقف ۵ مگابایت این پرسونا پر است',
+      'tooMany': 'سقف ۵۰ فایل پر است',
+      'duplicate': 'این فایل قبلاً اضافه شده',
+      'other': '$reason',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get kbSaveFirst => 'برای سنجاق کردن فایل، اول پرسونا را ذخیره کنید.';
+
+  @override
+  String kbInUse(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'دانش‌نامه فعال: $count فایل',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get kbReferenced => 'فایل‌های مرجع';
+
+  @override
+  String get backupKbNote =>
+      'فایل‌های دانش‌نامه تا ۸ مگابایت همراه متنشان ذخیره می‌شوند؛ بیشتر از آن فقط نامشان می‌آید و پس از بازیابی باید دوباره اضافه شوند.';
 }

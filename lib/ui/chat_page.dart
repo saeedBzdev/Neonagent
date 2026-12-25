@@ -22,6 +22,7 @@ import 'chat/welcome.dart';
 import 'composer.dart';
 import 'motion.dart';
 import 'permission_sheet.dart';
+import 'settings/knowledge_page.dart';
 import 'settings_page.dart';
 import 'theme.dart';
 import 'voice_widgets.dart';
@@ -324,6 +325,15 @@ class _ChatPageState extends State<ChatPage> {
                       style: TextStyle(fontWeight: FontWeight.w500, fontSize: 17, color: pal.text),
                     ),
               actions: [
+                if (s.kbActiveFor(chat))
+                  IconButton(
+                    key: const ValueKey('kb-indicator'),
+                    tooltip: l.kbInUse(s.kb.filesFor(s.activePersona.id).where((f) => !f.missing).length),
+                    icon: Icon(Icons.menu_book_outlined, color: pal.accent, size: 20),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => KnowledgePage(state: s, personaId: s.activePersona.id)),
+                    ),
+                  ),
                 PersonaButton(state: s),
                 if (empty || temp)
                   IconButton(

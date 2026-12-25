@@ -69,6 +69,10 @@ class _BackupPageState extends State<BackupPage> {
                 ],
               ),
             ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 12),
+            child: Text(l.backupKbNote, key: const ValueKey('backup-kb-note'), style: TextStyle(color: pal.muted, fontSize: 12.5, height: 1.5)),
+          ),
           SettingsGroup(
             children: [
               SwitchListTile(

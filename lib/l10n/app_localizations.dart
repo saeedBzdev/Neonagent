@@ -295,7 +295,7 @@ abstract class L {
   /// No description provided for @toolLabel.
   ///
   /// In fa, this message translates to:
-  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} memory_save{ذخیره در حافظه} plan_update{برنامهٔ کار} other{{name}}}'**
+  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} memory_save{ذخیره در حافظه} kb_search{جستجوی دانش‌نامه} plan_update{برنامهٔ کار} other{{name}}}'**
   String toolLabel(String name);
 
   /// No description provided for @toolStatus.
@@ -2925,6 +2925,138 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'هر پرسونا حافظهٔ جداگانه‌ای دارد.'**
   String get memoryPersonaHint;
+
+  /// No description provided for @kbTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'دانش‌نامه'**
+  String get kbTitle;
+
+  /// No description provided for @kbSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, other{{count} فایل سنجاق‌شده}}'**
+  String kbSubtitle(int count);
+
+  /// No description provided for @kbIntro.
+  ///
+  /// In fa, this message translates to:
+  /// **'فایل‌هایی که این‌جا سنجاق می‌کنید (متن، مارک‌داون، کد، CSV، JSON و متن PDF) فقط برای همین پرسونا جست‌وجو می‌شوند و تکه‌های مرتبطشان به‌عنوان «مرجع غیرقابل‌اعتماد» به مدل داده می‌شود. یک نسخه در پوشهٔ خصوصی برنامه نگه داشته می‌شود، بیرون از فضای کاری.'**
+  String get kbIntro;
+
+  /// No description provided for @kbUsage.
+  ///
+  /// In fa, this message translates to:
+  /// **'{used} از {total} · {files} از {maxFiles} فایل'**
+  String kbUsage(String used, String total, int files, int maxFiles);
+
+  /// No description provided for @kbAdd.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن فایل'**
+  String get kbAdd;
+
+  /// No description provided for @kbFromPhone.
+  ///
+  /// In fa, this message translates to:
+  /// **'از حافظهٔ گوشی'**
+  String get kbFromPhone;
+
+  /// No description provided for @kbFromWorkspace.
+  ///
+  /// In fa, this message translates to:
+  /// **'از فضای کاری'**
+  String get kbFromWorkspace;
+
+  /// No description provided for @kbWorkspaceEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'فایل متنی، کد یا PDF در فضای کاری نیست.'**
+  String get kbWorkspaceEmpty;
+
+  /// No description provided for @kbEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز فایلی سنجاق نشده است.'**
+  String get kbEmpty;
+
+  /// No description provided for @kbAlways.
+  ///
+  /// In fa, this message translates to:
+  /// **'همیشه همراه پیام'**
+  String get kbAlways;
+
+  /// No description provided for @kbAlwaysHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'«همیشه همراه پیام» کل فایل را به هر گفتگو اضافه می‌کند (فقط فایل‌های تا ۸٬۰۰۰ نویسه). بقیه فقط وقتی به پرسش مربوط باشند استفاده می‌شوند.'**
+  String get kbAlwaysHint;
+
+  /// No description provided for @kbAlwaysTooBig.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای «همیشه همراه» بزرگ است'**
+  String get kbAlwaysTooBig;
+
+  /// No description provided for @kbRemove.
+  ///
+  /// In fa, this message translates to:
+  /// **'حذف از دانش‌نامه'**
+  String get kbRemove;
+
+  /// No description provided for @kbRemoveQ.
+  ///
+  /// In fa, this message translates to:
+  /// **'«{name}» از دانش‌نامه حذف شود؟'**
+  String kbRemoveQ(String name);
+
+  /// No description provided for @kbMissing.
+  ///
+  /// In fa, this message translates to:
+  /// **'متن این فایل در نسخهٔ پشتیبان نبود؛ دوباره اضافه‌اش کنید.'**
+  String get kbMissing;
+
+  /// No description provided for @kbAdded.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, other{{count} فایل اضافه شد}}'**
+  String kbAdded(int count);
+
+  /// No description provided for @kbAddFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'{name}: {reason}'**
+  String kbAddFailed(String name, String reason);
+
+  /// No description provided for @kbReason.
+  ///
+  /// In fa, this message translates to:
+  /// **'{reason, select, unsupported{این نوع فایل پشتیبانی نمی‌شود} pdfNoText{متن این PDF خوانده نشد؛ رد شد} notText{فایل متنی نیست یا خوانده نشد} empty{فایل خالی است} tooLarge{بیش از ۱ مگابایت متن} quotaFull{سقف ۵ مگابایت این پرسونا پر است} tooMany{سقف ۵۰ فایل پر است} duplicate{این فایل قبلاً اضافه شده} other{{reason}}}'**
+  String kbReason(String reason);
+
+  /// No description provided for @kbSaveFirst.
+  ///
+  /// In fa, this message translates to:
+  /// **'برای سنجاق کردن فایل، اول پرسونا را ذخیره کنید.'**
+  String get kbSaveFirst;
+
+  /// No description provided for @kbInUse.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, other{دانش‌نامه فعال: {count} فایل}}'**
+  String kbInUse(int count);
+
+  /// No description provided for @kbReferenced.
+  ///
+  /// In fa, this message translates to:
+  /// **'فایل‌های مرجع'**
+  String get kbReferenced;
+
+  /// No description provided for @backupKbNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'فایل‌های دانش‌نامه تا ۸ مگابایت همراه متنشان ذخیره می‌شوند؛ بیشتر از آن فقط نامشان می‌آید و پس از بازیابی باید دوباره اضافه شوند.'**
+  String get backupKbNote;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

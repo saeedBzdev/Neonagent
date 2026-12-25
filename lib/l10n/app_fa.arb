@@ -40,7 +40,7 @@
   "errorPrefix": "خطا در دریافت پاسخ:",
   "arguments": "ورودی",
   "result": "نتیجه",
-  "toolLabel": "{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} memory_save{ذخیره در حافظه} plan_update{برنامهٔ کار} other{{name}}}",
+  "toolLabel": "{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} memory_save{ذخیره در حافظه} kb_search{جستجوی دانش‌نامه} plan_update{برنامهٔ کار} other{{name}}}",
   "@toolLabel": {
     "placeholders": {
       "name": {
@@ -764,5 +764,88 @@
   },
   "personaSwitch": "عوض کن",
   "personaManage": "مدیریت پرسوناها",
-  "memoryPersonaHint": "هر پرسونا حافظهٔ جداگانه‌ای دارد."
+  "memoryPersonaHint": "هر پرسونا حافظهٔ جداگانه‌ای دارد.",
+  "kbTitle": "دانش‌نامه",
+  "kbSubtitle": "{count, plural, other{{count} فایل سنجاق‌شده}}",
+  "@kbSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kbIntro": "فایل‌هایی که این‌جا سنجاق می‌کنید (متن، مارک‌داون، کد، CSV، JSON و متن PDF) فقط برای همین پرسونا جست‌وجو می‌شوند و تکه‌های مرتبطشان به‌عنوان «مرجع غیرقابل‌اعتماد» به مدل داده می‌شود. یک نسخه در پوشهٔ خصوصی برنامه نگه داشته می‌شود، بیرون از فضای کاری.",
+  "kbUsage": "{used} از {total} · {files} از {maxFiles} فایل",
+  "@kbUsage": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "files": {
+        "type": "int"
+      },
+      "maxFiles": {
+        "type": "int"
+      }
+    }
+  },
+  "kbAdd": "افزودن فایل",
+  "kbFromPhone": "از حافظهٔ گوشی",
+  "kbFromWorkspace": "از فضای کاری",
+  "kbWorkspaceEmpty": "فایل متنی، کد یا PDF در فضای کاری نیست.",
+  "kbEmpty": "هنوز فایلی سنجاق نشده است.",
+  "kbAlways": "همیشه همراه پیام",
+  "kbAlwaysHint": "«همیشه همراه پیام» کل فایل را به هر گفتگو اضافه می‌کند (فقط فایل‌های تا ۸٬۰۰۰ نویسه). بقیه فقط وقتی به پرسش مربوط باشند استفاده می‌شوند.",
+  "kbAlwaysTooBig": "برای «همیشه همراه» بزرگ است",
+  "kbRemove": "حذف از دانش‌نامه",
+  "kbRemoveQ": "«{name}» از دانش‌نامه حذف شود؟",
+  "@kbRemoveQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kbMissing": "متن این فایل در نسخهٔ پشتیبان نبود؛ دوباره اضافه‌اش کنید.",
+  "kbAdded": "{count, plural, other{{count} فایل اضافه شد}}",
+  "@kbAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kbAddFailed": "{name}: {reason}",
+  "@kbAddFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "kbReason": "{reason, select, unsupported{این نوع فایل پشتیبانی نمی‌شود} pdfNoText{متن این PDF خوانده نشد؛ رد شد} notText{فایل متنی نیست یا خوانده نشد} empty{فایل خالی است} tooLarge{بیش از ۱ مگابایت متن} quotaFull{سقف ۵ مگابایت این پرسونا پر است} tooMany{سقف ۵۰ فایل پر است} duplicate{این فایل قبلاً اضافه شده} other{{reason}}}",
+  "@kbReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "kbSaveFirst": "برای سنجاق کردن فایل، اول پرسونا را ذخیره کنید.",
+  "kbInUse": "{count, plural, other{دانش‌نامه فعال: {count} فایل}}",
+  "@kbInUse": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kbReferenced": "فایل‌های مرجع",
+  "backupKbNote": "فایل‌های دانش‌نامه تا ۸ مگابایت همراه متنشان ذخیره می‌شوند؛ بیشتر از آن فقط نامشان می‌آید و پس از بازیابی باید دوباره اضافه شوند."
 }

@@ -187,6 +187,7 @@ class AssistantBlock extends StatelessWidget {
                 child: AssistantMarkdown(data: msg.content, workspace: workspace),
               ),
             ),
+          if (!streaming && msg.kbRefs.isNotEmpty) KbRefChips(files: msg.kbRefs),
           for (final a in msg.artifacts)
             Padding(
               padding: const EdgeInsets.only(top: Space.md),
@@ -239,6 +240,52 @@ class AssistantBlock extends StatelessWidget {
             ),
           if (!streaming && usageText != null) UsageLine(text: usageText!),
         ],
+      ),
+    );
+  }
+}
+
+/// Small chips naming the knowledge-base files given to the model for a reply.
+class KbRefChips extends StatelessWidget {
+  final List<String> files;
+  const KbRefChips({super.key, required this.files});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.sm),
+      child: Semantics(
+        label: L.of(context).kbReferenced,
+        child: Wrap(
+          key: const ValueKey('kb-ref-chips'),
+          spacing: Space.xs + 2,
+          runSpacing: Space.xs + 2,
+          children: [
+            for (final f in files)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: Space.sm + 2, vertical: 3),
+                decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(Radii.pill)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.menu_book_outlined, size: 12, color: pal.accent),
+                    const SizedBox(width: Space.xs + 1),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 180),
+                      child: Text(
+                        f,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(color: pal.muted, fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
