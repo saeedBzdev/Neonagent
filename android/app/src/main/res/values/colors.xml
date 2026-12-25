@@ -2,4 +2,6 @@
 <resources>
     <!-- Launch background = the app's canvas (white light / black dark). -->
     <color name="splash_bg">#FFFFFFFF</color>
+    <!-- Adaptive launcher icon background layer (behind the orb). -->
+    <color name="ic_launcher_background">#FF05060B</color>
 </resources>

@@ -33,6 +33,7 @@ Future<void> loadFonts() async {
     for (final w in ['Regular', 'Medium', 'Bold']) 'assets/fonts/Vazirmatn-$w.ttf',
   ];
   await load('Vazirmatn', vz);
+  await load('Orbitron', ['assets/fonts/Orbitron-Variable.ttf']);
   await load('Roboto', vz);
   await load('monospace', ['tool/screens/fonts/DejaVuSansMono.ttf']);
   final root = Platform.environment['FLUTTER_ROOT'] ?? '/workspace/work/tools/flutter';
@@ -328,8 +329,9 @@ void main() {
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       final never = Completer<int>();
-      await tester.pumpWidget(LaunchGate<int>(init: () => never.future, builder: (_, _) => const SizedBox()));
-      await tester.pump(const Duration(milliseconds: 1500));
+      final orb = await tester.runAsync(() => loadOrbImage());
+      await tester.pumpWidget(LaunchGate<int>(init: () => never.future, orb: orb, builder: (_, _) => const SizedBox()));
+      await tester.pump(const Duration(milliseconds: 2400));
       await expectLater(find.byType(LaunchIntro), matchesGoldenFile('../../shots/splash-$tag.png'));
       await tester.pumpWidget(const SizedBox());
     });

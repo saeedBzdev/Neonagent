@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older: canvas colour + the neon mark, centred (matches the
-     Android 12+ splash and the first frame of the Flutter intro). -->
+<!-- Android 11 and older: canvas colour + the orb (152 dp in a 240 dp box),
+     centred exactly like the Android 12+ splash and the first frame of the
+     Flutter intro (kLaunchOrbSize), so there is no jump. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_bg" />
-    <item android:gravity="center" android:width="240dp" android:height="240dp" android:drawable="@drawable/splash_icon" />
+    <item android:gravity="center" android:width="240dp" android:height="240dp" android:drawable="@drawable/splash_orb" />
 </layer-list>

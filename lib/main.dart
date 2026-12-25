@@ -18,6 +18,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Draw behind the status and navigation bars; screens pad themselves with SafeArea.
   unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+  // Hold the Android splash until the orb is decoded, so the intro's first
+  // frame shows the very same orb (no blank flash, no jump).
+  final binding = WidgetsBinding.instance..deferFirstFrame();
+  final orb = await loadOrbImage();
   // The first Flutter frame (which replaces the Android splash) is the launch
   // intro; the app initialises underneath it and fades in when ready.
   runApp(
@@ -30,9 +34,11 @@ Future<void> main() async {
         return state;
       },
       themeOf: (s) => s.settings.theme,
+      orb: orb,
       builder: (_, state) => NeonAgentApp(state: state),
     ),
   );
+  binding.allowFirstFrame();
 }
 
 class NeonAgentApp extends StatelessWidget {
