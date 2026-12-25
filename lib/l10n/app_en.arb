@@ -33,7 +33,7 @@
   "errorPrefix": "Could not get a reply:",
   "arguments": "Arguments",
   "result": "Result",
-  "toolLabel": "{name, select, web_search{Web search} fetch_url{Read web page} generate_image{Generate image} generate_video{Generate video} file_list{List files} file_read{Read file} file_write{Write file} pick_file{Pick a phone file} save_file{Save to phone} shell{Shell command} ssh_run{SSH command} clipboard_read{Read clipboard} clipboard_write{Write clipboard} datetime{Date & time} phone_open_app{Open app} fetch_url_local{Local network access} memory_save{Save to memory} other{{name}}}",
+  "toolLabel": "{name, select, web_search{Web search} fetch_url{Read web page} generate_image{Generate image} generate_video{Generate video} file_list{List files} file_read{Read file} file_write{Write file} pick_file{Pick a phone file} save_file{Save to phone} shell{Shell command} ssh_run{SSH command} clipboard_read{Read clipboard} clipboard_write{Write clipboard} datetime{Date & time} phone_open_app{Open app} fetch_url_local{Local network access} memory_save{Save to memory} plan_update{Plan} other{{name}}}",
   "toolStatus": "{status, select, pending{pending} running{running} done{done} denied{denied} error{error} other{{status}}}",
   "confirmTitle": "Allow “{tool}”?",
   "confirmBody": "The agent wants to run this with:",
@@ -434,5 +434,12 @@
   "diffTruncated": "{count} more lines not shown",
   "diffUnchanged": "The content does not change.",
   "diffShow": "Show changes",
-  "diffHide": "Hide changes"
+  "diffHide": "Hide changes",
+  "planTitle": "Plan",
+  "planProgress": "{done}/{total}",
+  "planProgressA11y": "Plan: {done} of {total} steps finished",
+  "planStepStatus": "{status, select, pending{Pending} in_progress{In progress} done{Done} failed{Failed} skipped{Skipped} stopped{Stopped} other{{status}}}",
+  "planShowSteps": "Show steps",
+  "planHideSteps": "Hide steps",
+  "exportPlan": "Plan"
 }

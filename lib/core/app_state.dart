@@ -26,6 +26,7 @@ import 'chat_search.dart';
 import 'llm.dart';
 import 'mcp.dart';
 import 'memory_store.dart';
+import 'plan.dart';
 import 'models.dart';
 import 'native.dart';
 import 'permissions.dart';
@@ -849,7 +850,7 @@ class AppState extends ChangeNotifier {
     var out = ci.isEmpty ? base : '$base\n\n## About the user and how they want answers (their own words; follow it):\n$ci';
     final mem = withMemory && _ready ? memory.promptBlock() : '';
     if (mem.isNotEmpty) out = '$out\n\n$mem';
-    return '$out\n\n$kUntrustedToolOutputRule';
+    return '$out\n\n$kPlanRule\n\n$kUntrustedToolOutputRule';
   }
 
   /// Drops everything after the last user message and asks again.

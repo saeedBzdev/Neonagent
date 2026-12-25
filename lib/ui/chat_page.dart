@@ -415,6 +415,7 @@ class _ChatPageState extends State<ChatPage> {
                                           workspace: s.workspaceDir,
                                           afterUser: prevUser,
                                           streaming: isLast && s.isRunning,
+                                          planLive: s.isRunning && m.plan != null && !chat.messages.skip(i + 1).any((x) => x.role == 'user'),
                                           canRegenerate: isLast && !s.isRunning,
                                           onRegenerate: () => s.regenerate(defaultPrompt: l.defaultSystemPrompt),
                                           onExport: () => showExportSheet(context, s, chat, only: m),

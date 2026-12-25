@@ -139,6 +139,7 @@ class LFa extends L {
       'phone_open_app': 'باز کردن برنامه',
       'fetch_url_local': 'دسترسی به شبکهٔ محلی',
       'memory_save': 'ذخیره در حافظه',
+      'plan_update': 'برنامهٔ کار',
       'other': '$name',
     });
     return '$_temp0';
@@ -1514,4 +1515,40 @@ class LFa extends L {
 
   @override
   String get diffHide => 'پنهان کردن تغییرات';
+
+  @override
+  String get planTitle => 'برنامه';
+
+  @override
+  String planProgress(int done, int total) {
+    return '$done/$total';
+  }
+
+  @override
+  String planProgressA11y(int done, int total) {
+    return 'برنامه: $done از $total مرحله تمام شده';
+  }
+
+  @override
+  String planStepStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'pending': 'در انتظار',
+      'in_progress': 'در حال انجام',
+      'done': 'انجام شد',
+      'failed': 'ناموفق',
+      'skipped': 'رد شد',
+      'stopped': 'متوقف شد',
+      'other': '$status',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get planShowSteps => 'نمایش مراحل';
+
+  @override
+  String get planHideSteps => 'پنهان کردن مراحل';
+
+  @override
+  String get exportPlan => 'برنامه';
 }

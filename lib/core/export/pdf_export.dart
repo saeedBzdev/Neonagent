@@ -170,6 +170,15 @@ class _Renderer {
         ),
       ),
     ];
+    if (s.plan.isNotEmpty) {
+      final rtl = isRtl(doc.planLabel);
+      out.add(pw.Padding(padding: const pw.EdgeInsets.only(bottom: 2), child: text(doc.planLabel, size: 9.5, bold: true, rtl: rtl)));
+      for (final (done, t) in s.plan) {
+        // ☑ / ☐ are not in the bundled fonts: plain [x] / [ ] instead.
+        out.add(pw.Padding(padding: const pw.EdgeInsets.only(bottom: 1), child: text('${done ? '[x]' : '[ ]'} $t', size: 9.5, rtl: isRtl(t))));
+      }
+      out.add(pw.SizedBox(height: 6));
+    }
     if (s.tools.isNotEmpty) {
       final line = s.tools.map((t) => t.replaceAll('`', '')).join('   ·   ');
       out.add(pw.Padding(padding: const pw.EdgeInsets.only(bottom: 6), child: text('${doc.toolsLabel}: $line', size: 8.5, color: _muted, rtl: isRtl(doc.toolsLabel))));

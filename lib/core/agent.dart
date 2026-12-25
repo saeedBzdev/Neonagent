@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
+import '../tools/plan_tool.dart';
 import '../tools/tool.dart';
 import 'llm.dart';
 import 'media/inline_images.dart';
 import 'models.dart';
 import 'permissions.dart';
+import 'plan.dart';
 import 'tool_audit.dart';
 
 /// The agent loop: ask the model, run the tool calls it makes (through the
@@ -47,15 +49,46 @@ class Agent {
     required void Function() onUpdate,
     bool Function(AgentTool tool)? allowTool,
   }) async {
+    // The run's plan lives on its first assistant message (the top of the turn).
+    ChatMessage? planHolder;
+    final planTool = PlanUpdateTool(
+      current: () => planHolder?.plan,
+      onPlan: (p) {
+        planHolder?.plan = p;
+        onUpdate();
+      },
+    );
+    try {
+      await _loop(chat, systemPrompt, maxSteps, cancel, onUpdate, allowTool, planTool, (m) => planHolder ??= m);
+    } finally {
+      // Stopped, failed or out of steps: nothing is "in progress" any more.
+      final last = chat.messages.isEmpty ? null : chat.messages.last;
+      final failed = cancel.isCancelled || (last != null && last.role == 'assistant' && last.error != null);
+      if (failed && (planHolder?.plan?.markStopped() ?? false)) onUpdate();
+    }
+  }
+
+  Future<void> _loop(
+    Chat chat,
+    String systemPrompt,
+    int maxSteps,
+    CancelToken cancel,
+    void Function() onUpdate,
+    bool Function(AgentTool tool)? allowTool,
+    PlanUpdateTool planTool,
+    void Function(ChatMessage first) onTurnMessage,
+  ) async {
     final toolList = [
       for (final t in tools())
-        if (allowTool == null || allowTool(t)) t,
+        if ((allowTool == null || allowTool(t)) && t.name != kPlanUpdateTool) t,
+      planTool,
     ];
     final byName = {for (final t in toolList) t.name: t};
     final schemas = [for (final t in toolList) t.schema];
     for (var step = 0; step < maxSteps; step++) {
       final msg = ChatMessage(role: 'assistant');
       chat.messages.add(msg);
+      onTurnMessage(msg);
       onUpdate();
       TurnResult r;
       final wire = toWire(systemPrompt, chat.messages.sublist(0, chat.messages.length - 1), workspace: workspace?.call());
@@ -119,9 +152,11 @@ class Agent {
           _audit(chat, call, AuditDecision.deny, AuditStatus.error);
           continue;
         }
+        // The plan only changes the plan card: it never asks.
+        final internal = call.name == kPlanUpdateTool;
         // "Always allow" runs without a sheet: logged as auto.
-        final auto = gate.policyOf(call.name) == ToolPolicy.allow;
-        final d = await gate.check(call, chatId: chat.id, cancel: cancel);
+        final auto = internal || gate.policyOf(call.name) == ToolPolicy.allow;
+        final d = internal ? GateDecision.allowed : await gate.check(call, chatId: chat.id, cancel: cancel);
         if (d != GateDecision.allowed) {
           _audit(chat, call, AuditDecision.deny, AuditStatus.notRun);
           if (cancel.isCancelled) {
@@ -137,7 +172,7 @@ class Agent {
         }
         final decision = auto ? AuditDecision.auto : AuditDecision.allow;
         // Nothing runs while a permission sheet is open (another chat's).
-        await gate.whenIdle(cancel);
+        if (!internal) await gate.whenIdle(cancel);
         if (cancel.isCancelled) {
           call.status = ToolStatus.denied;
           call.result = 'cancelled by user';

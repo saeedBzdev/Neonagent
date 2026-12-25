@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'plan.dart';
 import 'usage.dart';
 
 String newId() {
@@ -199,6 +200,10 @@ class ChatMessage {
   /// Tokens this model call used (one agent-loop step), as the provider
   /// reported them; null when it reported none (or for data saved before 0.1.9).
   TokenUsage? usage;
+
+  /// The run's checklist (`plan_update`), kept on the turn's first assistant
+  /// message. Null for messages without one (and all data before 0.1.9).
+  AgentPlan? plan;
   final DateTime at;
 
   ChatMessage({
@@ -213,6 +218,7 @@ class ChatMessage {
     this.provider,
     this.extra,
     this.usage,
+    this.plan,
     DateTime? at,
   }) : id = id ?? newId(),
        toolCalls = toolCalls ?? [],
@@ -232,6 +238,7 @@ class ChatMessage {
     if (provider != null) 'provider': provider,
     if (extra != null && extra!.isNotEmpty) 'extra': extra,
     if (usage != null && !usage!.isEmpty) 'usage': usage!.toJson(),
+    if (plan != null && plan!.steps.isNotEmpty) 'plan': plan!.toJson(),
     'at': at.millisecondsSinceEpoch,
   };
 
@@ -247,6 +254,7 @@ class ChatMessage {
     provider: j['provider'] as String?,
     extra: j['extra'] is Map ? Map<String, dynamic>.from(j['extra'] as Map) : null,
     usage: TokenUsage.fromJson(j['usage']),
+    plan: AgentPlan.fromJson(j['plan']),
     at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int? ?? 0),
   );
 }

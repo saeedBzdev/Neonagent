@@ -6,6 +6,7 @@ library;
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../models.dart';
+import '../plan.dart';
 
 /// Localized words the export needs, resolved on the UI isolate.
 class ExportLabels {
@@ -22,7 +23,13 @@ class ExportLabels {
   final String pageTemplate;
   final String Function(String status) status;
 
+  /// Heading of the plan checklist, and the word for a step's status.
+  final String plan;
+  final String Function(String status)? planStatus;
+
   const ExportLabels({
+    this.plan = 'Plan',
+    this.planStatus,
     required this.you,
     required this.assistant,
     required this.exportedOn,
@@ -50,7 +57,11 @@ class ExportSection {
   final List<String> files; // artifacts made in the turn, names only
   final String? error;
 
+  /// The turn's plan as checklist lines: (done, "title" or "title (status)").
+  final List<(bool, String)> plan;
+
   const ExportSection({
+    this.plan = const [],
     required this.user,
     required this.heading,
     required this.time,
@@ -68,9 +79,10 @@ class ExportDoc {
   final String exportedLine;
   final String pageTemplate;
   final String mathNote;
-  final String toolsLabel, attachmentsLabel, filesLabel, errorLabel;
+  final String toolsLabel, attachmentsLabel, filesLabel, errorLabel, planLabel;
   final List<ExportSection> sections;
   const ExportDoc({
+    this.planLabel = 'Plan',
     required this.title,
     required this.exportedLine,
     required this.pageTemplate,
@@ -105,7 +117,18 @@ ExportDoc buildExportDoc(Chat chat, ExportLabels l, {required String title, Chat
         heading: user ? l.you : '${l.assistant}$provider',
         time: _fmt.format(m.at),
         body: clean(m.content.trimRight()),
-        tools: [for (final t in m.toolCalls) '`${_oneLine(t.name)}` — ${l.status(t.status.name)}'],
+        tools: [
+          for (final t in m.toolCalls)
+            if (t.name != kPlanUpdateTool) '`${_oneLine(t.name)}` — ${l.status(t.status.name)}',
+        ],
+        plan: [
+          for (final st in m.plan?.steps ?? const <PlanStep>[])
+            (
+              st.status == PlanStatus.done,
+              clean(sanitizePlanText(st.title)) +
+                  (st.status == PlanStatus.done || st.status == PlanStatus.pending ? '' : ' (${(l.planStatus ?? (s) => s)(st.status.wire)})'),
+            ),
+        ],
         attachments: [for (final a in m.attachments) clean(_baseName(a.name.isEmpty ? a.path : a.name))],
         files: [for (final a in m.artifacts) clean(_baseName(a))],
         error: m.error == null || m.error == 'stopped' ? null : clean(_short(m.error!, 300)),
@@ -122,6 +145,7 @@ ExportDoc buildExportDoc(Chat chat, ExportLabels l, {required String title, Chat
     attachmentsLabel: l.attachments,
     filesLabel: l.files,
     errorLabel: l.error,
+    planLabel: l.plan,
   );
 }
 
@@ -141,6 +165,13 @@ String exportToMarkdown(ExportDoc d, ExportLabels l) {
       ..writeln()
       ..writeln('_${s.time}_')
       ..writeln();
+    if (s.plan.isNotEmpty) {
+      b.writeln('**${l.plan}:**');
+      for (final (done, text) in s.plan) {
+        b.writeln('- [${done ? 'x' : ' '}] ${escapeMarkdownInline(text)}');
+      }
+      b.writeln();
+    }
     if (s.tools.isNotEmpty) {
       b.writeln('**${l.tools}:**');
       for (final t in s.tools) {
@@ -165,6 +196,9 @@ String exportToMarkdown(ExportDoc d, ExportLabels l) {
   }
   return b.toString();
 }
+
+/// Plain text as inert Markdown: no links, emphasis, HTML or headings.
+String escapeMarkdownInline(String s) => s.replaceAllMapped(RegExp(r'[\\`*_{}\[\]()<>#+!|~]'), (m) => '\\${m[0]}');
 
 String _mdName(String n) => '`${n.replaceAll('`', "'")}`';
 

@@ -140,6 +140,7 @@ class LEn extends L {
       'phone_open_app': 'Open app',
       'fetch_url_local': 'Local network access',
       'memory_save': 'Save to memory',
+      'plan_update': 'Plan',
       'other': '$name',
     });
     return '$_temp0';
@@ -1523,4 +1524,40 @@ class LEn extends L {
 
   @override
   String get diffHide => 'Hide changes';
+
+  @override
+  String get planTitle => 'Plan';
+
+  @override
+  String planProgress(int done, int total) {
+    return '$done/$total';
+  }
+
+  @override
+  String planProgressA11y(int done, int total) {
+    return 'Plan: $done of $total steps finished';
+  }
+
+  @override
+  String planStepStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'pending': 'Pending',
+      'in_progress': 'In progress',
+      'done': 'Done',
+      'failed': 'Failed',
+      'skipped': 'Skipped',
+      'stopped': 'Stopped',
+      'other': '$status',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get planShowSteps => 'Show steps';
+
+  @override
+  String get planHideSteps => 'Hide steps';
+
+  @override
+  String get exportPlan => 'Plan';
 }

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models.dart';
+import '../../core/plan.dart';
 import '../../core/voice.dart';
 import '../../l10n/app_localizations.dart';
 import '../artifact_view.dart';
@@ -16,6 +17,7 @@ import '../theme.dart';
 import '../tokens.dart';
 import '../voice_widgets.dart';
 import 'chat_text.dart';
+import 'plan_card.dart';
 import 'tool_card.dart';
 import 'usage_view.dart';
 
@@ -126,7 +128,11 @@ class AssistantBlock extends StatelessWidget {
 
   /// Token / cost line for the turn this message ends (null hides it).
   final String? usageText;
+
+  /// This message's plan belongs to the run that is going now.
+  final bool planLive;
   const AssistantBlock({super.key, 
+    this.planLive = false,
     this.tts,
     this.usageText,
     required this.msg,
@@ -143,15 +149,18 @@ class AssistantBlock extends StatelessWidget {
     final l = L.of(context);
     final pal = context.pal;
     final dir = Directionality.of(context);
-    final empty = msg.content.isEmpty && msg.toolCalls.isEmpty && msg.error == null;
+    // The plan card stands for the plan tool's calls: no card per update.
+    final calls = [for (final t in msg.toolCalls) if (t.name != kPlanUpdateTool || t.status == ToolStatus.error) t];
+    final empty = msg.content.isEmpty && calls.isEmpty && msg.plan == null && msg.error == null;
     final working = streaming && msg.error == null && !msg.toolCalls.any((t) => t.status == ToolStatus.running);
     return Padding(
       padding: EdgeInsets.only(top: afterUser ? 18 : 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (msg.plan != null && msg.plan!.steps.isNotEmpty) PlanCard(key: ValueKey('plan-${msg.id}'), plan: msg.plan!, live: planLive),
           if (msg.reasoning.isNotEmpty) _Reasoning(text: msg.reasoning),
-          for (final t in msg.toolCalls)
+          for (final t in calls)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.sm),
               child: ToolCard(call: t, workspace: workspace),

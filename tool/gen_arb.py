@@ -21,6 +21,7 @@ TOOLS = {
  'phone_open_app': ('باز کردن برنامه', 'Open app'),
  'fetch_url_local': ('دسترسی به شبکهٔ محلی', 'Local network access'),
  'memory_save': ('ذخیره در حافظه', 'Save to memory'),
+ 'plan_update': ('برنامهٔ کار', 'Plan'),
 }
 STATUS = {
  'pending': ('در انتظار', 'pending'),
@@ -28,6 +29,15 @@ STATUS = {
  'done': ('انجام شد', 'done'),
  'denied': ('رد شد', 'denied'),
  'error': ('خطا', 'error'),
+}
+
+PLAN_STATUS = {
+ 'pending': ('در انتظار', 'Pending'),
+ 'in_progress': ('در حال انجام', 'In progress'),
+ 'done': ('انجام شد', 'Done'),
+ 'failed': ('ناموفق', 'Failed'),
+ 'skipped': ('رد شد', 'Skipped'),
+ 'stopped': ('متوقف شد', 'Stopped'),
 }
 
 def sel(d, i):
@@ -519,6 +529,14 @@ STRINGS = {
  'diffUnchanged': ('محتوا تغییری نمی‌کند.', 'The content does not change.', None),
  'diffShow': ('نمایش تغییرات', 'Show changes', None),
  'diffHide': ('پنهان کردن تغییرات', 'Hide changes', None),
+ # Feature 12: multi-step plan
+ 'planTitle': ('برنامه', 'Plan', None),
+ 'planProgress': ('{done}/{total}', '{done}/{total}', {'done': {'type': 'int'}, 'total': {'type': 'int'}}),
+ 'planProgressA11y': ('برنامه: {done} از {total} مرحله تمام شده', 'Plan: {done} of {total} steps finished', {'done': {'type': 'int'}, 'total': {'type': 'int'}}),
+ 'planStepStatus': (sel_status(PLAN_STATUS, 0), sel_status(PLAN_STATUS, 1), {'status': {'type': 'String'}}),
+ 'planShowSteps': ('نمایش مراحل', 'Show steps', None),
+ 'planHideSteps': ('پنهان کردن مراحل', 'Hide steps', None),
+ 'exportPlan': ('برنامه', 'Plan', None),
 }
 
 def build(i, locale):

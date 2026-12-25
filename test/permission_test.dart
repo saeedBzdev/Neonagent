@@ -151,7 +151,8 @@ void main() {
       await agent.run(chat: chat, systemPrompt: 's', maxSteps: 5, cancel: CancelToken(), onUpdate: () {});
       expect(dt.runs, 1);
       expect(chat.messages[1].toolCalls.single.status, ToolStatus.done);
-      expect((sentBodies[0]['tools'] as List).single['function']['name'], 'datetime');
+      // The agent's own plan_update tool is always offered after the given ones.
+      expect([for (final t in sentBodies[0]['tools'] as List) t['function']['name']], ['datetime', 'plan_update']);
       final toolMsg = (sentBodies[1]['messages'] as List).firstWhere((m) => m['role'] == 'tool');
       expect(toolMsg['content'], wrapUntrusted('datetime', 'ran datetime'));
     });

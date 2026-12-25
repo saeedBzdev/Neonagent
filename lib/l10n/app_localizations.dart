@@ -295,7 +295,7 @@ abstract class L {
   /// No description provided for @toolLabel.
   ///
   /// In fa, this message translates to:
-  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} memory_save{ذخیره در حافظه} other{{name}}}'**
+  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} memory_save{ذخیره در حافظه} plan_update{برنامهٔ کار} other{{name}}}'**
   String toolLabel(String name);
 
   /// No description provided for @toolStatus.
@@ -2703,6 +2703,48 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'پنهان کردن تغییرات'**
   String get diffHide;
+
+  /// No description provided for @planTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'برنامه'**
+  String get planTitle;
+
+  /// No description provided for @planProgress.
+  ///
+  /// In fa, this message translates to:
+  /// **'{done}/{total}'**
+  String planProgress(int done, int total);
+
+  /// No description provided for @planProgressA11y.
+  ///
+  /// In fa, this message translates to:
+  /// **'برنامه: {done} از {total} مرحله تمام شده'**
+  String planProgressA11y(int done, int total);
+
+  /// No description provided for @planStepStatus.
+  ///
+  /// In fa, this message translates to:
+  /// **'{status, select, pending{در انتظار} in_progress{در حال انجام} done{انجام شد} failed{ناموفق} skipped{رد شد} stopped{متوقف شد} other{{status}}}'**
+  String planStepStatus(String status);
+
+  /// No description provided for @planShowSteps.
+  ///
+  /// In fa, this message translates to:
+  /// **'نمایش مراحل'**
+  String get planShowSteps;
+
+  /// No description provided for @planHideSteps.
+  ///
+  /// In fa, this message translates to:
+  /// **'پنهان کردن مراحل'**
+  String get planHideSteps;
+
+  /// No description provided for @exportPlan.
+  ///
+  /// In fa, this message translates to:
+  /// **'برنامه'**
+  String get exportPlan;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

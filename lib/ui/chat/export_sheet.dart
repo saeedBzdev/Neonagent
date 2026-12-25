@@ -91,6 +91,8 @@ ExportLabels exportLabels(L l) => ExportLabels(
   mathNote: l.exportMathNote,
   pageTemplate: l.exportPage(kPageMark, kTotalMark),
   status: l.toolStatus,
+  plan: l.exportPlan,
+  planStatus: l.planStepStatus,
 );
 
 /// The PDF fonts, from the app's own assets (Vazirmatn + Fira Mono, OFL).
