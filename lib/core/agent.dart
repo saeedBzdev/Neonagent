@@ -58,6 +58,7 @@ class Agent {
     required void Function() onUpdate,
     bool Function(AgentTool tool)? allowTool,
     ModelChoice model = const ModelChoice(),
+    bool unattended = false,
   }) async {
     // The run's plan lives on its first assistant message (the top of the turn).
     ChatMessage? planHolder;
@@ -69,7 +70,7 @@ class Agent {
       },
     );
     try {
-      await _loop(chat, systemPrompt, maxSteps, cancel, onUpdate, allowTool, model, planTool, (m) => planHolder ??= m);
+      await _loop(chat, systemPrompt, maxSteps, cancel, onUpdate, allowTool, model, planTool, (m) => planHolder ??= m, unattended);
     } finally {
       // Stopped, failed or out of steps: nothing is "in progress" any more.
       final last = chat.messages.isEmpty ? null : chat.messages.last;
@@ -88,6 +89,7 @@ class Agent {
     ModelChoice model,
     PlanUpdateTool planTool,
     void Function(ChatMessage first) onTurnMessage,
+    bool unattended,
   ) async {
     final toolList = [
       for (final t in tools())
@@ -168,6 +170,15 @@ class Agent {
         }
         // The plan only changes the plan card: it never asks.
         final internal = call.name == kPlanUpdateTool;
+        // Unattended (scheduled) run: nobody can approve, so anything that
+        // would ask is refused; only tools set to run without asking go on.
+        if (unattended && !internal && !unattendedMayRun(call.name, gate.policyOf(call.name))) {
+          call.status = ToolStatus.denied;
+          call.result = kUnattendedRefusal;
+          _audit(chat, call, AuditDecision.deny, AuditStatus.notRun);
+          onUpdate();
+          continue;
+        }
         // "Always allow" runs without a sheet: logged as auto.
         final auto = internal || gate.policyOf(call.name) == ToolPolicy.allow;
         final d = internal ? GateDecision.allowed : await gate.check(call, chatId: chat.id, cancel: cancel);

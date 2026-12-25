@@ -3057,6 +3057,252 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'فایل‌های دانش‌نامه تا ۸ مگابایت همراه متنشان ذخیره می‌شوند؛ بیشتر از آن فقط نامشان می‌آید و پس از بازیابی باید دوباره اضافه شوند.'**
   String get backupKbNote;
+
+  /// No description provided for @scheduledTasks.
+  ///
+  /// In fa, this message translates to:
+  /// **'کارهای زمان‌بندی‌شده'**
+  String get scheduledTasks;
+
+  /// No description provided for @scheduledTasksSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, =0{هنوز کاری نیست} other{{count} کار}}'**
+  String scheduledTasksSubtitle(int count);
+
+  /// No description provided for @tasksIntro.
+  ///
+  /// In fa, this message translates to:
+  /// **'یک دستور را در زمان مشخص، بدون حضور شما، با پرسونای دلخواه اجرا کنید. هر کار گفتگوی خودش را دارد و نتیجهٔ هر اجرا به آن اضافه می‌شود. در این اجراها هیچ ابزاری خودکار تأیید نمی‌شود: ابزاری که اجازهٔ شما را لازم دارد اجرا نمی‌شود و اعلانی می‌گیرید تا در گفتگو ادامه دهید. زمان اجرا را اندروید تنظیم می‌کند و ممکن است چند دقیقه دیرتر باشد.'**
+  String get tasksIntro;
+
+  /// No description provided for @tasksEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز کار زمان‌بندی‌شده‌ای نیست.'**
+  String get tasksEmpty;
+
+  /// No description provided for @taskAdd.
+  ///
+  /// In fa, this message translates to:
+  /// **'کار جدید'**
+  String get taskAdd;
+
+  /// No description provided for @taskEdit.
+  ///
+  /// In fa, this message translates to:
+  /// **'ویرایش کار'**
+  String get taskEdit;
+
+  /// No description provided for @taskName.
+  ///
+  /// In fa, this message translates to:
+  /// **'نام'**
+  String get taskName;
+
+  /// No description provided for @taskNameRequired.
+  ///
+  /// In fa, this message translates to:
+  /// **'یک نام بنویسید'**
+  String get taskNameRequired;
+
+  /// No description provided for @taskPrompt.
+  ///
+  /// In fa, this message translates to:
+  /// **'دستور'**
+  String get taskPrompt;
+
+  /// No description provided for @taskPromptHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'مثلاً: خلاصهٔ خبرهای فناوری امروز را بنویس'**
+  String get taskPromptHint;
+
+  /// No description provided for @taskPromptRequired.
+  ///
+  /// In fa, this message translates to:
+  /// **'بنویسید ایجنت چه کند'**
+  String get taskPromptRequired;
+
+  /// No description provided for @taskSchedule.
+  ///
+  /// In fa, this message translates to:
+  /// **'زمان‌بندی'**
+  String get taskSchedule;
+
+  /// No description provided for @taskKind.
+  ///
+  /// In fa, this message translates to:
+  /// **'{kind, select, once{یک بار} interval{تکرار} daily{روزانه} weekly{هفتگی} other{{kind}}}'**
+  String taskKind(String kind);
+
+  /// No description provided for @taskDate.
+  ///
+  /// In fa, this message translates to:
+  /// **'تاریخ'**
+  String get taskDate;
+
+  /// No description provided for @taskTime.
+  ///
+  /// In fa, this message translates to:
+  /// **'ساعت'**
+  String get taskTime;
+
+  /// No description provided for @taskEvery.
+  ///
+  /// In fa, this message translates to:
+  /// **'هر'**
+  String get taskEvery;
+
+  /// No description provided for @taskDay.
+  ///
+  /// In fa, this message translates to:
+  /// **'روز'**
+  String get taskDay;
+
+  /// No description provided for @taskMinutes.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, other{{count} دقیقه}}'**
+  String taskMinutes(int count);
+
+  /// No description provided for @taskHours.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, other{{count} ساعت}}'**
+  String taskHours(int count);
+
+  /// No description provided for @taskWeekday.
+  ///
+  /// In fa, this message translates to:
+  /// **'{day, select, d1{دوشنبه} d2{سه‌شنبه} d3{چهارشنبه} d4{پنج‌شنبه} d5{جمعه} d6{شنبه} d7{یکشنبه} other{{day}}}'**
+  String taskWeekday(String day);
+
+  /// No description provided for @taskSummaryOnce.
+  ///
+  /// In fa, this message translates to:
+  /// **'یک بار، {when}'**
+  String taskSummaryOnce(String when);
+
+  /// No description provided for @taskSummaryInterval.
+  ///
+  /// In fa, this message translates to:
+  /// **'هر {every}'**
+  String taskSummaryInterval(String every);
+
+  /// No description provided for @taskSummaryDaily.
+  ///
+  /// In fa, this message translates to:
+  /// **'هر روز ساعت {time}'**
+  String taskSummaryDaily(String time);
+
+  /// No description provided for @taskSummaryWeekly.
+  ///
+  /// In fa, this message translates to:
+  /// **'هر {day} ساعت {time}'**
+  String taskSummaryWeekly(String day, String time);
+
+  /// No description provided for @taskNetwork.
+  ///
+  /// In fa, this message translates to:
+  /// **'فقط با اتصال اینترنت'**
+  String get taskNetwork;
+
+  /// No description provided for @taskNetworkHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'تا وصل شدن اینترنت صبر می‌کند.'**
+  String get taskNetworkHint;
+
+  /// No description provided for @taskUnattendedNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'بدون حضور شما اجرا می‌شود: فقط ابزارهایی که بدون پرسش اجازه دارند اجرا می‌شوند و بقیه رد می‌شوند.'**
+  String get taskUnattendedNote;
+
+  /// No description provided for @taskPastTime.
+  ///
+  /// In fa, this message translates to:
+  /// **'زمانی در آینده انتخاب کنید'**
+  String get taskPastTime;
+
+  /// No description provided for @taskScheduleFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'زمان‌بندی این کار ممکن نشد؛ خاموش ذخیره شد.'**
+  String get taskScheduleFailed;
+
+  /// No description provided for @taskRunNow.
+  ///
+  /// In fa, this message translates to:
+  /// **'الان اجرا کن'**
+  String get taskRunNow;
+
+  /// No description provided for @taskRunStarted.
+  ///
+  /// In fa, this message translates to:
+  /// **'اجرا شروع شد؛ نتیجه در گفتگوی این کار است.'**
+  String get taskRunStarted;
+
+  /// No description provided for @taskRunning.
+  ///
+  /// In fa, this message translates to:
+  /// **'در حال اجرا…'**
+  String get taskRunning;
+
+  /// No description provided for @taskOpenChat.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگوی نتیجه'**
+  String get taskOpenChat;
+
+  /// No description provided for @taskDelete.
+  ///
+  /// In fa, this message translates to:
+  /// **'حذف کار'**
+  String get taskDelete;
+
+  /// No description provided for @taskDeleteQ.
+  ///
+  /// In fa, this message translates to:
+  /// **'«{name}» حذف شود؟ گفتگوی نتیجه‌هایش می‌ماند.'**
+  String taskDeleteQ(String name);
+
+  /// No description provided for @taskNeverRun.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز اجرا نشده'**
+  String get taskNeverRun;
+
+  /// No description provided for @taskLastRun.
+  ///
+  /// In fa, this message translates to:
+  /// **'آخرین اجرا: {when} · {status}'**
+  String taskLastRun(String when, String status);
+
+  /// No description provided for @taskStatus.
+  ///
+  /// In fa, this message translates to:
+  /// **'{status, select, ok{انجام شد} failed{ناموفق} needsApproval{منتظر تأیید شما} interrupted{متوقف شد} other{{status}}}'**
+  String taskStatus(String status);
+
+  /// No description provided for @taskNeedsApprovalNotice.
+  ///
+  /// In fa, this message translates to:
+  /// **'اجازهٔ شما لازم است؛ برای ادامه گفتگو را باز کنید'**
+  String get taskNeedsApprovalNotice;
+
+  /// No description provided for @taskEnabled.
+  ///
+  /// In fa, this message translates to:
+  /// **'روشن'**
+  String get taskEnabled;
+
+  /// No description provided for @backupTasksNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'کارهای زمان‌بندی‌شده هم ذخیره می‌شوند و پس از بازیابی خاموش هستند تا خودتان روشنشان کنید.'**
+  String get backupTasksNote;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

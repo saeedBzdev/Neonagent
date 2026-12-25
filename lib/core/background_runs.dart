@@ -15,7 +15,11 @@ import 'native.dart';
 /// Localized notification texts, set by the UI (the core has no BuildContext).
 class RunTexts {
   final String working, workingDetail, done, failed, needsYou, runsChannel, repliesChannel, untitled;
+
+  /// A scheduled (unattended) run stopped at a tool that needs the user's OK.
+  final String needsApproval;
   const RunTexts({
+    this.needsApproval = 'Needs your approval: open the chat to continue',
     required this.working,
     required this.workingDetail,
     required this.done,
@@ -108,6 +112,11 @@ class BackgroundRuns {
     if (outcome == RunOutcome.stopped || isForeground()) return;
     await _notify(chatId, title, outcome == RunOutcome.done ? texts.done : texts.failed);
   }
+
+  /// The end of a scheduled run in [chatId], whether or not the app is in
+  /// front. [title] is the task's name; the reply never goes in a notice.
+  Future<void> notifyScheduled(String chatId, String title, {required bool ok, bool needsApproval = false}) =>
+      _notify(chatId, title, needsApproval ? texts.needsApproval : (ok ? texts.done : texts.failed));
 
   /// A tool in [chatId] waits for the permission sheet while the app is away.
   Future<void> needsAttention(String chatId, String title) async {

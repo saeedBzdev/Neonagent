@@ -33,6 +33,7 @@ import 'models.dart';
 import 'native.dart';
 import 'permissions.dart';
 import 'persona.dart';
+import 'scheduled_tasks.dart';
 import 'tool_audit.dart';
 import 'secrets.dart';
 import 'version.dart';
@@ -76,6 +77,10 @@ class AppState extends ChangeNotifier {
 
   /// Tool activity log (encrypted box `audit_enc`, device-local, not in backups).
   late ToolAuditLog audit;
+
+  /// Scheduled tasks (encrypted box `tasks_enc`; see scheduled_tasks.dart).
+  late ScheduledTaskStore tasks;
+  late final TaskScheduler scheduler = TaskScheduler(native: native);
   late String dataDir;
 
   AppSettings settings = AppSettings();
@@ -152,7 +157,9 @@ class AppState extends ChangeNotifier {
   /// Optional biometric app lock (off by default).
   late final AppLock lock = AppLock(native: native, settings: () => settings, save: saveSettings);
 
-  Future<void> init(String dir) async {
+  /// [headless]: a scheduled run in the background (no screen): the app
+  /// lock and the secure-screen flag are left alone.
+  Future<void> init(String dir, {bool headless = false}) async {
     dataDir = dir;
     Hive.init(p.join(dir, 'db'));
     final cipher = HiveAesCipher(await _dbKey());
@@ -161,6 +168,7 @@ class AppState extends ChangeNotifier {
     memory = MemoryStore(await openEncryptedBox('memory', cipher));
     kb = KnowledgeBase(await openEncryptedBox('kb', cipher), kbDir);
     audit = ToolAuditLog(await openEncryptedBox('audit', cipher));
+    tasks = ScheduledTaskStore(await openEncryptedBox('tasks', cipher));
     if (_dataWasReset) await _cfg.put(kDataResetNoticeKey, '1');
     final s = _cfg.get('settings');
     if (s != null) settings = AppSettings.fromJson(jsonDecode(s) as Map<String, dynamic>);
@@ -195,9 +203,11 @@ class AppState extends ChangeNotifier {
     // A chat export shared just before the app was killed.
     unawaited(sweepExportTmp(dir));
     unawaited(kb.sweep());
-    // Cold start: locked (content covered) before the first frame when the lock is on.
-    lock.coldStart();
-    if (settings.secureScreen) unawaited(lock.applySecureScreen());
+    if (!headless) {
+      // Cold start: locked (content covered) before the first frame when the lock is on.
+      lock.coldStart();
+      if (settings.secureScreen) unawaited(lock.applySecureScreen());
+    }
     _ready = true;
   }
 
@@ -209,6 +219,8 @@ class AppState extends ChangeNotifier {
     for (final e in running.entries) {
       if (identical(e.value, cancel)) chatId = e.key;
     }
+    // Nobody is there to say yes in a scheduled run.
+    if (_unattended.contains(chatId)) return false;
     final call = ToolCallRec(
       id: 'net-${DateTime.now().microsecondsSinceEpoch}',
       name: kFetchLocalTool,
@@ -257,7 +269,7 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
       _dbLog('the saved database key is malformed');
     }
-    final hadData = await Hive.boxExists('config_enc') || await Hive.boxExists('chats_enc') || await Hive.boxExists('memory_enc') || await Hive.boxExists('audit_enc') || await Hive.boxExists('kb_enc');
+    final hadData = await Hive.boxExists('config_enc') || await Hive.boxExists('chats_enc') || await Hive.boxExists('memory_enc') || await Hive.boxExists('audit_enc') || await Hive.boxExists('kb_enc') || await Hive.boxExists('tasks_enc');
     if (hadData) {
       _dbLog('encrypted boxes exist but their key is missing or unreadable; resetting local data with a new key');
       await Hive.deleteBoxFromDisk('config_enc');
@@ -265,6 +277,7 @@ class AppState extends ChangeNotifier {
       await Hive.deleteBoxFromDisk('memory_enc');
       await Hive.deleteBoxFromDisk('audit_enc');
       await Hive.deleteBoxFromDisk('kb_enc');
+      await Hive.deleteBoxFromDisk('tasks_enc');
       _dataWasReset = true;
     }
     final k = Hive.generateSecureKey();
@@ -815,6 +828,111 @@ class AppState extends ChangeNotifier {
     return ok;
   }
 
+  // ---------------------------------------------------------------- scheduled tasks
+
+  /// Chats whose current run is unattended (a scheduled task).
+  final Set<String> _unattended = {};
+
+  /// Saves [t] (new or edited) and schedules or cancels its work. False when
+  /// it is enabled but cannot be scheduled (a one-time task in the past, or
+  /// Android refused): it is then saved disabled.
+  Future<bool> saveTask(ScheduledTask t) async {
+    t.sanitize();
+    t.personaId = personaById(t.personaId).id;
+    var ok = true;
+    if (t.enabled) {
+      ok = await scheduler.apply(t);
+      if (!ok) t.enabled = false;
+    } else {
+      await scheduler.cancel(t.id);
+    }
+    await tasks.put(t);
+    notifyListeners();
+    return ok;
+  }
+
+  Future<bool> setTaskEnabled(String id, bool on) async {
+    final t = tasks.byId(id);
+    if (t == null) return false;
+    t.enabled = on;
+    return saveTask(t);
+  }
+
+  /// Deletes a task and cancels its work. Its chat stays.
+  Future<void> deleteTask(String id) async {
+    await scheduler.cancel(id);
+    await tasks.remove(id);
+    notifyListeners();
+  }
+
+  /// Brings WorkManager in line with the saved tasks (app start, import).
+  Future<void> syncSchedules() => scheduler.sync(tasks.items);
+
+  /// Whether task [id]'s chat has a run going now.
+  bool taskRunning(String id) {
+    final c = tasks.byId(id)?.chatId;
+    return c != null && running.containsKey(c);
+  }
+
+  /// Stops task [id]'s run, if one is going.
+  void cancelTaskRun(String id) {
+    final c = tasks.byId(id)?.chatId;
+    if (c != null) running[c]?.cancel();
+  }
+
+  /// Runs task [id] unattended in its own chat (made on the first run; each
+  /// run appends to it). Tools that would ask are refused, never approved.
+  /// Null when the task is gone or its chat is already running.
+  Future<TaskRunStatus?> runScheduledTask(String id, {required String defaultPrompt}) async {
+    final t = tasks.byId(id);
+    if (t == null || !_ready) return null;
+    final pid = personaById(t.personaId).id;
+    var c = t.chatId == null ? null : chats[t.chatId];
+    if (c != null && running.containsKey(c.id)) return null;
+    if (c == null) {
+      final title = t.name.isEmpty ? '⏰' : '⏰ ${t.name}';
+      c = Chat(title: title.length > 60 ? title.substring(0, 60) : title, personaId: pid);
+      chats[c.id] = c;
+      t.chatId = c.id;
+    }
+    c.personaId = pid;
+    final from = c.messages.length;
+    c.messages.add(ChatMessage(role: 'user', content: t.prompt));
+    _unattended.add(c.id);
+    try {
+      await _run(c, defaultPrompt, unattended: true);
+    } finally {
+      _unattended.remove(c.id);
+    }
+    final added = c.messages.length > from ? c.messages.sublist(from) : const <ChatMessage>[];
+    final refused = added.any((m) => m.toolCalls.any((x) => x.result == kUnattendedRefusal));
+    final last = added.isEmpty ? null : added.last;
+    final err = last != null && last.role == 'assistant' ? last.error : null;
+    final status = err == 'stopped'
+        ? TaskRunStatus.interrupted
+        : err != null
+        ? TaskRunStatus.failed
+        : refused
+        ? TaskRunStatus.needsApproval
+        : TaskRunStatus.ok;
+    t
+      ..lastRunAt = DateTime.now()
+      ..lastStatus = status;
+    // A one-time task is done after its run (a failed one is retried once by WorkManager first).
+    if (t.kind == ScheduleKind.once && status != TaskRunStatus.failed && status != TaskRunStatus.interrupted) t.enabled = false;
+    if (identical(tasks.byId(t.id), t)) await tasks.put(t);
+    notifyListeners();
+    if (status != TaskRunStatus.interrupted) {
+      await background.notifyScheduled(
+        c.id,
+        t.name,
+        ok: status == TaskRunStatus.ok,
+        needsApproval: status == TaskRunStatus.needsApproval,
+      );
+    }
+    return status;
+  }
+
   // ---------------------------------------------------------------- backup
 
   /// Secret ids that belong to the current configuration (never `hive:key`).
@@ -892,6 +1010,7 @@ class AppState extends ChangeNotifier {
       personas: [for (final p in personas) p.toJson()],
       // File text only while the total stays under kKbBackupMaxBytes; the rest as metadata.
       kb: [for (final e in await kb.exportEntries()) e.toJson()],
+      tasks: [for (final t in tasks.items) t.toJson()],
       settings: settings.toJson()
         ..remove('notifAsked')
         ..removeWhere((k, _) => AppSettings.deviceLocalKeys.contains(k)),
@@ -929,6 +1048,7 @@ class AppState extends ChangeNotifier {
     final inMcp = parse(b.mcpServers, McpServerConfig.fromJson);
     final inSsh = parse(b.sshHosts, SshHost.fromJson);
     final inPersonas = parse(b.personas, Persona.fromJson);
+    final inTasks = parse(b.tasks, ScheduledTask.fromJson);
 
     if (replace) {
       for (final id in chats.keys.toList()) {
@@ -996,6 +1116,23 @@ class AppState extends ChangeNotifier {
       personas: known,
       replace: replace,
     );
+    // Scheduled tasks come back switched off: nothing runs on its own until
+    // the user turns a task on here (which schedules it again).
+    if (replace) {
+      for (final t in tasks.items) {
+        await scheduler.cancel(t.id);
+      }
+      await tasks.clear();
+    }
+    for (final t in inTasks) {
+      if (tasks.byId(t.id) != null || tasks.items.length >= kMaxTasks) continue;
+      t
+        ..enabled = false
+        ..personaId = known.contains(t.personaId) ? t.personaId : kDefaultPersonaId
+        ..chatId = chats.containsKey(t.chatId) ? t.chatId : null;
+      await tasks.put(t);
+    }
+    unawaited(syncSchedules());
     var addedSecrets = 0;
     if (importSecrets) {
       for (final e in b.secrets.entries) {
@@ -1158,12 +1295,13 @@ class AppState extends ChangeNotifier {
     if (id != null) running[id]?.cancel();
   }
 
-  Future<void> _run(Chat c, String defaultPrompt) async {
+  Future<void> _run(Chat c, String defaultPrompt, {bool unattended = false}) async {
     final token = CancelToken();
     running[c.id] = token;
     final started = DateTime.now();
     _changed(c);
-    unawaited(background.started(c.id));
+    // A scheduled run asks for nothing (no permission dialog) and says how it ended itself.
+    if (!unattended) unawaited(background.started(c.id));
     final withMemory = c.memoryOn;
     // The persona is read once: switching mid-run applies from the next message.
     final persona = personaById(c.personaId).copy();
@@ -1195,6 +1333,7 @@ class AppState extends ChangeNotifier {
           model: persona.providerId == null ? '' : persona.model,
           temperature: persona.temperature,
         ),
+        unattended: unattended,
       );
     } finally {
       final refs = <String>{...kbCtx.files, ...?_runKbRefs[c.id]};
@@ -1222,11 +1361,13 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       final last = c.messages.isEmpty ? null : c.messages.last;
       final err = last?.role == 'assistant' ? last!.error : null;
-      unawaited(background.finished(
-        c.id,
-        title: c.temporary ? '' : c.title, // a temporary chat's words never reach the lock screen
-        outcome: token.isCancelled || err == 'stopped' ? RunOutcome.stopped : (err == null ? RunOutcome.done : RunOutcome.failed),
-      ));
+      if (!unattended) {
+        unawaited(background.finished(
+          c.id,
+          title: c.temporary ? '' : c.title, // a temporary chat's words never reach the lock screen
+          outcome: token.isCancelled || err == 'stopped' ? RunOutcome.stopped : (err == null ? RunOutcome.done : RunOutcome.failed),
+        ));
+      }
     }
   }
 

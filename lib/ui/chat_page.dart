@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
-import '../core/background_runs.dart';
 import '../core/file_diff.dart' show FileDiff, kFileWriteTools, previewFileWrite;
 import '../core/llm.dart' show CancelToken, kMaxImagesPerMessage;
 import '../core/models.dart';
 import '../core/native.dart' show NativeEvents;
+import '../core/scheduled_host.dart' show runTextsOf;
 import '../core/share_inbox.dart';
 import '../core/voice.dart';
 import '../l10n/app_localizations.dart';
@@ -202,16 +202,7 @@ class _ChatPageState extends State<ChatPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final l = L.of(context);
-    s.background.texts = RunTexts(
-      working: l.bgWorking,
-      workingDetail: l.bgWorkingDetail,
-      done: l.bgDone,
-      failed: l.bgFailed,
-      needsYou: l.bgNeedsYou,
-      runsChannel: l.bgChannelRuns,
-      repliesChannel: l.bgChannelReplies,
-      untitled: l.untitled,
-    );
+    s.background.texts = runTextsOf(l);
   }
 
   /// A tapped "reply ready" notification opens its chat (if it still exists).

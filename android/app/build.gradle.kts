@@ -89,6 +89,9 @@ dependencies {
     implementation("androidx.core:core:1.16.0")
     // Optional app lock: system BiometricPrompt (biometric or the phone's PIN / pattern / password).
     implementation("androidx.biometric:biometric:1.1.0")
+    // Scheduled tasks (Settings → Scheduled tasks): WorkManager, no exact alarms. Its manifest adds
+    // RECEIVE_BOOT_COMPLETED, WAKE_LOCK, ACCESS_NETWORK_STATE and FOREGROUND_SERVICE (reschedule after reboot).
+    implementation("androidx.work:work-runtime-ktx:2.10.5")
 }
 
 // Strip tool for arm64 .so files: on GitHub Actions the NDK's llvm-strip (belt and braces —

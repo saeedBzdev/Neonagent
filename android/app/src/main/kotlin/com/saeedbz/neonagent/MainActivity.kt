@@ -50,6 +50,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val voice by lazy { VoiceController(this) { name, args -> events?.invokeMethod(name, args) } }
     // Native -> Dart nudges ("shareReceived", "openChat").
     private var events: MethodChannel? = null
+    private var scheduled: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,6 +72,12 @@ class MainActivity : FlutterFragmentActivity() {
         super.onDestroy()
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        ScheduledRunner.detachMain(scheduled)
+        scheduled = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -87,6 +94,8 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         events = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "neonagent/events")
+        // Scheduled tasks run in this engine while the app is open (see ScheduledRunner).
+        scheduled = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "neonagent/scheduled").also { ScheduledRunner.attachMain(it) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "neonagent/native").setMethodCallHandler { call, result ->
             try {
                 handle(call, result)
@@ -122,6 +131,23 @@ class MainActivity : FlutterFragmentActivity() {
                 RunNotifications.ensureChannels(this, call.argument<String>("runsChannel") ?: "Runs", call.argument<String>("repliesChannel") ?: "Replies")
                 result.success(RunNotifications.post(this, call.argument<String>("chatId") ?: "", call.argument<String>("title") ?: "", call.argument<String>("text") ?: ""))
             }
+            "scheduleTask" -> result.success(
+                TaskScheduler.schedule(
+                    applicationContext,
+                    call.argument<String>("id") ?: "",
+                    call.argument<Boolean>("periodic") == true,
+                    (call.argument<Number>("delayMs") ?: 0).toLong(),
+                    (call.argument<Number>("periodMinutes") ?: 15).toLong(),
+                    call.argument<Boolean>("network") != false,
+                    call.argument<Boolean>("replace") != false,
+                )
+            )
+            "cancelTask" -> {
+                TaskScheduler.cancel(applicationContext, call.argument<String>("id") ?: "")
+                result.success(true)
+            }
+            "listScheduled" -> TaskScheduler.list(applicationContext) { result.success(it) }
+            "scheduledHandoff" -> ScheduledRunner.handoff { result.success(true) }
             "cancelChatNotice" -> {
                 RunNotifications.cancel(this, call.argument<String>("chatId") ?: "")
                 result.success(true)

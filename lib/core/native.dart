@@ -119,6 +119,21 @@ class NativeBridge {
 
   /// FLAG_SECURE: the app is blank in Recents and can't be captured.
   Future<void> setSecureScreen(bool on) => _call<bool>('setSecureScreen', {'on': on});
+
+  /// Scheduled tasks (WorkManager): enqueue one task's work ([WorkSpec.toArgs]). False if refused.
+  Future<bool> scheduleTask(Map<String, Object> args) async => (await _call<bool>('scheduleTask', args)) ?? false;
+
+  Future<void> cancelTask(String id) => _call<bool>('cancelTask', {'id': id});
+
+  /// The tasks' works: {id, state, next (epoch ms or 0)}.
+  Future<List<Map<String, dynamic>>> listScheduled() async {
+    final r = await _call<List>('listScheduled');
+    return [for (final e in r ?? const []) Map<String, dynamic>.from(e as Map)];
+  }
+
+  /// Before the app opens its database: stops a scheduled run that is going
+  /// on in the background (headless) and waits until it has let go of it.
+  Future<void> scheduledHandoff() => _call<bool>('scheduledHandoff');
 }
 
 /// Tracks native calls that cover the app with a system screen, so that

@@ -847,5 +847,136 @@
     }
   },
   "kbReferenced": "فایل‌های مرجع",
-  "backupKbNote": "فایل‌های دانش‌نامه تا ۸ مگابایت همراه متنشان ذخیره می‌شوند؛ بیشتر از آن فقط نامشان می‌آید و پس از بازیابی باید دوباره اضافه شوند."
+  "backupKbNote": "فایل‌های دانش‌نامه تا ۸ مگابایت همراه متنشان ذخیره می‌شوند؛ بیشتر از آن فقط نامشان می‌آید و پس از بازیابی باید دوباره اضافه شوند.",
+  "scheduledTasks": "کارهای زمان‌بندی‌شده",
+  "scheduledTasksSubtitle": "{count, plural, =0{هنوز کاری نیست} other{{count} کار}}",
+  "@scheduledTasksSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksIntro": "یک دستور را در زمان مشخص، بدون حضور شما، با پرسونای دلخواه اجرا کنید. هر کار گفتگوی خودش را دارد و نتیجهٔ هر اجرا به آن اضافه می‌شود. در این اجراها هیچ ابزاری خودکار تأیید نمی‌شود: ابزاری که اجازهٔ شما را لازم دارد اجرا نمی‌شود و اعلانی می‌گیرید تا در گفتگو ادامه دهید. زمان اجرا را اندروید تنظیم می‌کند و ممکن است چند دقیقه دیرتر باشد.",
+  "tasksEmpty": "هنوز کار زمان‌بندی‌شده‌ای نیست.",
+  "taskAdd": "کار جدید",
+  "taskEdit": "ویرایش کار",
+  "taskName": "نام",
+  "taskNameRequired": "یک نام بنویسید",
+  "taskPrompt": "دستور",
+  "taskPromptHint": "مثلاً: خلاصهٔ خبرهای فناوری امروز را بنویس",
+  "taskPromptRequired": "بنویسید ایجنت چه کند",
+  "taskSchedule": "زمان‌بندی",
+  "taskKind": "{kind, select, once{یک بار} interval{تکرار} daily{روزانه} weekly{هفتگی} other{{kind}}}",
+  "@taskKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "taskDate": "تاریخ",
+  "taskTime": "ساعت",
+  "taskEvery": "هر",
+  "taskDay": "روز",
+  "taskMinutes": "{count, plural, other{{count} دقیقه}}",
+  "@taskMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskHours": "{count, plural, other{{count} ساعت}}",
+  "@taskHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taskWeekday": "{day, select, d1{دوشنبه} d2{سه‌شنبه} d3{چهارشنبه} d4{پنج‌شنبه} d5{جمعه} d6{شنبه} d7{یکشنبه} other{{day}}}",
+  "@taskWeekday": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "taskSummaryOnce": "یک بار، {when}",
+  "@taskSummaryOnce": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "taskSummaryInterval": "هر {every}",
+  "@taskSummaryInterval": {
+    "placeholders": {
+      "every": {
+        "type": "String"
+      }
+    }
+  },
+  "taskSummaryDaily": "هر روز ساعت {time}",
+  "@taskSummaryDaily": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "taskSummaryWeekly": "هر {day} ساعت {time}",
+  "@taskSummaryWeekly": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "taskNetwork": "فقط با اتصال اینترنت",
+  "taskNetworkHint": "تا وصل شدن اینترنت صبر می‌کند.",
+  "taskUnattendedNote": "بدون حضور شما اجرا می‌شود: فقط ابزارهایی که بدون پرسش اجازه دارند اجرا می‌شوند و بقیه رد می‌شوند.",
+  "taskPastTime": "زمانی در آینده انتخاب کنید",
+  "taskScheduleFailed": "زمان‌بندی این کار ممکن نشد؛ خاموش ذخیره شد.",
+  "taskRunNow": "الان اجرا کن",
+  "taskRunStarted": "اجرا شروع شد؛ نتیجه در گفتگوی این کار است.",
+  "taskRunning": "در حال اجرا…",
+  "taskOpenChat": "گفتگوی نتیجه",
+  "taskDelete": "حذف کار",
+  "taskDeleteQ": "«{name}» حذف شود؟ گفتگوی نتیجه‌هایش می‌ماند.",
+  "@taskDeleteQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "taskNeverRun": "هنوز اجرا نشده",
+  "taskLastRun": "آخرین اجرا: {when} · {status}",
+  "@taskLastRun": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "taskStatus": "{status, select, ok{انجام شد} failed{ناموفق} needsApproval{منتظر تأیید شما} interrupted{متوقف شد} other{{status}}}",
+  "@taskStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "taskNeedsApprovalNotice": "اجازهٔ شما لازم است؛ برای ادامه گفتگو را باز کنید",
+  "taskEnabled": "روشن",
+  "backupTasksNote": "کارهای زمان‌بندی‌شده هم ذخیره می‌شوند و پس از بازیابی خاموش هستند تا خودتان روشنشان کنید."
 }

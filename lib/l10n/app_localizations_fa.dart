@@ -1768,4 +1768,196 @@ class LFa extends L {
   @override
   String get backupKbNote =>
       'فایل‌های دانش‌نامه تا ۸ مگابایت همراه متنشان ذخیره می‌شوند؛ بیشتر از آن فقط نامشان می‌آید و پس از بازیابی باید دوباره اضافه شوند.';
+
+  @override
+  String get scheduledTasks => 'کارهای زمان‌بندی‌شده';
+
+  @override
+  String scheduledTasksSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count کار',
+      zero: 'هنوز کاری نیست',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasksIntro =>
+      'یک دستور را در زمان مشخص، بدون حضور شما، با پرسونای دلخواه اجرا کنید. هر کار گفتگوی خودش را دارد و نتیجهٔ هر اجرا به آن اضافه می‌شود. در این اجراها هیچ ابزاری خودکار تأیید نمی‌شود: ابزاری که اجازهٔ شما را لازم دارد اجرا نمی‌شود و اعلانی می‌گیرید تا در گفتگو ادامه دهید. زمان اجرا را اندروید تنظیم می‌کند و ممکن است چند دقیقه دیرتر باشد.';
+
+  @override
+  String get tasksEmpty => 'هنوز کار زمان‌بندی‌شده‌ای نیست.';
+
+  @override
+  String get taskAdd => 'کار جدید';
+
+  @override
+  String get taskEdit => 'ویرایش کار';
+
+  @override
+  String get taskName => 'نام';
+
+  @override
+  String get taskNameRequired => 'یک نام بنویسید';
+
+  @override
+  String get taskPrompt => 'دستور';
+
+  @override
+  String get taskPromptHint => 'مثلاً: خلاصهٔ خبرهای فناوری امروز را بنویس';
+
+  @override
+  String get taskPromptRequired => 'بنویسید ایجنت چه کند';
+
+  @override
+  String get taskSchedule => 'زمان‌بندی';
+
+  @override
+  String taskKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'once': 'یک بار',
+      'interval': 'تکرار',
+      'daily': 'روزانه',
+      'weekly': 'هفتگی',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get taskDate => 'تاریخ';
+
+  @override
+  String get taskTime => 'ساعت';
+
+  @override
+  String get taskEvery => 'هر';
+
+  @override
+  String get taskDay => 'روز';
+
+  @override
+  String taskMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دقیقه',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String taskHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ساعت',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String taskWeekday(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'd1': 'دوشنبه',
+      'd2': 'سه‌شنبه',
+      'd3': 'چهارشنبه',
+      'd4': 'پنج‌شنبه',
+      'd5': 'جمعه',
+      'd6': 'شنبه',
+      'd7': 'یکشنبه',
+      'other': '$day',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String taskSummaryOnce(String when) {
+    return 'یک بار، $when';
+  }
+
+  @override
+  String taskSummaryInterval(String every) {
+    return 'هر $every';
+  }
+
+  @override
+  String taskSummaryDaily(String time) {
+    return 'هر روز ساعت $time';
+  }
+
+  @override
+  String taskSummaryWeekly(String day, String time) {
+    return 'هر $day ساعت $time';
+  }
+
+  @override
+  String get taskNetwork => 'فقط با اتصال اینترنت';
+
+  @override
+  String get taskNetworkHint => 'تا وصل شدن اینترنت صبر می‌کند.';
+
+  @override
+  String get taskUnattendedNote =>
+      'بدون حضور شما اجرا می‌شود: فقط ابزارهایی که بدون پرسش اجازه دارند اجرا می‌شوند و بقیه رد می‌شوند.';
+
+  @override
+  String get taskPastTime => 'زمانی در آینده انتخاب کنید';
+
+  @override
+  String get taskScheduleFailed =>
+      'زمان‌بندی این کار ممکن نشد؛ خاموش ذخیره شد.';
+
+  @override
+  String get taskRunNow => 'الان اجرا کن';
+
+  @override
+  String get taskRunStarted => 'اجرا شروع شد؛ نتیجه در گفتگوی این کار است.';
+
+  @override
+  String get taskRunning => 'در حال اجرا…';
+
+  @override
+  String get taskOpenChat => 'گفتگوی نتیجه';
+
+  @override
+  String get taskDelete => 'حذف کار';
+
+  @override
+  String taskDeleteQ(String name) {
+    return '«$name» حذف شود؟ گفتگوی نتیجه‌هایش می‌ماند.';
+  }
+
+  @override
+  String get taskNeverRun => 'هنوز اجرا نشده';
+
+  @override
+  String taskLastRun(String when, String status) {
+    return 'آخرین اجرا: $when · $status';
+  }
+
+  @override
+  String taskStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'ok': 'انجام شد',
+      'failed': 'ناموفق',
+      'needsApproval': 'منتظر تأیید شما',
+      'interrupted': 'متوقف شد',
+      'other': '$status',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get taskNeedsApprovalNotice =>
+      'اجازهٔ شما لازم است؛ برای ادامه گفتگو را باز کنید';
+
+  @override
+  String get taskEnabled => 'روشن';
+
+  @override
+  String get backupTasksNote =>
+      'کارهای زمان‌بندی‌شده هم ذخیره می‌شوند و پس از بازیابی خاموش هستند تا خودتان روشنشان کنید.';
 }

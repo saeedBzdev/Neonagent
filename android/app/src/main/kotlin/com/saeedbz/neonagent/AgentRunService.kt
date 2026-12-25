@@ -42,13 +42,13 @@ class AgentRunService : Service() {
         }
         instance = WeakReference(this)
         // stop() came in before Android delivered this start: leave right away.
-        if (!wanted) finishRun()
+        if (holders.isEmpty()) finishRun()
         return START_NOT_STICKY
     }
 
     /** Android 15+: the daily dataSync time budget ran out. */
     override fun onTimeout(startId: Int, fgsType: Int) {
-        wanted = false
+        holders.clear()
         finishRun()
     }
 
@@ -65,27 +65,33 @@ class AgentRunService : Service() {
     companion object {
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_TEXT = "text"
-        // All calls happen on the main thread (method channel and service callbacks).
-        private var wanted = false
+        /** Who keeps the service on: a run in the open app, or a scheduled task. */
+        const val HOLDER_APP = "app"
+        const val HOLDER_SCHEDULED = "scheduled"
+
+        // All calls happen on the main thread (method channel, worker on Dispatchers.Main, service callbacks).
+        private val holders = mutableSetOf<String>()
         private var instance: WeakReference<AgentRunService>? = null
 
-        /** Starts (or updates) the service. False when Android refuses it. */
-        fun start(ctx: Context, title: String, text: String): Boolean {
-            wanted = true
+        /** Starts (or updates) the service for [holder]. False when Android refuses it. */
+        fun start(ctx: Context, title: String, text: String, holder: String = HOLDER_APP): Boolean {
+            holders.add(holder)
             return try {
                 ContextCompat.startForegroundService(
                     ctx, Intent(ctx, AgentRunService::class.java).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_TEXT, text)
                 )
                 true
             } catch (e: Exception) {
-                wanted = false
+                // Not allowed now (e.g. Android 12+ from the background): the run goes on without it.
+                holders.remove(holder)
                 false
             }
         }
 
-        fun stop() {
-            wanted = false
-            instance?.get()?.finishRun()
+        /** [holder] is done; the service stops when nobody holds it. */
+        fun stop(holder: String = HOLDER_APP) {
+            holders.remove(holder)
+            if (holders.isEmpty()) instance?.get()?.finishRun()
         }
     }
 }
@@ -104,6 +110,13 @@ object RunNotifications {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(NotificationChannel(CH_RUNS, runsName, NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         nm.createNotificationChannel(NotificationChannel(CH_REPLIES, repliesName, NotificationManager.IMPORTANCE_DEFAULT))
+    }
+
+    /** Makes the channels (English names) only if the app never made them, e.g. a scheduled run before the first chat. */
+    fun ensureChannelsExist(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(CH_RUNS) == null || nm.getNotificationChannel(CH_REPLIES) == null) ensureChannels(ctx, "Running tasks", "Replies")
     }
 
     private fun openApp(ctx: Context, chatId: String?, req: Int): PendingIntent {

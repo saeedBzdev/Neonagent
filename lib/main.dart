@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/app_locale.dart';
 import 'core/app_state.dart';
 import 'core/native.dart';
+import 'core/scheduled_host.dart';
 import 'core/secrets.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/app_lock_gate.dart';
@@ -29,7 +30,14 @@ Future<void> main() async {
     LaunchGate<AppState>(
       init: () async {
         final state = AppState(secrets: SecureSecretStore());
+        // A scheduled task running in the background lets go of the database first.
+        try {
+          await const NativeBridge().scheduledHandoff();
+        } catch (_) {}
         await state.init(await const NativeBridge().filesDir());
+        // From now on scheduled tasks run here, and WorkManager matches the saved tasks.
+        attachScheduledHost(state);
+        unawaited(state.syncSchedules());
         // MCP servers connect in the background; a chat waits a few seconds for them at most.
         unawaited(state.mcp.ensureConnected());
         return state;
@@ -40,6 +48,14 @@ Future<void> main() async {
     ),
   );
   binding.allowFirstFrame();
+}
+
+/// Background entry point for a scheduled task while the app is closed
+/// (started by Kotlin `ScheduledRunner` in its own FlutterEngine, no UI).
+@pragma('vm:entry-point')
+Future<void> scheduledMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await runHeadlessScheduled();
 }
 
 class NeonAgentApp extends StatelessWidget {

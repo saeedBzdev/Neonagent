@@ -1784,4 +1784,199 @@ class LEn extends L {
   @override
   String get backupKbNote =>
       'Knowledge files are saved with their text up to 8 MB in total; beyond that only their names are saved, and you add them again after restoring.';
+
+  @override
+  String get scheduledTasks => 'Scheduled tasks';
+
+  @override
+  String scheduledTasksSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks',
+      one: '1 task',
+      zero: 'None yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasksIntro =>
+      'Run a prompt at a set time without you, with the persona you choose. Each task has its own chat and every run is added to it. Nothing is approved on its own in these runs: a tool that needs your permission is not run, and a notification asks you to continue in the chat. Android decides the exact moment, so a run may start a few minutes late.';
+
+  @override
+  String get tasksEmpty => 'No scheduled tasks yet.';
+
+  @override
+  String get taskAdd => 'New task';
+
+  @override
+  String get taskEdit => 'Edit task';
+
+  @override
+  String get taskName => 'Name';
+
+  @override
+  String get taskNameRequired => 'Enter a name';
+
+  @override
+  String get taskPrompt => 'Prompt';
+
+  @override
+  String get taskPromptHint => 'e.g. Summarise today\'s tech news';
+
+  @override
+  String get taskPromptRequired => 'Write what the agent should do';
+
+  @override
+  String get taskSchedule => 'Schedule';
+
+  @override
+  String taskKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'once': 'Once',
+      'interval': 'Repeat',
+      'daily': 'Daily',
+      'weekly': 'Weekly',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get taskDate => 'Date';
+
+  @override
+  String get taskTime => 'Time';
+
+  @override
+  String get taskEvery => 'Every';
+
+  @override
+  String get taskDay => 'Day';
+
+  @override
+  String taskMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String taskHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String taskWeekday(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'd1': 'Monday',
+      'd2': 'Tuesday',
+      'd3': 'Wednesday',
+      'd4': 'Thursday',
+      'd5': 'Friday',
+      'd6': 'Saturday',
+      'd7': 'Sunday',
+      'other': '$day',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String taskSummaryOnce(String when) {
+    return 'Once, $when';
+  }
+
+  @override
+  String taskSummaryInterval(String every) {
+    return 'Every $every';
+  }
+
+  @override
+  String taskSummaryDaily(String time) {
+    return 'Daily at $time';
+  }
+
+  @override
+  String taskSummaryWeekly(String day, String time) {
+    return 'Every $day at $time';
+  }
+
+  @override
+  String get taskNetwork => 'Only with an internet connection';
+
+  @override
+  String get taskNetworkHint => 'Waits until the phone is online.';
+
+  @override
+  String get taskUnattendedNote =>
+      'Runs without you: only tools allowed to run without asking are used; the rest are refused.';
+
+  @override
+  String get taskPastTime => 'Pick a time in the future';
+
+  @override
+  String get taskScheduleFailed =>
+      'This task could not be scheduled; it was saved switched off.';
+
+  @override
+  String get taskRunNow => 'Run now';
+
+  @override
+  String get taskRunStarted => 'Started; the result goes to this task\'s chat.';
+
+  @override
+  String get taskRunning => 'Running…';
+
+  @override
+  String get taskOpenChat => 'Result chat';
+
+  @override
+  String get taskDelete => 'Delete task';
+
+  @override
+  String taskDeleteQ(String name) {
+    return 'Delete “$name”? Its result chat stays.';
+  }
+
+  @override
+  String get taskNeverRun => 'Not run yet';
+
+  @override
+  String taskLastRun(String when, String status) {
+    return 'Last run: $when · $status';
+  }
+
+  @override
+  String taskStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'ok': 'Done',
+      'failed': 'Failed',
+      'needsApproval': 'Needs your approval',
+      'interrupted': 'Interrupted',
+      'other': '$status',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get taskNeedsApprovalNotice =>
+      'Needs your approval: open the chat to continue';
+
+  @override
+  String get taskEnabled => 'On';
+
+  @override
+  String get backupTasksNote =>
+      'Scheduled tasks are included; after restoring they are switched off until you turn them on.';
 }

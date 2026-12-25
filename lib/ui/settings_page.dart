@@ -10,6 +10,7 @@ import 'settings/memory_page.dart';
 import 'settings/permissions_page.dart';
 import 'settings/personas_page.dart';
 import 'settings/providers_page.dart';
+import 'settings/scheduled_tasks_page.dart';
 import 'settings/security_page.dart';
 import 'settings/settings_widgets.dart';
 import 'settings/ssh_hosts_page.dart';
@@ -25,6 +26,7 @@ export 'settings/memory_page.dart';
 export 'settings/permissions_page.dart';
 export 'settings/personas_page.dart';
 export 'settings/providers_page.dart';
+export 'settings/scheduled_tasks_page.dart';
 export 'settings/security_page.dart';
 export 'settings/settings_widgets.dart';
 export 'settings/ssh_hosts_page.dart';
@@ -125,6 +127,14 @@ class SettingsPage extends StatelessWidget {
                     subtitle: Text(l.toolPermissionsSubtitle),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(PermissionsPage(state: state)),
+                  ),
+                  ListTile(
+                    key: const ValueKey('settings-scheduled-tasks'),
+                    leading: const IconTile(Icons.alarm_rounded),
+                    title: Text(l.scheduledTasks),
+                    subtitle: Text(l.scheduledTasksSubtitle(state.tasks.items.length)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => push(ScheduledTasksPage(state: state)),
                   ),
                   ListTile(
                     key: const ValueKey('settings-tool-activity'),

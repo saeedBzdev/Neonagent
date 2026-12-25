@@ -90,6 +90,9 @@ class BackupPayload {
   /// when the total stayed under the size limit. Empty in older backups.
   final List<Map<String, dynamic>> kb;
 
+  /// `ScheduledTask.toJson` objects (imported switched off). Empty in older backups.
+  final List<Map<String, dynamic>> tasks;
+
   /// `AppSettings.toJson`.
   final Map<String, dynamic> settings;
   final List<Map<String, dynamic>> providers;
@@ -106,6 +109,7 @@ class BackupPayload {
     this.memory = const [],
     this.personas = const [],
     this.kb = const [],
+    this.tasks = const [],
     this.settings = const {},
     this.providers = const [],
     this.mcpServers = const [],
@@ -124,6 +128,7 @@ class BackupPayload {
     'memory': memory,
     if (personas.isNotEmpty) 'personas': personas,
     if (kb.isNotEmpty) 'kb': kb,
+    if (tasks.isNotEmpty) 'tasks': tasks,
     'settings': settings,
     'providers': providers,
     'mcpServers': mcpServers,
@@ -149,6 +154,7 @@ class BackupPayload {
       memory: _list(j['memory']),
       personas: _list(j['personas']),
       kb: _list(j['kb']),
+      tasks: _list(j['tasks']),
       settings: j['settings'] is Map ? Map<String, dynamic>.from(j['settings'] as Map) : const {},
       providers: _list(j['providers']),
       mcpServers: _list(j['mcpServers']),
