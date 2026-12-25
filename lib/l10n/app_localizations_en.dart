@@ -1010,4 +1010,122 @@ class LEn extends L {
 
   @override
   String get memoryOffInChat => 'Memory is off in this chat';
+
+  @override
+  String get backup => 'Backup';
+
+  @override
+  String get backupSubtitle => 'Encrypted export of chats, memory and settings';
+
+  @override
+  String get backupIntro =>
+      'Saved chats (with pins), memory and settings go into one .neonbak file, encrypted with a password you choose. Temporary chats are never included, and attached files stay on this phone.';
+
+  @override
+  String get backupExport => 'Export backup';
+
+  @override
+  String get backupImport => 'Import backup';
+
+  @override
+  String get backupIncludeSecrets => 'Include API keys and passwords';
+
+  @override
+  String get backupIncludeSecretsSub =>
+      'Off: API keys, MCP tokens and SSH credentials stay on this phone.';
+
+  @override
+  String get backupSecretsWarning =>
+      'The file will contain your API keys, MCP tokens and SSH passwords and keys. Anyone who learns its password can use them. Keep the file and its password safe.';
+
+  @override
+  String get backupIncludeSecretsConfirm => 'Include them';
+
+  @override
+  String get backupPassword => 'Password';
+
+  @override
+  String get backupPasswordRepeat => 'Repeat password';
+
+  @override
+  String backupPasswordShort(int min) {
+    return 'At least $min characters';
+  }
+
+  @override
+  String get backupPasswordMismatch => 'The passwords don’t match';
+
+  @override
+  String get backupPasswordNote => 'A forgotten password cannot be recovered.';
+
+  @override
+  String get backupEncrypting => 'Encrypting…';
+
+  @override
+  String get backupDecrypting => 'Decrypting…';
+
+  @override
+  String get backupSaved => 'Backup saved';
+
+  @override
+  String get backupExportFailed => 'Could not save the backup';
+
+  @override
+  String get backupErrNotBackup => 'This is not a Neon Agent backup file.';
+
+  @override
+  String get backupErrNewer =>
+      'This backup was made by a newer version of Neon Agent. Update the app and try again.';
+
+  @override
+  String get backupErrWrongPassword => 'Wrong password.';
+
+  @override
+  String get backupErrTampered =>
+      'The backup file is damaged or was changed, so it cannot be trusted.';
+
+  @override
+  String get backupErrRead => 'Could not read the file.';
+
+  @override
+  String backupFound(int chats, int memory) {
+    return 'Chats: $chats · Memory items: $memory';
+  }
+
+  @override
+  String get backupHasSecrets =>
+      'This file also contains API keys and passwords.';
+
+  @override
+  String get backupMerge => 'Merge';
+
+  @override
+  String get backupMergeSub =>
+      'Adds what is missing and skips anything already here.';
+
+  @override
+  String get backupReplace => 'Replace';
+
+  @override
+  String get backupReplaceSub =>
+      'Deletes the current chats, memory and settings and uses the backup’s.';
+
+  @override
+  String get backupReplaceConfirm =>
+      'Replace all chats, memory and settings on this phone with the backup? This cannot be undone.';
+
+  @override
+  String get backupImportSecretsAsk =>
+      'Also import the API keys and passwords in this file? They overwrite matching ones saved on this phone.';
+
+  @override
+  String get backupImportSecretsYes => 'Import keys';
+
+  @override
+  String get backupImportSecretsNo => 'Skip keys';
+
+  @override
+  String backupImported(int chats, int memory) {
+    return 'Imported: $chats chats, $memory memory items';
+  }
 }

@@ -395,5 +395,66 @@
   },
   "memoryNotAdded": "اضافه نشد: خالی، تکراری یا حافظه پر است.",
   "useMemory": "استفاده از حافظه در این گفتگو",
-  "memoryOffInChat": "حافظه در این گفتگو خاموش است"
+  "memoryOffInChat": "حافظه در این گفتگو خاموش است",
+  "backup": "پشتیبان‌گیری",
+  "backupSubtitle": "خروجی رمزگذاری‌شده از گفتگوها، حافظه و تنظیمات",
+  "backupIntro": "گفتگوهای ذخیره‌شده (با سنجاق‌ها)، حافظه و تنظیمات در یک فایل .neonbak ذخیره می‌شوند که با رمزی که خودتان انتخاب می‌کنید رمزگذاری شده است. گفتگوهای موقت هرگز در آن نیستند و فایل‌های پیوست روی همین گوشی می‌مانند.",
+  "backupExport": "ساخت نسخهٔ پشتیبان",
+  "backupImport": "بازیابی از نسخهٔ پشتیبان",
+  "backupIncludeSecrets": "همراه با کلیدهای API و گذرواژه‌ها",
+  "backupIncludeSecretsSub": "خاموش: کلیدهای API، توکن‌های MCP و اطلاعات ورود SSH روی همین گوشی می‌مانند.",
+  "backupSecretsWarning": "فایل شامل کلیدهای API، توکن‌های MCP و گذرواژه‌ها و کلیدهای SSH شما خواهد بود. هر کس رمز فایل را بداند می‌تواند از آن‌ها استفاده کند. فایل و رمزش را امن نگه دارید.",
+  "backupIncludeSecretsConfirm": "اضافه شوند",
+  "backupPassword": "رمز",
+  "backupPasswordRepeat": "تکرار رمز",
+  "backupPasswordShort": "دست‌کم {min} نویسه",
+  "@backupPasswordShort": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "backupPasswordMismatch": "دو رمز یکی نیستند",
+  "backupPasswordNote": "رمز فراموش‌شده را نمی‌توان بازیابی کرد.",
+  "backupEncrypting": "در حال رمزگذاری…",
+  "backupDecrypting": "در حال رمزگشایی…",
+  "backupSaved": "نسخهٔ پشتیبان ذخیره شد",
+  "backupExportFailed": "ذخیرهٔ نسخهٔ پشتیبان ممکن نشد",
+  "backupErrNotBackup": "این فایل نسخهٔ پشتیبان Neon Agent نیست.",
+  "backupErrNewer": "این نسخهٔ پشتیبان با نسخهٔ جدیدتری از Neon Agent ساخته شده است. برنامه را به‌روز کنید و دوباره امتحان کنید.",
+  "backupErrWrongPassword": "رمز اشتباه است.",
+  "backupErrTampered": "فایل پشتیبان آسیب دیده یا تغییر کرده است و قابل اعتماد نیست.",
+  "backupErrRead": "خواندن فایل ممکن نشد.",
+  "backupFound": "گفتگوها: {chats} · موارد حافظه: {memory}",
+  "@backupFound": {
+    "placeholders": {
+      "chats": {
+        "type": "int"
+      },
+      "memory": {
+        "type": "int"
+      }
+    }
+  },
+  "backupHasSecrets": "این فایل کلیدهای API و گذرواژه‌ها را هم دارد.",
+  "backupMerge": "ادغام",
+  "backupMergeSub": "موارد تازه اضافه می‌شوند و موارد موجود دست نمی‌خورند.",
+  "backupReplace": "جایگزینی",
+  "backupReplaceSub": "گفتگوها، حافظه و تنظیمات فعلی پاک می‌شوند و نسخهٔ پشتیبان جایشان را می‌گیرد.",
+  "backupReplaceConfirm": "همهٔ گفتگوها، حافظه و تنظیمات این گوشی با نسخهٔ پشتیبان جایگزین شوند؟ این کار برگشت‌پذیر نیست.",
+  "backupImportSecretsAsk": "کلیدهای API و گذرواژه‌های این فایل هم وارد شوند؟ جای کلیدهای هم‌نام ذخیره‌شده در این گوشی را می‌گیرند.",
+  "backupImportSecretsYes": "وارد کردن کلیدها",
+  "backupImportSecretsNo": "بدون کلیدها",
+  "backupImported": "وارد شد: {chats} گفتگو، {memory} مورد حافظه",
+  "@backupImported": {
+    "placeholders": {
+      "chats": {
+        "type": "int"
+      },
+      "memory": {
+        "type": "int"
+      }
+    }
+  }
 }

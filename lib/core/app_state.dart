@@ -18,6 +18,7 @@ import '../tools/video_tools.dart';
 import '../tools/web_tools.dart';
 import 'agent.dart';
 import 'artifacts.dart';
+import 'backup.dart';
 import 'background_runs.dart';
 import 'chat_search.dart';
 import 'llm.dart';
@@ -27,6 +28,7 @@ import 'models.dart';
 import 'native.dart';
 import 'permissions.dart';
 import 'secrets.dart';
+import 'version.dart';
 
 /// All tool names, in the order the settings screen lists them.
 const kToolNames = <String>[
@@ -514,6 +516,127 @@ class AppState extends ChangeNotifier {
 
   /// Called by `memory_save`, which is only offered in runs where memory is on.
   Future<bool> _saveMemoryFromAgent(String text) async => (await addMemory(text)) != null;
+
+  // ---------------------------------------------------------------- backup
+
+  /// Secret ids that belong to the current configuration (never `hive:key`).
+  List<String> _backupSecretIds() => [
+    for (final pc in providers) apiKeyId(pc.id),
+    for (final s in mcpServers) mcpSecretId(s.id),
+    for (final h in sshHosts) ...[sshSecretId(h.id), sshPassphraseId(h.id)],
+    kKeenableKeyId,
+    kBraveSearchKeyId,
+    kTavilyKeyId,
+  ];
+
+  /// What an export holds: saved chats (never the temporary one), pins,
+  /// memory items and settings. Secrets only when [includeSecrets].
+  Future<BackupPayload> buildBackup({bool includeSecrets = false}) async {
+    final secretValues = <String, String>{};
+    if (includeSecrets) {
+      for (final id in _backupSecretIds()) {
+        if (!isBackupSecretId(id)) continue;
+        final v = await secrets.read(id);
+        if (v != null && v.isNotEmpty) secretValues[id] = v;
+      }
+    }
+    return BackupPayload(
+      appVersion: kAppVersion,
+      chats: [
+        for (final c in chats.values)
+          if (!c.temporary) c.toJson(),
+      ],
+      memory: [for (final m in memory.items) m.toJson()],
+      settings: settings.toJson()..remove('notifAsked'),
+      providers: [for (final e in providers) e.toJson()],
+      mcpServers: [for (final e in mcpServers) e.toJson()],
+      sshHosts: [for (final e in sshHosts) e.toJson()],
+      secrets: secretValues,
+    );
+  }
+
+  /// Applies a decrypted backup. Merge adds chats, memory items and
+  /// providers / MCP servers / SSH hosts whose id is not here yet and keeps
+  /// the current settings. Replace swaps all of them for the backup's (the
+  /// open temporary chat is left alone). Secrets are written only when
+  /// [importSecrets] and the file has them.
+  Future<({int chats, int memory, int secrets})> applyBackup(BackupPayload b, {required bool replace, bool importSecrets = false}) async {
+    var addedChats = 0;
+    final incoming = <Chat>[];
+    for (final j in b.chats) {
+      try {
+        incoming.add(Chat.fromJson(j));
+      } catch (_) {}
+    }
+    List<T> parse<T>(List<Map<String, dynamic>> src, T Function(Map<String, dynamic>) f) {
+      final out = <T>[];
+      for (final j in src) {
+        try {
+          out.add(f(j));
+        } catch (_) {}
+      }
+      return out;
+    }
+
+    final inProviders = parse(b.providers, ProviderConfig.fromJson);
+    final inMcp = parse(b.mcpServers, McpServerConfig.fromJson);
+    final inSsh = parse(b.sshHosts, SshHost.fromJson);
+
+    if (replace) {
+      for (final id in chats.keys.toList()) {
+        running.remove(id)?.cancel();
+        _saveTimers.remove(id)?.cancel();
+      }
+      chats.clear();
+      await _chats.clear();
+      if (currentId != null && currentId != tempChat?.id) currentId = null;
+      final oldSecretIds = _backupSecretIds().toSet();
+      for (final s in mcpServers) {
+        mcp.forget(s.id);
+      }
+      providers = inProviders;
+      mcpServers = inMcp;
+      sshHosts = inSsh;
+      for (final id in oldSecretIds.difference(_backupSecretIds().toSet())) {
+        await secrets.delete(id);
+      }
+      final keepNotif = settings.notifAsked;
+      try {
+        settings = AppSettings.fromJson(b.settings)..notifAsked = keepNotif;
+      } catch (_) {}
+    } else {
+      bool has<T>(List<T> l, String id, String Function(T) idOf) => l.any((e) => idOf(e) == id);
+      providers = [...providers, for (final e in inProviders) if (!has(providers, e.id, (x) => x.id)) e];
+      mcpServers = [...mcpServers, for (final e in inMcp) if (!has(mcpServers, e.id, (x) => x.id)) e];
+      sshHosts = [...sshHosts, for (final e in inSsh) if (!has(sshHosts, e.id, (x) => x.id)) e];
+    }
+    for (final c in incoming) {
+      if (chats.containsKey(c.id)) continue;
+      chats[c.id] = c;
+      await _chats.put(c.id, jsonEncode(c.toJson()));
+      addedChats++;
+    }
+    final mem = <MemoryItem>[];
+    for (final j in b.memory) {
+      try {
+        mem.add(MemoryItem.fromJson(j));
+      } catch (_) {}
+    }
+    final addedMemory = await memory.importItems(mem, replace: replace);
+    var addedSecrets = 0;
+    if (importSecrets) {
+      for (final e in b.secrets.entries) {
+        if (!isBackupSecretId(e.key) || e.key == kDbKeyId) continue;
+        await secrets.write(e.key, e.value);
+        addedSecrets++;
+      }
+    }
+    await _cfg.put('providers', jsonEncode(providers.map((e) => e.toJson()).toList()));
+    await _cfg.put('mcp', jsonEncode(mcpServers.map((e) => e.toJson()).toList()));
+    await _cfg.put('ssh', jsonEncode(sshHosts.map((e) => e.toJson()).toList()));
+    await saveSettings();
+    return (chats: addedChats, memory: addedMemory, secrets: addedSecrets);
+  }
 
   Future<void> deleteChat(String id) async {
     running.remove(id)?.cancel();

@@ -999,4 +999,122 @@ class LFa extends L {
 
   @override
   String get memoryOffInChat => 'حافظه در این گفتگو خاموش است';
+
+  @override
+  String get backup => 'پشتیبان‌گیری';
+
+  @override
+  String get backupSubtitle => 'خروجی رمزگذاری‌شده از گفتگوها، حافظه و تنظیمات';
+
+  @override
+  String get backupIntro =>
+      'گفتگوهای ذخیره‌شده (با سنجاق‌ها)، حافظه و تنظیمات در یک فایل .neonbak ذخیره می‌شوند که با رمزی که خودتان انتخاب می‌کنید رمزگذاری شده است. گفتگوهای موقت هرگز در آن نیستند و فایل‌های پیوست روی همین گوشی می‌مانند.';
+
+  @override
+  String get backupExport => 'ساخت نسخهٔ پشتیبان';
+
+  @override
+  String get backupImport => 'بازیابی از نسخهٔ پشتیبان';
+
+  @override
+  String get backupIncludeSecrets => 'همراه با کلیدهای API و گذرواژه‌ها';
+
+  @override
+  String get backupIncludeSecretsSub =>
+      'خاموش: کلیدهای API، توکن‌های MCP و اطلاعات ورود SSH روی همین گوشی می‌مانند.';
+
+  @override
+  String get backupSecretsWarning =>
+      'فایل شامل کلیدهای API، توکن‌های MCP و گذرواژه‌ها و کلیدهای SSH شما خواهد بود. هر کس رمز فایل را بداند می‌تواند از آن‌ها استفاده کند. فایل و رمزش را امن نگه دارید.';
+
+  @override
+  String get backupIncludeSecretsConfirm => 'اضافه شوند';
+
+  @override
+  String get backupPassword => 'رمز';
+
+  @override
+  String get backupPasswordRepeat => 'تکرار رمز';
+
+  @override
+  String backupPasswordShort(int min) {
+    return 'دست‌کم $min نویسه';
+  }
+
+  @override
+  String get backupPasswordMismatch => 'دو رمز یکی نیستند';
+
+  @override
+  String get backupPasswordNote => 'رمز فراموش‌شده را نمی‌توان بازیابی کرد.';
+
+  @override
+  String get backupEncrypting => 'در حال رمزگذاری…';
+
+  @override
+  String get backupDecrypting => 'در حال رمزگشایی…';
+
+  @override
+  String get backupSaved => 'نسخهٔ پشتیبان ذخیره شد';
+
+  @override
+  String get backupExportFailed => 'ذخیرهٔ نسخهٔ پشتیبان ممکن نشد';
+
+  @override
+  String get backupErrNotBackup => 'این فایل نسخهٔ پشتیبان Neon Agent نیست.';
+
+  @override
+  String get backupErrNewer =>
+      'این نسخهٔ پشتیبان با نسخهٔ جدیدتری از Neon Agent ساخته شده است. برنامه را به‌روز کنید و دوباره امتحان کنید.';
+
+  @override
+  String get backupErrWrongPassword => 'رمز اشتباه است.';
+
+  @override
+  String get backupErrTampered =>
+      'فایل پشتیبان آسیب دیده یا تغییر کرده است و قابل اعتماد نیست.';
+
+  @override
+  String get backupErrRead => 'خواندن فایل ممکن نشد.';
+
+  @override
+  String backupFound(int chats, int memory) {
+    return 'گفتگوها: $chats · موارد حافظه: $memory';
+  }
+
+  @override
+  String get backupHasSecrets =>
+      'این فایل کلیدهای API و گذرواژه‌ها را هم دارد.';
+
+  @override
+  String get backupMerge => 'ادغام';
+
+  @override
+  String get backupMergeSub =>
+      'موارد تازه اضافه می‌شوند و موارد موجود دست نمی‌خورند.';
+
+  @override
+  String get backupReplace => 'جایگزینی';
+
+  @override
+  String get backupReplaceSub =>
+      'گفتگوها، حافظه و تنظیمات فعلی پاک می‌شوند و نسخهٔ پشتیبان جایشان را می‌گیرد.';
+
+  @override
+  String get backupReplaceConfirm =>
+      'همهٔ گفتگوها، حافظه و تنظیمات این گوشی با نسخهٔ پشتیبان جایگزین شوند؟ این کار برگشت‌پذیر نیست.';
+
+  @override
+  String get backupImportSecretsAsk =>
+      'کلیدهای API و گذرواژه‌های این فایل هم وارد شوند؟ جای کلیدهای هم‌نام ذخیره‌شده در این گوشی را می‌گیرند.';
+
+  @override
+  String get backupImportSecretsYes => 'وارد کردن کلیدها';
+
+  @override
+  String get backupImportSecretsNo => 'بدون کلیدها';
+
+  @override
+  String backupImported(int chats, int memory) {
+    return 'وارد شد: $chats گفتگو، $memory مورد حافظه';
+  }
 }

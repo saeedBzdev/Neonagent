@@ -101,6 +101,25 @@ class MemoryStore {
     await _box.clear();
   }
 
+  /// Adds items from a backup. [replace] first empties the store; otherwise
+  /// items whose id (or identical text) is already here are skipped. Stops
+  /// at [kMaxMemoryItems]. Returns how many were added.
+  Future<int> importItems(Iterable<MemoryItem> items, {bool replace = false}) async {
+    if (replace) await clear();
+    var added = 0;
+    for (final m in items) {
+      final t = cleanMemoryText(m.text);
+      if (t.isEmpty || _items.length >= kMaxMemoryItems) continue;
+      if (_items.any((e) => e.id == m.id || e.text.toLowerCase() == t.toLowerCase())) continue;
+      final item = MemoryItem(id: m.id, text: t, createdAt: m.createdAt, updatedAt: m.updatedAt);
+      _items.add(item);
+      await _box.put(item.id, jsonEncode(item.toJson()));
+      added++;
+    }
+    _items.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return added;
+  }
+
   /// The block added to the system prompt, or '' when there is nothing.
   String promptBlock() {
     if (_items.isEmpty) return '';

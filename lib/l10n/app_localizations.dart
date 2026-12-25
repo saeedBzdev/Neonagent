@@ -1797,6 +1797,210 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'حافظه در این گفتگو خاموش است'**
   String get memoryOffInChat;
+
+  /// No description provided for @backup.
+  ///
+  /// In fa, this message translates to:
+  /// **'پشتیبان‌گیری'**
+  String get backup;
+
+  /// No description provided for @backupSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'خروجی رمزگذاری‌شده از گفتگوها، حافظه و تنظیمات'**
+  String get backupSubtitle;
+
+  /// No description provided for @backupIntro.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگوهای ذخیره‌شده (با سنجاق‌ها)، حافظه و تنظیمات در یک فایل .neonbak ذخیره می‌شوند که با رمزی که خودتان انتخاب می‌کنید رمزگذاری شده است. گفتگوهای موقت هرگز در آن نیستند و فایل‌های پیوست روی همین گوشی می‌مانند.'**
+  String get backupIntro;
+
+  /// No description provided for @backupExport.
+  ///
+  /// In fa, this message translates to:
+  /// **'ساخت نسخهٔ پشتیبان'**
+  String get backupExport;
+
+  /// No description provided for @backupImport.
+  ///
+  /// In fa, this message translates to:
+  /// **'بازیابی از نسخهٔ پشتیبان'**
+  String get backupImport;
+
+  /// No description provided for @backupIncludeSecrets.
+  ///
+  /// In fa, this message translates to:
+  /// **'همراه با کلیدهای API و گذرواژه‌ها'**
+  String get backupIncludeSecrets;
+
+  /// No description provided for @backupIncludeSecretsSub.
+  ///
+  /// In fa, this message translates to:
+  /// **'خاموش: کلیدهای API، توکن‌های MCP و اطلاعات ورود SSH روی همین گوشی می‌مانند.'**
+  String get backupIncludeSecretsSub;
+
+  /// No description provided for @backupSecretsWarning.
+  ///
+  /// In fa, this message translates to:
+  /// **'فایل شامل کلیدهای API، توکن‌های MCP و گذرواژه‌ها و کلیدهای SSH شما خواهد بود. هر کس رمز فایل را بداند می‌تواند از آن‌ها استفاده کند. فایل و رمزش را امن نگه دارید.'**
+  String get backupSecretsWarning;
+
+  /// No description provided for @backupIncludeSecretsConfirm.
+  ///
+  /// In fa, this message translates to:
+  /// **'اضافه شوند'**
+  String get backupIncludeSecretsConfirm;
+
+  /// No description provided for @backupPassword.
+  ///
+  /// In fa, this message translates to:
+  /// **'رمز'**
+  String get backupPassword;
+
+  /// No description provided for @backupPasswordRepeat.
+  ///
+  /// In fa, this message translates to:
+  /// **'تکرار رمز'**
+  String get backupPasswordRepeat;
+
+  /// No description provided for @backupPasswordShort.
+  ///
+  /// In fa, this message translates to:
+  /// **'دست‌کم {min} نویسه'**
+  String backupPasswordShort(int min);
+
+  /// No description provided for @backupPasswordMismatch.
+  ///
+  /// In fa, this message translates to:
+  /// **'دو رمز یکی نیستند'**
+  String get backupPasswordMismatch;
+
+  /// No description provided for @backupPasswordNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'رمز فراموش‌شده را نمی‌توان بازیابی کرد.'**
+  String get backupPasswordNote;
+
+  /// No description provided for @backupEncrypting.
+  ///
+  /// In fa, this message translates to:
+  /// **'در حال رمزگذاری…'**
+  String get backupEncrypting;
+
+  /// No description provided for @backupDecrypting.
+  ///
+  /// In fa, this message translates to:
+  /// **'در حال رمزگشایی…'**
+  String get backupDecrypting;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In fa, this message translates to:
+  /// **'نسخهٔ پشتیبان ذخیره شد'**
+  String get backupSaved;
+
+  /// No description provided for @backupExportFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'ذخیرهٔ نسخهٔ پشتیبان ممکن نشد'**
+  String get backupExportFailed;
+
+  /// No description provided for @backupErrNotBackup.
+  ///
+  /// In fa, this message translates to:
+  /// **'این فایل نسخهٔ پشتیبان Neon Agent نیست.'**
+  String get backupErrNotBackup;
+
+  /// No description provided for @backupErrNewer.
+  ///
+  /// In fa, this message translates to:
+  /// **'این نسخهٔ پشتیبان با نسخهٔ جدیدتری از Neon Agent ساخته شده است. برنامه را به‌روز کنید و دوباره امتحان کنید.'**
+  String get backupErrNewer;
+
+  /// No description provided for @backupErrWrongPassword.
+  ///
+  /// In fa, this message translates to:
+  /// **'رمز اشتباه است.'**
+  String get backupErrWrongPassword;
+
+  /// No description provided for @backupErrTampered.
+  ///
+  /// In fa, this message translates to:
+  /// **'فایل پشتیبان آسیب دیده یا تغییر کرده است و قابل اعتماد نیست.'**
+  String get backupErrTampered;
+
+  /// No description provided for @backupErrRead.
+  ///
+  /// In fa, this message translates to:
+  /// **'خواندن فایل ممکن نشد.'**
+  String get backupErrRead;
+
+  /// No description provided for @backupFound.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگوها: {chats} · موارد حافظه: {memory}'**
+  String backupFound(int chats, int memory);
+
+  /// No description provided for @backupHasSecrets.
+  ///
+  /// In fa, this message translates to:
+  /// **'این فایل کلیدهای API و گذرواژه‌ها را هم دارد.'**
+  String get backupHasSecrets;
+
+  /// No description provided for @backupMerge.
+  ///
+  /// In fa, this message translates to:
+  /// **'ادغام'**
+  String get backupMerge;
+
+  /// No description provided for @backupMergeSub.
+  ///
+  /// In fa, this message translates to:
+  /// **'موارد تازه اضافه می‌شوند و موارد موجود دست نمی‌خورند.'**
+  String get backupMergeSub;
+
+  /// No description provided for @backupReplace.
+  ///
+  /// In fa, this message translates to:
+  /// **'جایگزینی'**
+  String get backupReplace;
+
+  /// No description provided for @backupReplaceSub.
+  ///
+  /// In fa, this message translates to:
+  /// **'گفتگوها، حافظه و تنظیمات فعلی پاک می‌شوند و نسخهٔ پشتیبان جایشان را می‌گیرد.'**
+  String get backupReplaceSub;
+
+  /// No description provided for @backupReplaceConfirm.
+  ///
+  /// In fa, this message translates to:
+  /// **'همهٔ گفتگوها، حافظه و تنظیمات این گوشی با نسخهٔ پشتیبان جایگزین شوند؟ این کار برگشت‌پذیر نیست.'**
+  String get backupReplaceConfirm;
+
+  /// No description provided for @backupImportSecretsAsk.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلیدهای API و گذرواژه‌های این فایل هم وارد شوند؟ جای کلیدهای هم‌نام ذخیره‌شده در این گوشی را می‌گیرند.'**
+  String get backupImportSecretsAsk;
+
+  /// No description provided for @backupImportSecretsYes.
+  ///
+  /// In fa, this message translates to:
+  /// **'وارد کردن کلیدها'**
+  String get backupImportSecretsYes;
+
+  /// No description provided for @backupImportSecretsNo.
+  ///
+  /// In fa, this message translates to:
+  /// **'بدون کلیدها'**
+  String get backupImportSecretsNo;
+
+  /// No description provided for @backupImported.
+  ///
+  /// In fa, this message translates to:
+  /// **'وارد شد: {chats} گفتگو، {memory} مورد حافظه'**
+  String backupImported(int chats, int memory);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

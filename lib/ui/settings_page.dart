@@ -4,6 +4,7 @@ import '../core/app_state.dart';
 import '../core/version.dart';
 import '../l10n/app_localizations.dart';
 import 'mcp_page.dart';
+import 'settings/backup_page.dart';
 import 'settings/image_gen_page.dart';
 import 'settings/memory_page.dart';
 import 'settings/permissions_page.dart';
@@ -14,6 +15,7 @@ import 'settings/web_search_page.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
+export 'settings/backup_page.dart';
 export 'settings/image_gen_page.dart';
 export 'settings/memory_page.dart';
 export 'settings/permissions_page.dart';
@@ -142,6 +144,14 @@ class SettingsPage extends StatelessWidget {
                     subtitle: Text(l.memorySubtitle(state.memory.items.length)),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(MemoryPage(state: state)),
+                  ),
+                  ListTile(
+                    key: const ValueKey('settings-backup'),
+                    leading: const IconTile(Icons.backup_outlined),
+                    title: Text(l.backup),
+                    subtitle: Text(l.backupSubtitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => push(BackupPage(state: state)),
                   ),
                   ListTile(
                     leading: const IconTile(Icons.notes_rounded),
