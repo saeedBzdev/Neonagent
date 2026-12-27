@@ -44,7 +44,8 @@ enum PermissionAnswer { deny, once, chat, always }
 Future<PermissionAnswer> askPermission(BuildContext context, ToolCallRec call, {CancelToken? cancel, FileDiff? diff}) async {
   if (cancel?.isCancelled ?? false) return PermissionAnswer.deny;
   FocusManager.instance.primaryFocus?.unfocus();
-  final high = isHighRisk(call.name);
+  // A browser click that may submit, pay or send is treated like a risky tool (delayed Allow).
+  final high = isHighRisk(call.name) || call.name == 'browser_submit';
   final fresh = needsFreshConsent(call.name);
   Route<dynamic>? route;
   var open = true;
@@ -147,7 +148,9 @@ class _PermissionSheetState extends State<PermissionSheet> {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                c.name.startsWith('mcp__') ? l.riskMcp : (widget.highRisk ? l.riskHigh : l.riskNormal),
+                c.name.startsWith('mcp__')
+                    ? l.riskMcp
+                    : (c.name == 'browser_submit' ? l.riskBrowserSubmit : (widget.highRisk ? l.riskHigh : l.riskNormal)),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: widget.highRisk ? pal.warning : pal.muted, fontSize: 13.5, height: 1.5),
               ),

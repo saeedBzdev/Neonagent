@@ -295,7 +295,7 @@ abstract class L {
   /// No description provided for @toolLabel.
   ///
   /// In fa, this message translates to:
-  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} memory_save{ذخیره در حافظه} kb_search{جستجوی دانش‌نامه} plan_update{برنامهٔ کار} other{{name}}}'**
+  /// **'{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} memory_save{ذخیره در حافظه} kb_search{جستجوی دانش‌نامه} plan_update{برنامهٔ کار} skill_load{خواندن مهارت} browser_open{باز کردن صفحه در مرورگر} browser_read{خواندن صفحهٔ مرورگر} browser_fill{پر کردن فرم} browser_click{کلیک در مرورگر} browser_submit{ارسال یا پرداخت در صفحه} other{{name}}}'**
   String toolLabel(String name);
 
   /// No description provided for @toolStatus.
@@ -3303,6 +3303,240 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'کارهای زمان‌بندی‌شده هم ذخیره می‌شوند و پس از بازیابی خاموش هستند تا خودتان روشنشان کنید.'**
   String get backupTasksNote;
+
+  /// No description provided for @contextTooLong.
+  ///
+  /// In fa, this message translates to:
+  /// **'این گفتگو برای این مدل (یا سطح رایگان آن) بیش از حد طولانی شده است. یک گفتگوی جدید شروع کنید یا مدلی با پنجرهٔ متن بزرگ‌تر انتخاب کنید.'**
+  String get contextTooLong;
+
+  /// No description provided for @switchModel.
+  ///
+  /// In fa, this message translates to:
+  /// **'تغییر مدل'**
+  String get switchModel;
+
+  /// No description provided for @riskBrowserSubmit.
+  ///
+  /// In fa, this message translates to:
+  /// **'این کلیک ممکن است فرمی را ارسال کند، پرداختی انجام دهد یا چیزی بفرستد. فقط اگر مطمئن هستید اجازه دهید.'**
+  String get riskBrowserSubmit;
+
+  /// No description provided for @skillsTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'مهارت‌ها'**
+  String get skillsTitle;
+
+  /// No description provided for @skillsSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'بسته‌های دستورالعمل SKILL.md برای ایجنت'**
+  String get skillsSubtitle;
+
+  /// No description provided for @skillsIntro.
+  ///
+  /// In fa, this message translates to:
+  /// **'مهارت یک فایل SKILL.md است (نام، توضیح کوتاه و متن دستورالعمل). از فایل، فایل zip یا نشانی https وارد کنید و برای هر پرسونا روشنش کنید. فقط نام و توضیح مهارت‌های روشن به مدل گفته می‌شود و مدل در صورت نیاز متن کامل را می‌خواند.'**
+  String get skillsIntro;
+
+  /// No description provided for @skillsForPersona.
+  ///
+  /// In fa, this message translates to:
+  /// **'مهارت‌های روشن برای پرسونا'**
+  String get skillsForPersona;
+
+  /// No description provided for @skillsEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز مهارتی وارد نشده است.'**
+  String get skillsEmpty;
+
+  /// No description provided for @skillImport.
+  ///
+  /// In fa, this message translates to:
+  /// **'وارد کردن'**
+  String get skillImport;
+
+  /// No description provided for @skillFromFile.
+  ///
+  /// In fa, this message translates to:
+  /// **'از فایل'**
+  String get skillFromFile;
+
+  /// No description provided for @skillFromFileHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'SKILL.md یا فایل zip شامل آن'**
+  String get skillFromFileHint;
+
+  /// No description provided for @skillFromUrl.
+  ///
+  /// In fa, this message translates to:
+  /// **'از نشانی اینترنتی (https)'**
+  String get skillFromUrl;
+
+  /// No description provided for @skillImported.
+  ///
+  /// In fa, this message translates to:
+  /// **'مهارت «{name}» وارد و روشن شد'**
+  String skillImported(String name);
+
+  /// No description provided for @skillImportFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'وارد کردن مهارت ممکن نشد'**
+  String get skillImportFailed;
+
+  /// No description provided for @skillImportError.
+  ///
+  /// In fa, this message translates to:
+  /// **'{kind, select, notSkill{این فایل SKILL.md معتبری نیست (سربرگ YAML با name و description لازم است)} badName{مهارت نام معتبری ندارد} noDescription{مهارت توضیح (description) ندارد} tooLarge{فایل بیش از حد بزرگ است (SKILL.md تا ۲۵۶ کیلوبایت، zip تا ۲ مگابایت)} badZip{فایل zip خوانده نشد یا امن نیست} noSkillInZip{در فایل zip هیچ SKILL.md پیدا نشد} badUrl{فقط نشانی https یک سایت عمومی پذیرفته می‌شود} network{دریافت فایل ممکن نشد} limit{سقف ۵۰ مهارت پر است} other{خطای ناشناخته}}'**
+  String skillImportError(String kind);
+
+  /// No description provided for @skillUntrustedNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'متن مهارت از منبع بیرونی است و قابل اعتماد فرض نمی‌شود: نمی‌تواند مجوز ابزاری بدهد یا تنظیمات را تغییر دهد.'**
+  String get skillUntrustedNote;
+
+  /// No description provided for @skillEnabled.
+  ///
+  /// In fa, this message translates to:
+  /// **'روشن برای این پرسونا'**
+  String get skillEnabled;
+
+  /// No description provided for @skillDelete.
+  ///
+  /// In fa, this message translates to:
+  /// **'حذف مهارت'**
+  String get skillDelete;
+
+  /// No description provided for @skillDeleteQ.
+  ///
+  /// In fa, this message translates to:
+  /// **'مهارت «{name}» از همهٔ پرسوناها حذف شود؟'**
+  String skillDeleteQ(String name);
+
+  /// No description provided for @skillsSecurityNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'مهارت‌ها روی همین گوشی ذخیره می‌شوند و در پشتیبان‌گیری هم می‌آیند. مدل متن مهارت را فقط با ابزار فقط‌خواندنی skill_load می‌بیند و آن را دادهٔ غیرقابل اعتماد می‌داند؛ هیچ مهارتی نمی‌تواند مجوز ابزار بدهد یا تأیید شما را دور بزند.'**
+  String get skillsSecurityNote;
+
+  /// No description provided for @browserTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'مرورگر ایجنت'**
+  String get browserTitle;
+
+  /// No description provided for @browserBack.
+  ///
+  /// In fa, this message translates to:
+  /// **'عقب'**
+  String get browserBack;
+
+  /// No description provided for @browserForward.
+  ///
+  /// In fa, this message translates to:
+  /// **'جلو'**
+  String get browserForward;
+
+  /// No description provided for @browserReload.
+  ///
+  /// In fa, this message translates to:
+  /// **'بارگذاری دوباره'**
+  String get browserReload;
+
+  /// No description provided for @browserAgentControl.
+  ///
+  /// In fa, this message translates to:
+  /// **'ایجنت این مرورگر را کنترل می‌کند و شما تماشا می‌کنید. برای ورود به حساب یا حل کپچا، کنترل را در دست بگیرید.'**
+  String get browserAgentControl;
+
+  /// No description provided for @browserUserControl.
+  ///
+  /// In fa, this message translates to:
+  /// **'کنترل دست شماست؛ ایجنت منتظر می‌ماند. رمز و شمارهٔ کارت را فقط خودتان وارد کنید؛ این مقادیر هرگز برای مدل فرستاده نمی‌شوند.'**
+  String get browserUserControl;
+
+  /// No description provided for @browserEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز صفحه‌ای باز نشده است. وقتی ایجنت صفحه‌ای باز کند اینجا دیده می‌شود.'**
+  String get browserEmpty;
+
+  /// No description provided for @browserTakeOver.
+  ///
+  /// In fa, this message translates to:
+  /// **'در دست گرفتن کنترل'**
+  String get browserTakeOver;
+
+  /// No description provided for @browserHandBack.
+  ///
+  /// In fa, this message translates to:
+  /// **'بازگرداندن کنترل به ایجنت'**
+  String get browserHandBack;
+
+  /// No description provided for @browserYouHaveControl.
+  ///
+  /// In fa, this message translates to:
+  /// **'کنترل دست شماست'**
+  String get browserYouHaveControl;
+
+  /// No description provided for @browserAgentControlShort.
+  ///
+  /// In fa, this message translates to:
+  /// **'ایجنت در حال مرور است'**
+  String get browserAgentControlShort;
+
+  /// No description provided for @browserWatch.
+  ///
+  /// In fa, this message translates to:
+  /// **'تماشا'**
+  String get browserWatch;
+
+  /// No description provided for @browserClose.
+  ///
+  /// In fa, this message translates to:
+  /// **'بستن صفحه'**
+  String get browserClose;
+
+  /// No description provided for @browserSettingsTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'مرورگر ایجنت'**
+  String get browserSettingsTitle;
+
+  /// No description provided for @browserSettingsNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'صفحه‌هایی که ایجنت باز می‌کند در مرورگر داخلی برنامه (WebView) اجرا می‌شوند. کوکی‌ها و دادهٔ سایت‌ها در حافظهٔ خصوصی همین برنامه روی گوشی می‌مانند و برنامه‌های دیگر به آن دسترسی ندارند؛ نئون ایجنت رمزگذاری جداگانه‌ای روی آن اضافه نمی‌کند.'**
+  String get browserSettingsNote;
+
+  /// No description provided for @browserClearData.
+  ///
+  /// In fa, this message translates to:
+  /// **'پاک کردن دادهٔ مرورگر'**
+  String get browserClearData;
+
+  /// No description provided for @browserClearDataQ.
+  ///
+  /// In fa, this message translates to:
+  /// **'همهٔ کوکی‌ها، حافظهٔ پنهان و دادهٔ سایت‌های مرورگر ایجنت پاک شود؟ از حساب‌هایی که در آن وارد شده‌اید خارج می‌شوید.'**
+  String get browserClearDataQ;
+
+  /// No description provided for @browserDataCleared.
+  ///
+  /// In fa, this message translates to:
+  /// **'دادهٔ مرورگر پاک شد'**
+  String get browserDataCleared;
+
+  /// No description provided for @browserClearFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'پاک کردن دادهٔ مرورگر ممکن نشد'**
+  String get browserClearFailed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

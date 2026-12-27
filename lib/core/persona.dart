@@ -20,6 +20,9 @@ const kMaxPersonaPromptChars = 8000;
 /// Longest persona name kept (characters).
 const kMaxPersonaNameChars = 40;
 
+/// Most skills one persona can have enabled.
+const kMaxPersonaSkills = 50;
+
 class Persona {
   final String id;
   String name;
@@ -44,6 +47,10 @@ class Persona {
   /// Sampling temperature (0–2). Null = the provider's default.
   double? temperature;
 
+  /// Ids of the imported skills enabled for this persona (see skills.dart).
+  /// Only their names and descriptions reach the system prompt.
+  Set<String> skills;
+
   Persona({
     String? id,
     required this.name,
@@ -53,7 +60,9 @@ class Persona {
     this.systemPrompt = '',
     this.allowedTools,
     this.temperature,
-  }) : id = id ?? newId();
+    Set<String>? skills,
+  }) : id = id ?? newId(),
+       skills = skills ?? <String>{};
 
   bool get isDefault => id == kDefaultPersonaId;
 
@@ -72,6 +81,7 @@ class Persona {
     systemPrompt: systemPrompt,
     allowedTools: allowedTools == null ? null : {...allowedTools!},
     temperature: temperature,
+    skills: {...skills},
   );
 
   /// Trims the user-typed fields and clamps the numbers (called on save).
@@ -85,6 +95,7 @@ class Persona {
     if (providerId != null && providerId!.isEmpty) providerId = null;
     final t = temperature;
     if (t != null) temperature = t.isNaN ? null : t.clamp(0.0, 2.0).toDouble();
+    if (skills.length > kMaxPersonaSkills) skills = skills.take(kMaxPersonaSkills).toSet();
   }
 
   Map<String, dynamic> toJson() => {
@@ -96,6 +107,7 @@ class Persona {
     if (systemPrompt.isNotEmpty) 'systemPrompt': systemPrompt,
     if (allowedTools != null) 'allowedTools': (allowedTools!.toList()..sort()),
     if (temperature != null) 'temperature': temperature,
+    if (skills.isNotEmpty) 'skills': (skills.toList()..sort()),
   };
 
   factory Persona.fromJson(Map<String, dynamic> j) {
@@ -103,6 +115,7 @@ class Persona {
     if (id is! String || id.isEmpty) throw const FormatException('persona id');
     final tools = j['allowedTools'];
     final temp = j['temperature'];
+    final sk = j['skills'];
     return Persona(
       id: id,
       name: j['name'] as String? ?? '',
@@ -112,6 +125,7 @@ class Persona {
       systemPrompt: j['systemPrompt'] as String? ?? '',
       allowedTools: tools is List ? {for (final t in tools) t.toString()} : null,
       temperature: temp is num ? temp.toDouble() : null,
+      skills: sk is List ? {for (final e in sk) if (e is String && e.isNotEmpty) e} : null,
     )..sanitize();
   }
 

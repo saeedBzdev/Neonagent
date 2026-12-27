@@ -142,6 +142,12 @@ class LEn extends L {
       'memory_save': 'Save to memory',
       'kb_search': 'Search knowledge',
       'plan_update': 'Plan',
+      'skill_load': 'Read skill',
+      'browser_open': 'Open in browser',
+      'browser_read': 'Read browser page',
+      'browser_fill': 'Fill a form field',
+      'browser_click': 'Click in browser',
+      'browser_submit': 'Submit or pay on a page',
       'other': '$name',
     });
     return '$_temp0';
@@ -1979,4 +1985,150 @@ class LEn extends L {
   @override
   String get backupTasksNote =>
       'Scheduled tasks are included; after restoring they are switched off until you turn them on.';
+
+  @override
+  String get contextTooLong =>
+      'This chat has grown too long for this model (or its free tier). Start a new chat, or switch to a model with a larger context window.';
+
+  @override
+  String get switchModel => 'Switch model';
+
+  @override
+  String get riskBrowserSubmit =>
+      'This click may submit a form, pay or send something. Allow it only if you are sure.';
+
+  @override
+  String get skillsTitle => 'Skills';
+
+  @override
+  String get skillsSubtitle => 'SKILL.md instruction packs for the agent';
+
+  @override
+  String get skillsIntro =>
+      'A skill is a SKILL.md file (a name, a short description and instructions). Import one from a file, a .zip or an https URL and turn it on per persona. Only the name and description of the skills that are on are given to the model; it reads the full text when it needs it.';
+
+  @override
+  String get skillsForPersona => 'Skills turned on for persona';
+
+  @override
+  String get skillsEmpty => 'No skills imported yet.';
+
+  @override
+  String get skillImport => 'Import';
+
+  @override
+  String get skillFromFile => 'From a file';
+
+  @override
+  String get skillFromFileHint => 'SKILL.md, or a .zip that contains one';
+
+  @override
+  String get skillFromUrl => 'From a URL (https)';
+
+  @override
+  String skillImported(String name) {
+    return 'Skill “$name” imported and turned on';
+  }
+
+  @override
+  String get skillImportFailed => 'The skill could not be imported';
+
+  @override
+  String skillImportError(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'notSkill': 'This is not a valid SKILL.md (it needs YAML front matter with name and description)',
+      'badName': 'The skill has no valid name',
+      'noDescription': 'The skill has no description',
+      'tooLarge':
+          'The file is too large (SKILL.md up to 256 KB, .zip up to 2 MB)',
+      'badZip': 'The .zip could not be read or is not safe',
+      'noSkillInZip': 'No SKILL.md was found in the .zip',
+      'badUrl': 'Only an https URL of a public site is accepted',
+      'network': 'The file could not be downloaded',
+      'limit': 'The 50-skill limit is reached',
+      'other': 'Unknown error',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get skillUntrustedNote =>
+      'Skill text comes from outside and is treated as untrusted: it cannot grant tool permissions or change settings.';
+
+  @override
+  String get skillEnabled => 'On for this persona';
+
+  @override
+  String get skillDelete => 'Delete skill';
+
+  @override
+  String skillDeleteQ(String name) {
+    return 'Delete the skill “$name” from all personas?';
+  }
+
+  @override
+  String get skillsSecurityNote =>
+      'Skills are stored on this phone and included in backups. The model sees a skill’s text only through the read-only skill_load tool, marked as untrusted; no skill can grant tool permissions or skip your approval.';
+
+  @override
+  String get browserTitle => 'Agent browser';
+
+  @override
+  String get browserBack => 'Back';
+
+  @override
+  String get browserForward => 'Forward';
+
+  @override
+  String get browserReload => 'Reload';
+
+  @override
+  String get browserAgentControl =>
+      'The agent is using this browser and you are watching. Take over to log in or solve a captcha.';
+
+  @override
+  String get browserUserControl =>
+      'You are in control; the agent waits. Type passwords and card numbers yourself only: their values are never sent to the model.';
+
+  @override
+  String get browserEmpty =>
+      'No page is open yet. When the agent opens one, it shows here.';
+
+  @override
+  String get browserTakeOver => 'Take over';
+
+  @override
+  String get browserHandBack => 'Hand back to the agent';
+
+  @override
+  String get browserYouHaveControl => 'You are in control';
+
+  @override
+  String get browserAgentControlShort => 'The agent is browsing';
+
+  @override
+  String get browserWatch => 'Watch';
+
+  @override
+  String get browserClose => 'Close page';
+
+  @override
+  String get browserSettingsTitle => 'Agent browser';
+
+  @override
+  String get browserSettingsNote =>
+      'Pages the agent opens run in the app’s own WebView. Their cookies and site data stay in this app’s private storage on the phone, out of reach of other apps; Neon Agent adds no extra encryption to them.';
+
+  @override
+  String get browserClearData => 'Clear browser data';
+
+  @override
+  String get browserClearDataQ =>
+      'Delete all cookies, cache and site data of the agent browser? You will be signed out of sites you logged in to there.';
+
+  @override
+  String get browserDataCleared => 'Browser data cleared';
+
+  @override
+  String get browserClearFailed => 'Browser data could not be cleared';
 }

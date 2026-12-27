@@ -30,6 +30,9 @@ IconData toolIcon(String name) {
     'datetime' => Icons.schedule,
     'memory_save' => Icons.psychology_alt_outlined,
     'kb_search' => Icons.menu_book_outlined,
+    'skill_load' => Icons.auto_stories_outlined,
+    'browser_open' || 'browser_read' || 'browser_fill' || 'browser_click' => Icons.public,
+    'browser_submit' => Icons.send_outlined,
     _ => Icons.description_outlined,
   };
 }

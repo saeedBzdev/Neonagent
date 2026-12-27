@@ -83,3 +83,23 @@ String _errorText(String body) {
   final t = body.trim();
   return t.length > 1500 ? '${t.substring(0, 1500)}…' : (t.isEmpty ? 'error' : t);
 }
+
+/// `ChatMessage.error` prefix for a request the model refused as too long
+/// for its context window (shown with "New chat" / "Switch model").
+const kContextTooLongError = 'context-too-long';
+
+final _contextLength = RegExp(
+  r'prompt is (too long|longer than)|longer than the free tier|context[ _-]?(length|window)|maximum context|'
+  r'context_length_exceeded|too many (input )?tokens|input (is )?too long|'
+  r"exceeds? the (maximum|max|model'?s?) (context|token|input)|reduce the length of the (messages|prompt)|"
+  r'request too large|request entity too large|payload too large|token limit',
+  caseSensitive: false,
+);
+
+/// A provider error that means "the request is longer than this model (or
+/// its free tier) accepts": a 400 / 413 / 422 (or no status) whose text
+/// says so. Rate limits and key errors never count.
+bool isContextLengthError(int? status, String message) {
+  if (status != null && !const {400, 413, 422}.contains(status)) return false;
+  return _contextLength.hasMatch(message);
+}

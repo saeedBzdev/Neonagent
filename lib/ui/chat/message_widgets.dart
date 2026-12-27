@@ -4,6 +4,7 @@ library;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/llm/api_errors.dart' show kContextTooLongError;
 import '../../core/models.dart';
 import '../../core/plan.dart';
 import '../../core/voice.dart';
@@ -131,8 +132,14 @@ class AssistantBlock extends StatelessWidget {
 
   /// This message's plan belongs to the run that is going now.
   final bool planLive;
+
+  /// Offered on a "prompt is too long" error: start a new chat / pick another model.
+  final VoidCallback? onNewChat;
+  final VoidCallback? onSwitchModel;
   const AssistantBlock({super.key, 
     this.planLive = false,
+    this.onNewChat,
+    this.onSwitchModel,
     this.tts,
     this.usageText,
     required this.msg,
@@ -201,7 +208,7 @@ class AssistantBlock extends StatelessWidget {
                 child: _TypingDots(label: msg.provider == null ? l.writing : '${msg.provider} · ${l.writing}'),
               ),
             ),
-          if (msg.error != null) _ErrorBox(error: msg.error!),
+          if (msg.error != null) _ErrorBox(error: msg.error!, onNewChat: onNewChat, onSwitchModel: onSwitchModel),
           if (!streaming && (msg.content.isNotEmpty || msg.error != null || msg.artifacts.isNotEmpty))
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -311,12 +318,15 @@ class _SmallAction extends StatelessWidget {
 
 class _ErrorBox extends StatelessWidget {
   final String error;
-  const _ErrorBox({required this.error});
+  final VoidCallback? onNewChat;
+  final VoidCallback? onSwitchModel;
+  const _ErrorBox({required this.error, this.onNewChat, this.onSwitchModel});
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
     final pal = context.pal;
     final text = switch (error) {
+      _ when error.startsWith(kContextTooLongError) => '${l.contextTooLong}\n\n${error.substring(kContextTooLongError.length).trim()}'.trim(),
       _ when error.startsWith('no-vision') => '${l.noVision}\n\n${error.substring('no-vision'.length).trim()}'.trim(),
       'stopped' => l.stopped,
       'max-steps' => l.maxStepsReached,
@@ -324,6 +334,7 @@ class _ErrorBox extends StatelessWidget {
       _ => '${l.errorPrefix}\n$error',
     };
     final soft = error == 'stopped';
+    final tooLong = error.startsWith(kContextTooLongError);
     if (soft) {
       return Padding(
         padding: const EdgeInsets.only(top: 6),
@@ -354,11 +365,38 @@ class _ErrorBox extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: ErrorDetailText(
-              text,
-              key: ValueKey(text),
-              collapsedLines: 14,
-              style: TextStyle(color: pal.text, fontSize: 14, height: 1.6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ErrorDetailText(
+                  text,
+                  key: ValueKey(text),
+                  collapsedLines: 14,
+                  style: TextStyle(color: pal.text, fontSize: 14, height: 1.6),
+                ),
+                if (tooLong && (onNewChat != null || onSwitchModel != null))
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      if (onNewChat != null)
+                        FilledButton.icon(
+                          key: const ValueKey('ctx-new-chat'),
+                          onPressed: onNewChat,
+                          icon: const Icon(Icons.add_comment_outlined, size: 18),
+                          label: Text(l.newChat),
+                        ),
+                      if (onSwitchModel != null)
+                        OutlinedButton.icon(
+                          key: const ValueKey('ctx-switch-model'),
+                          onPressed: onSwitchModel,
+                          icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                          label: Text(l.switchModel),
+                        ),
+                    ],
+                  ),
+              ],
             ),
           ),
         ],

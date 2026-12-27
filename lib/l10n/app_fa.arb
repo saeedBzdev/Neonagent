@@ -40,7 +40,7 @@
   "errorPrefix": "خطا در دریافت پاسخ:",
   "arguments": "ورودی",
   "result": "نتیجه",
-  "toolLabel": "{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} memory_save{ذخیره در حافظه} kb_search{جستجوی دانش‌نامه} plan_update{برنامهٔ کار} other{{name}}}",
+  "toolLabel": "{name, select, web_search{جستجوی وب} fetch_url{خواندن صفحهٔ وب} generate_image{ساخت تصویر} generate_video{ساخت ویدیو} file_list{فهرست فایل‌ها} file_read{خواندن فایل} file_write{نوشتن فایل} pick_file{انتخاب فایل از گوشی} save_file{ذخیره در گوشی} shell{اجرای دستور شل} ssh_run{اجرای دستور SSH} clipboard_read{خواندن کلیپ‌بورد} clipboard_write{نوشتن در کلیپ‌بورد} datetime{تاریخ و ساعت} phone_open_app{باز کردن برنامه} fetch_url_local{دسترسی به شبکهٔ محلی} memory_save{ذخیره در حافظه} kb_search{جستجوی دانش‌نامه} plan_update{برنامهٔ کار} skill_load{خواندن مهارت} browser_open{باز کردن صفحه در مرورگر} browser_read{خواندن صفحهٔ مرورگر} browser_fill{پر کردن فرم} browser_click{کلیک در مرورگر} browser_submit{ارسال یا پرداخت در صفحه} other{{name}}}",
   "@toolLabel": {
     "placeholders": {
       "name": {
@@ -978,5 +978,65 @@
   },
   "taskNeedsApprovalNotice": "اجازهٔ شما لازم است؛ برای ادامه گفتگو را باز کنید",
   "taskEnabled": "روشن",
-  "backupTasksNote": "کارهای زمان‌بندی‌شده هم ذخیره می‌شوند و پس از بازیابی خاموش هستند تا خودتان روشنشان کنید."
+  "backupTasksNote": "کارهای زمان‌بندی‌شده هم ذخیره می‌شوند و پس از بازیابی خاموش هستند تا خودتان روشنشان کنید.",
+  "contextTooLong": "این گفتگو برای این مدل (یا سطح رایگان آن) بیش از حد طولانی شده است. یک گفتگوی جدید شروع کنید یا مدلی با پنجرهٔ متن بزرگ‌تر انتخاب کنید.",
+  "switchModel": "تغییر مدل",
+  "riskBrowserSubmit": "این کلیک ممکن است فرمی را ارسال کند، پرداختی انجام دهد یا چیزی بفرستد. فقط اگر مطمئن هستید اجازه دهید.",
+  "skillsTitle": "مهارت‌ها",
+  "skillsSubtitle": "بسته‌های دستورالعمل SKILL.md برای ایجنت",
+  "skillsIntro": "مهارت یک فایل SKILL.md است (نام، توضیح کوتاه و متن دستورالعمل). از فایل، فایل zip یا نشانی https وارد کنید و برای هر پرسونا روشنش کنید. فقط نام و توضیح مهارت‌های روشن به مدل گفته می‌شود و مدل در صورت نیاز متن کامل را می‌خواند.",
+  "skillsForPersona": "مهارت‌های روشن برای پرسونا",
+  "skillsEmpty": "هنوز مهارتی وارد نشده است.",
+  "skillImport": "وارد کردن",
+  "skillFromFile": "از فایل",
+  "skillFromFileHint": "SKILL.md یا فایل zip شامل آن",
+  "skillFromUrl": "از نشانی اینترنتی (https)",
+  "skillImported": "مهارت «{name}» وارد و روشن شد",
+  "@skillImported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skillImportFailed": "وارد کردن مهارت ممکن نشد",
+  "skillImportError": "{kind, select, notSkill{این فایل SKILL.md معتبری نیست (سربرگ YAML با name و description لازم است)} badName{مهارت نام معتبری ندارد} noDescription{مهارت توضیح (description) ندارد} tooLarge{فایل بیش از حد بزرگ است (SKILL.md تا ۲۵۶ کیلوبایت، zip تا ۲ مگابایت)} badZip{فایل zip خوانده نشد یا امن نیست} noSkillInZip{در فایل zip هیچ SKILL.md پیدا نشد} badUrl{فقط نشانی https یک سایت عمومی پذیرفته می‌شود} network{دریافت فایل ممکن نشد} limit{سقف ۵۰ مهارت پر است} other{خطای ناشناخته}}",
+  "@skillImportError": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "skillUntrustedNote": "متن مهارت از منبع بیرونی است و قابل اعتماد فرض نمی‌شود: نمی‌تواند مجوز ابزاری بدهد یا تنظیمات را تغییر دهد.",
+  "skillEnabled": "روشن برای این پرسونا",
+  "skillDelete": "حذف مهارت",
+  "skillDeleteQ": "مهارت «{name}» از همهٔ پرسوناها حذف شود؟",
+  "@skillDeleteQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skillsSecurityNote": "مهارت‌ها روی همین گوشی ذخیره می‌شوند و در پشتیبان‌گیری هم می‌آیند. مدل متن مهارت را فقط با ابزار فقط‌خواندنی skill_load می‌بیند و آن را دادهٔ غیرقابل اعتماد می‌داند؛ هیچ مهارتی نمی‌تواند مجوز ابزار بدهد یا تأیید شما را دور بزند.",
+  "browserTitle": "مرورگر ایجنت",
+  "browserBack": "عقب",
+  "browserForward": "جلو",
+  "browserReload": "بارگذاری دوباره",
+  "browserAgentControl": "ایجنت این مرورگر را کنترل می‌کند و شما تماشا می‌کنید. برای ورود به حساب یا حل کپچا، کنترل را در دست بگیرید.",
+  "browserUserControl": "کنترل دست شماست؛ ایجنت منتظر می‌ماند. رمز و شمارهٔ کارت را فقط خودتان وارد کنید؛ این مقادیر هرگز برای مدل فرستاده نمی‌شوند.",
+  "browserEmpty": "هنوز صفحه‌ای باز نشده است. وقتی ایجنت صفحه‌ای باز کند اینجا دیده می‌شود.",
+  "browserTakeOver": "در دست گرفتن کنترل",
+  "browserHandBack": "بازگرداندن کنترل به ایجنت",
+  "browserYouHaveControl": "کنترل دست شماست",
+  "browserAgentControlShort": "ایجنت در حال مرور است",
+  "browserWatch": "تماشا",
+  "browserClose": "بستن صفحه",
+  "browserSettingsTitle": "مرورگر ایجنت",
+  "browserSettingsNote": "صفحه‌هایی که ایجنت باز می‌کند در مرورگر داخلی برنامه (WebView) اجرا می‌شوند. کوکی‌ها و دادهٔ سایت‌ها در حافظهٔ خصوصی همین برنامه روی گوشی می‌مانند و برنامه‌های دیگر به آن دسترسی ندارند؛ نئون ایجنت رمزگذاری جداگانه‌ای روی آن اضافه نمی‌کند.",
+  "browserClearData": "پاک کردن دادهٔ مرورگر",
+  "browserClearDataQ": "همهٔ کوکی‌ها، حافظهٔ پنهان و دادهٔ سایت‌های مرورگر ایجنت پاک شود؟ از حساب‌هایی که در آن وارد شده‌اید خارج می‌شوید.",
+  "browserDataCleared": "دادهٔ مرورگر پاک شد",
+  "browserClearFailed": "پاک کردن دادهٔ مرورگر ممکن نشد"
 }

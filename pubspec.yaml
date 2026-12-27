@@ -1,7 +1,7 @@
 name: neonagent
 description: "Neon Agent - lightweight personal Android AI agent"
 publish_to: 'none'
-version: 0.2.0+13
+version: 0.2.1+14
 
 environment:
   sdk: ^3.14.0
@@ -23,6 +23,8 @@ dependencies:
   path: ^1.9.0
   flutter_markdown_plus: ^1.1.0
   webview_flutter: ^4.14.1
+  # Android-only WebView settings for the agent browser (file/content access off, mixed content never).
+  webview_flutter_android: ^4.14.1
   markdown: ^7.4.0
   video_player: ^2.14.1
   flutter_math_fork: ^0.7.4

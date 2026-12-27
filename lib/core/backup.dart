@@ -1,5 +1,5 @@
 /// Encrypted local backup (`.neonbak`): saved chats (with pins), memory
-/// items and settings; API keys, MCP tokens and SSH credentials only when
+/// items, personas, skills and settings; API keys, MCP tokens and SSH credentials only when
 /// the user explicitly asks for them.
 ///
 /// File layout (all integers big-endian):
@@ -93,6 +93,9 @@ class BackupPayload {
   /// `ScheduledTask.toJson` objects (imported switched off). Empty in older backups.
   final List<Map<String, dynamic>> tasks;
 
+  /// Imported skills (`Skill.toJson`). Empty in older backups.
+  final List<Map<String, dynamic>> skills;
+
   /// `AppSettings.toJson`.
   final Map<String, dynamic> settings;
   final List<Map<String, dynamic>> providers;
@@ -110,6 +113,7 @@ class BackupPayload {
     this.personas = const [],
     this.kb = const [],
     this.tasks = const [],
+    this.skills = const [],
     this.settings = const {},
     this.providers = const [],
     this.mcpServers = const [],
@@ -129,6 +133,7 @@ class BackupPayload {
     if (personas.isNotEmpty) 'personas': personas,
     if (kb.isNotEmpty) 'kb': kb,
     if (tasks.isNotEmpty) 'tasks': tasks,
+    if (skills.isNotEmpty) 'skills': skills,
     'settings': settings,
     'providers': providers,
     'mcpServers': mcpServers,
@@ -155,6 +160,7 @@ class BackupPayload {
       personas: _list(j['personas']),
       kb: _list(j['kb']),
       tasks: _list(j['tasks']),
+      skills: _list(j['skills']),
       settings: j['settings'] is Map ? Map<String, dynamic>.from(j['settings'] as Map) : const {},
       providers: _list(j['providers']),
       mcpServers: _list(j['mcpServers']),

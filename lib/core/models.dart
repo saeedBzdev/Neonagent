@@ -529,7 +529,10 @@ const kFetchLocalTool = 'fetch_url_local';
 /// "always allow". Every call is shown to the user with its exact arguments.
 /// `memory_save` writes text that later chats treat as context: a prompt
 /// injection must never get it saved silently.
-bool needsFreshConsent(String tool) => isHighRisk(tool) || tool.startsWith('phone_') || tool == kFetchLocalTool || tool == 'memory_save';
+/// `browser_submit` is the question asked before a browser click that may
+/// submit a form, pay or send: always asked, never remembered.
+bool needsFreshConsent(String tool) =>
+    isHighRisk(tool) || tool.startsWith('phone_') || tool == kFetchLocalTool || tool == 'memory_save' || tool == 'browser_submit';
 
 class SshHost {
   final String id;
@@ -664,7 +667,9 @@ class AppSettings {
   /// URLs (`kb_search` only reads files the user pinned for the model)
   /// run without asking unless the user changed them; everything else
   /// (including `file_read` and `fetch_url`) asks first.
-  static const lowRiskTools = {'web_search', 'datetime', 'file_list', 'kb_search'};
+  /// `skill_load` only returns the text of a skill the user imported and
+  /// enabled (labelled untrusted); it changes nothing.
+  static const lowRiskTools = {'web_search', 'datetime', 'file_list', 'kb_search', 'skill_load'};
 
   /// The policy for [tool]. A stored "allow" never applies to a tool that
   /// [needsFreshConsent] (it may predate that rule): such tools always ask.

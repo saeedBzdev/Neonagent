@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:http/http.dart' as http;
 
@@ -98,41 +99,66 @@ class Agent {
     ];
     final byName = {for (final t in toolList) t.name: t};
     final schemas = [for (final t in toolList) t.schema];
+    // The tool list is sent with every request: its size comes off the budget.
+    final schemaTokens = estimateTokens(schemas);
+    var budget = kContextBudgetTokens;
     for (var step = 0; step < maxSteps; step++) {
       final msg = ChatMessage(role: 'assistant');
       chat.messages.add(msg);
       onTurnMessage(msg);
       onUpdate();
-      TurnResult r;
-      final wire = toWire(systemPrompt, chat.messages.sublist(0, chat.messages.length - 1), workspace: workspace?.call());
-      try {
-        r = await pool.complete(
-          messages: wire,
-          tools: schemas,
-          cancel: cancel,
-          preferProvider: model.providerId,
-          model: model.model,
-          temperature: model.temperature,
-          onDelta: (acc, provider) {
-            msg.content = acc.content.toString();
-            msg.reasoning = acc.reasoning.toString();
-            msg.provider = provider;
-            onUpdate();
-          },
+      late TurnResult r;
+      List<Map<String, dynamic>> wire = const [];
+      for (var attempt = 0; ; attempt++) {
+        // Old file contents and long tool results are stubbed, older turns
+        // compacted, so the request stays inside the model's context.
+        wire = compactWire(
+          toWire(systemPrompt, chat.messages.sublist(0, chat.messages.length - 1), workspace: workspace?.call()),
+          budgetTokens: max(4000, budget - schemaTokens),
         );
-      } on CancelledException {
-        msg.error = 'stopped';
-        onUpdate();
-        return;
-      } on ProviderError catch (e) {
-        // A model without vision answers image parts with a 4xx; say so plainly.
-        msg.error = wireHasImages(wire) && isVisionRejection(e.status, e.message) ? 'no-vision\n${e.message}' : e.message;
-        onUpdate();
-        return;
-      } catch (e) {
-        msg.error = e.toString();
-        onUpdate();
-        return;
+        try {
+          r = await pool.complete(
+            messages: wire,
+            tools: schemas,
+            cancel: cancel,
+            preferProvider: model.providerId,
+            model: model.model,
+            temperature: model.temperature,
+            onDelta: (acc, provider) {
+              msg.content = acc.content.toString();
+              msg.reasoning = acc.reasoning.toString();
+              msg.provider = provider;
+              onUpdate();
+            },
+          );
+          break;
+        } on CancelledException {
+          msg.error = 'stopped';
+          onUpdate();
+          return;
+        } on ProviderError catch (e) {
+          final tooLong = isContextLengthError(e.status, e.message);
+          if (tooLong && attempt == 0 && budget > kContextRetryBudgetTokens) {
+            // "Prompt is too long": try once more with a much smaller request
+            // (kept for the rest of this run).
+            budget = kContextRetryBudgetTokens;
+            msg
+              ..content = ''
+              ..reasoning = '';
+            onUpdate();
+            continue;
+          }
+          // A model without vision answers image parts with a 4xx; say so plainly.
+          msg.error = tooLong
+              ? '$kContextTooLongError\n${e.message}'
+              : (wireHasImages(wire) && isVisionRejection(e.status, e.message) ? 'no-vision\n${e.message}' : e.message);
+          onUpdate();
+          return;
+        } catch (e) {
+          msg.error = e.toString();
+          onUpdate();
+          return;
+        }
       }
       msg.content = r.content;
       msg.reasoning = r.reasoning;

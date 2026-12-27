@@ -19,6 +19,7 @@ import 'chat/usage_view.dart';
 import 'chat/message_widgets.dart';
 import 'chat/persona_picker.dart';
 import 'chat/welcome.dart';
+import 'browser_page.dart';
 import 'composer.dart';
 import 'motion.dart';
 import 'permission_sheet.dart';
@@ -276,6 +277,15 @@ class _ChatPageState extends State<ChatPage> {
     }
   }
 
+  Future<void> _newChat() async {
+    Haptics.tap();
+    if (!await leaveTempChatOk(context, s) || !mounted) return;
+    s.openChat(null);
+  }
+
+  /// Providers and their models: the order decides which model answers.
+  void _switchModel() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProvidersPage(state: s)));
+
   void _openSettings() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsPage(state: s)));
 
   @override
@@ -423,12 +433,20 @@ class _ChatPageState extends State<ChatPage> {
                                           canRegenerate: isLast && !s.isRunning,
                                           onRegenerate: () => s.regenerate(defaultPrompt: l.defaultSystemPrompt),
                                           onExport: () => showExportSheet(context, s, chat, only: m),
+                                          onNewChat: isLast && !s.isRunning ? _newChat : null,
+                                          onSwitchModel: isLast && !s.isRunning ? _switchModel : null,
                                         ),
                                 );
                               },
                             );
                           },
                         ),
+                ),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: kContentWidth + 24),
+                    child: BrowserBar(session: s.browser),
+                  ),
                 ),
                 Center(
                   child: ConstrainedBox(

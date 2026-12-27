@@ -5,6 +5,7 @@ library;
 
 export 'llm/api_errors.dart';
 export 'llm/cancel_token.dart';
+export 'llm/context_compact.dart';
 export 'llm/models_api.dart';
 export 'llm/provider_adapt.dart';
 export 'llm/provider_pool.dart';

@@ -79,8 +79,10 @@ const kUnattendedRefusal =
     'denied: this is an unattended scheduled run and this tool needs the user\'s approval, so it was not run. '
     'Finish without it and tell the user they can open this chat and ask again to approve it.';
 
-/// Tools that open a system screen: never in an unattended run, whatever their policy.
-const kUnattendedBlockedTools = {'pick_file', 'save_file'};
+/// Tools that open a system screen or drive the in-app browser (which the
+/// user must be able to watch and confirm): never in an unattended run,
+/// whatever their policy.
+const kUnattendedBlockedTools = {'pick_file', 'save_file', 'browser_open', 'browser_read', 'browser_fill', 'browser_click'};
 
 /// Whether [tool] may run in an unattended run: only tools set to run
 /// without asking ("always allow", or a low-risk default), never one that

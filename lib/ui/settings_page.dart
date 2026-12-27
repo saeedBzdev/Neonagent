@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_state.dart';
 import '../core/version.dart';
 import '../l10n/app_localizations.dart';
+import 'chat/dialogs.dart' show confirm;
 import 'mcp_page.dart';
 import 'settings/backup_page.dart';
 import 'settings/image_gen_page.dart';
@@ -12,11 +13,13 @@ import 'settings/personas_page.dart';
 import 'settings/providers_page.dart';
 import 'settings/scheduled_tasks_page.dart';
 import 'settings/security_page.dart';
+import 'settings/skills_page.dart';
 import 'settings/settings_widgets.dart';
 import 'settings/ssh_hosts_page.dart';
 import 'settings/tool_activity_page.dart';
 import 'settings/usage_page.dart';
 import 'settings/web_search_page.dart';
+import 'motion.dart' show showToast;
 import 'theme.dart';
 import 'tokens.dart';
 
@@ -28,6 +31,7 @@ export 'settings/personas_page.dart';
 export 'settings/providers_page.dart';
 export 'settings/scheduled_tasks_page.dart';
 export 'settings/security_page.dart';
+export 'settings/skills_page.dart';
 export 'settings/settings_widgets.dart';
 export 'settings/ssh_hosts_page.dart';
 export 'settings/usage_page.dart';
@@ -129,6 +133,14 @@ class SettingsPage extends StatelessWidget {
                     onTap: () => push(PermissionsPage(state: state)),
                   ),
                   ListTile(
+                    key: const ValueKey('settings-skills'),
+                    leading: const IconTile(Icons.auto_stories_outlined),
+                    title: Text(l.skillsTitle),
+                    subtitle: Text(l.skillsSubtitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => push(SkillsPage(state: state, personaId: state.activePersona.id)),
+                  ),
+                  ListTile(
                     key: const ValueKey('settings-scheduled-tasks'),
                     leading: const IconTile(Icons.alarm_rounded),
                     title: Text(l.scheduledTasks),
@@ -161,6 +173,30 @@ class SettingsPage extends StatelessWidget {
                     subtitle: Text(l.sshHostsSubtitle(state.sshHosts.length)),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(SshHostsPage(state: state)),
+                  ),
+                ],
+              ),
+              SectionTitle(l.browserSettingsTitle),
+              SettingsGroup(
+                children: [
+                  ListTile(
+                    leading: const IconTile(Icons.public),
+                    title: Text(l.browserSettingsTitle),
+                    subtitle: Text(l.browserSettingsNote),
+                  ),
+                  ListTile(
+                    key: const ValueKey('settings-clear-browser'),
+                    leading: const IconTile(Icons.cleaning_services_outlined),
+                    title: Text(l.browserClearData),
+                    onTap: () async {
+                      if (!await confirm(context, l.browserClearDataQ, l.browserClearData)) return;
+                      try {
+                        await state.clearBrowserData();
+                        if (context.mounted) showToast(context, Icons.check_circle_outline, l.browserDataCleared);
+                      } catch (_) {
+                        if (context.mounted) showToast(context, Icons.error_outline_rounded, l.browserClearFailed);
+                      }
+                    },
                   ),
                 ],
               ),

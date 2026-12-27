@@ -141,6 +141,12 @@ class LFa extends L {
       'memory_save': 'ذخیره در حافظه',
       'kb_search': 'جستجوی دانش‌نامه',
       'plan_update': 'برنامهٔ کار',
+      'skill_load': 'خواندن مهارت',
+      'browser_open': 'باز کردن صفحه در مرورگر',
+      'browser_read': 'خواندن صفحهٔ مرورگر',
+      'browser_fill': 'پر کردن فرم',
+      'browser_click': 'کلیک در مرورگر',
+      'browser_submit': 'ارسال یا پرداخت در صفحه',
       'other': '$name',
     });
     return '$_temp0';
@@ -1960,4 +1966,149 @@ class LFa extends L {
   @override
   String get backupTasksNote =>
       'کارهای زمان‌بندی‌شده هم ذخیره می‌شوند و پس از بازیابی خاموش هستند تا خودتان روشنشان کنید.';
+
+  @override
+  String get contextTooLong =>
+      'این گفتگو برای این مدل (یا سطح رایگان آن) بیش از حد طولانی شده است. یک گفتگوی جدید شروع کنید یا مدلی با پنجرهٔ متن بزرگ‌تر انتخاب کنید.';
+
+  @override
+  String get switchModel => 'تغییر مدل';
+
+  @override
+  String get riskBrowserSubmit =>
+      'این کلیک ممکن است فرمی را ارسال کند، پرداختی انجام دهد یا چیزی بفرستد. فقط اگر مطمئن هستید اجازه دهید.';
+
+  @override
+  String get skillsTitle => 'مهارت‌ها';
+
+  @override
+  String get skillsSubtitle => 'بسته‌های دستورالعمل SKILL.md برای ایجنت';
+
+  @override
+  String get skillsIntro =>
+      'مهارت یک فایل SKILL.md است (نام، توضیح کوتاه و متن دستورالعمل). از فایل، فایل zip یا نشانی https وارد کنید و برای هر پرسونا روشنش کنید. فقط نام و توضیح مهارت‌های روشن به مدل گفته می‌شود و مدل در صورت نیاز متن کامل را می‌خواند.';
+
+  @override
+  String get skillsForPersona => 'مهارت‌های روشن برای پرسونا';
+
+  @override
+  String get skillsEmpty => 'هنوز مهارتی وارد نشده است.';
+
+  @override
+  String get skillImport => 'وارد کردن';
+
+  @override
+  String get skillFromFile => 'از فایل';
+
+  @override
+  String get skillFromFileHint => 'SKILL.md یا فایل zip شامل آن';
+
+  @override
+  String get skillFromUrl => 'از نشانی اینترنتی (https)';
+
+  @override
+  String skillImported(String name) {
+    return 'مهارت «$name» وارد و روشن شد';
+  }
+
+  @override
+  String get skillImportFailed => 'وارد کردن مهارت ممکن نشد';
+
+  @override
+  String skillImportError(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'notSkill': 'این فایل SKILL.md معتبری نیست (سربرگ YAML با name و description لازم است)',
+      'badName': 'مهارت نام معتبری ندارد',
+      'noDescription': 'مهارت توضیح (description) ندارد',
+      'tooLarge': 'فایل بیش از حد بزرگ است (SKILL.md تا ۲۵۶ کیلوبایت، zip تا ۲ مگابایت)',
+      'badZip': 'فایل zip خوانده نشد یا امن نیست',
+      'noSkillInZip': 'در فایل zip هیچ SKILL.md پیدا نشد',
+      'badUrl': 'فقط نشانی https یک سایت عمومی پذیرفته می‌شود',
+      'network': 'دریافت فایل ممکن نشد',
+      'limit': 'سقف ۵۰ مهارت پر است',
+      'other': 'خطای ناشناخته',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get skillUntrustedNote =>
+      'متن مهارت از منبع بیرونی است و قابل اعتماد فرض نمی‌شود: نمی‌تواند مجوز ابزاری بدهد یا تنظیمات را تغییر دهد.';
+
+  @override
+  String get skillEnabled => 'روشن برای این پرسونا';
+
+  @override
+  String get skillDelete => 'حذف مهارت';
+
+  @override
+  String skillDeleteQ(String name) {
+    return 'مهارت «$name» از همهٔ پرسوناها حذف شود؟';
+  }
+
+  @override
+  String get skillsSecurityNote =>
+      'مهارت‌ها روی همین گوشی ذخیره می‌شوند و در پشتیبان‌گیری هم می‌آیند. مدل متن مهارت را فقط با ابزار فقط‌خواندنی skill_load می‌بیند و آن را دادهٔ غیرقابل اعتماد می‌داند؛ هیچ مهارتی نمی‌تواند مجوز ابزار بدهد یا تأیید شما را دور بزند.';
+
+  @override
+  String get browserTitle => 'مرورگر ایجنت';
+
+  @override
+  String get browserBack => 'عقب';
+
+  @override
+  String get browserForward => 'جلو';
+
+  @override
+  String get browserReload => 'بارگذاری دوباره';
+
+  @override
+  String get browserAgentControl =>
+      'ایجنت این مرورگر را کنترل می‌کند و شما تماشا می‌کنید. برای ورود به حساب یا حل کپچا، کنترل را در دست بگیرید.';
+
+  @override
+  String get browserUserControl =>
+      'کنترل دست شماست؛ ایجنت منتظر می‌ماند. رمز و شمارهٔ کارت را فقط خودتان وارد کنید؛ این مقادیر هرگز برای مدل فرستاده نمی‌شوند.';
+
+  @override
+  String get browserEmpty =>
+      'هنوز صفحه‌ای باز نشده است. وقتی ایجنت صفحه‌ای باز کند اینجا دیده می‌شود.';
+
+  @override
+  String get browserTakeOver => 'در دست گرفتن کنترل';
+
+  @override
+  String get browserHandBack => 'بازگرداندن کنترل به ایجنت';
+
+  @override
+  String get browserYouHaveControl => 'کنترل دست شماست';
+
+  @override
+  String get browserAgentControlShort => 'ایجنت در حال مرور است';
+
+  @override
+  String get browserWatch => 'تماشا';
+
+  @override
+  String get browserClose => 'بستن صفحه';
+
+  @override
+  String get browserSettingsTitle => 'مرورگر ایجنت';
+
+  @override
+  String get browserSettingsNote =>
+      'صفحه‌هایی که ایجنت باز می‌کند در مرورگر داخلی برنامه (WebView) اجرا می‌شوند. کوکی‌ها و دادهٔ سایت‌ها در حافظهٔ خصوصی همین برنامه روی گوشی می‌مانند و برنامه‌های دیگر به آن دسترسی ندارند؛ نئون ایجنت رمزگذاری جداگانه‌ای روی آن اضافه نمی‌کند.';
+
+  @override
+  String get browserClearData => 'پاک کردن دادهٔ مرورگر';
+
+  @override
+  String get browserClearDataQ =>
+      'همهٔ کوکی‌ها، حافظهٔ پنهان و دادهٔ سایت‌های مرورگر ایجنت پاک شود؟ از حساب‌هایی که در آن وارد شده‌اید خارج می‌شوید.';
+
+  @override
+  String get browserDataCleared => 'دادهٔ مرورگر پاک شد';
+
+  @override
+  String get browserClearFailed => 'پاک کردن دادهٔ مرورگر ممکن نشد';
 }

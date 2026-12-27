@@ -9,10 +9,12 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
 import '../tools/file_tools.dart';
+import '../tools/browser_tools.dart';
 import '../tools/image_tools.dart';
 import '../tools/kb_tools.dart';
 import '../tools/memory_tools.dart';
 import '../tools/phone_tools.dart';
+import '../tools/skill_tools.dart';
 import '../tools/system_tools.dart';
 import '../tools/tool.dart';
 import '../tools/video_tools.dart';
@@ -21,6 +23,8 @@ import 'agent.dart';
 import 'app_lock.dart';
 import 'artifacts.dart';
 import 'backup.dart';
+import 'browser/browser_logic.dart';
+import 'browser/browser_session.dart';
 import 'background_runs.dart';
 import 'export/export_files.dart';
 import 'knowledge_base.dart';
@@ -31,11 +35,13 @@ import 'memory_store.dart';
 import 'plan.dart';
 import 'models.dart';
 import 'native.dart';
+import 'net_guard.dart';
 import 'permissions.dart';
 import 'persona.dart';
 import 'scheduled_tasks.dart';
 import 'tool_audit.dart';
 import 'secrets.dart';
+import 'skills.dart';
 import 'version.dart';
 
 /// All tool names, in the order the settings screen lists them.
@@ -57,6 +63,11 @@ const kToolNames = <String>[
   'phone_open_app',
   kMemorySaveTool,
   kKbSearchTool,
+  kSkillLoadTool,
+  kBrowserOpenTool,
+  kBrowserReadTool,
+  kBrowserFillTool,
+  kBrowserClickTool,
 ];
 
 /// App-wide state: settings, chats, providers, SSH hosts and the agent.
@@ -80,6 +91,12 @@ class AppState extends ChangeNotifier {
 
   /// Scheduled tasks (encrypted box `tasks_enc`; see scheduled_tasks.dart).
   late ScheduledTaskStore tasks;
+
+  /// Imported skills (encrypted box `skills_enc`; see skills.dart).
+  late SkillStore skills;
+
+  /// The agent's in-app browser (WebView made on first use).
+  final BrowserSession browser = BrowserSession();
   late final TaskScheduler scheduler = TaskScheduler(native: native);
   late String dataDir;
 
@@ -169,6 +186,7 @@ class AppState extends ChangeNotifier {
     kb = KnowledgeBase(await openEncryptedBox('kb', cipher), kbDir);
     audit = ToolAuditLog(await openEncryptedBox('audit', cipher));
     tasks = ScheduledTaskStore(await openEncryptedBox('tasks', cipher));
+    skills = SkillStore(await openEncryptedBox('skills', cipher));
     if (_dataWasReset) await _cfg.put(kDataResetNoticeKey, '1');
     final s = _cfg.get('settings');
     if (s != null) settings = AppSettings.fromJson(jsonDecode(s) as Map<String, dynamic>);
@@ -269,7 +287,7 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
       _dbLog('the saved database key is malformed');
     }
-    final hadData = await Hive.boxExists('config_enc') || await Hive.boxExists('chats_enc') || await Hive.boxExists('memory_enc') || await Hive.boxExists('audit_enc') || await Hive.boxExists('kb_enc') || await Hive.boxExists('tasks_enc');
+    final hadData = await Hive.boxExists('config_enc') || await Hive.boxExists('chats_enc') || await Hive.boxExists('memory_enc') || await Hive.boxExists('audit_enc') || await Hive.boxExists('kb_enc') || await Hive.boxExists('tasks_enc') || await Hive.boxExists('skills_enc');
     if (hadData) {
       _dbLog('encrypted boxes exist but their key is missing or unreadable; resetting local data with a new key');
       await Hive.deleteBoxFromDisk('config_enc');
@@ -278,6 +296,7 @@ class AppState extends ChangeNotifier {
       await Hive.deleteBoxFromDisk('audit_enc');
       await Hive.deleteBoxFromDisk('kb_enc');
       await Hive.deleteBoxFromDisk('tasks_enc');
+      await Hive.deleteBoxFromDisk('skills_enc');
       _dataWasReset = true;
     }
     final k = Hive.generateSecureKey();
@@ -357,6 +376,11 @@ class AppState extends ChangeNotifier {
     PhoneOpenAppTool(native),
     MemorySaveTool(_saveMemoryFromAgent),
     KbSearchTool(_kbSearchFromAgent),
+    SkillLoadTool(load: _skillLoadFromAgent, available: _skillNamesForRun),
+    BrowserOpenTool(browser),
+    BrowserReadTool(browser),
+    BrowserFillTool(browser),
+    BrowserClickTool(browser, confirm: _confirmBrowserClick),
   ].where((t) => settings.policyFor(t.name) != ToolPolicy.deny).toList();
 
   /// The provider + model chosen for image generation, or null if not set up
@@ -933,6 +957,153 @@ class AppState extends ChangeNotifier {
     return status;
   }
 
+  // ---------------------------------------------------------------- skills
+
+  /// Skills enabled for [p], in name order.
+  List<Skill> enabledSkillsFor(Persona p) => [
+    for (final s in skills.items)
+      if (p.skills.contains(s.id)) s,
+  ];
+
+  String _runPersonaId(CancelToken cancel) {
+    final chatId = _chatIdOf(cancel);
+    return (chatId == null ? null : _runPersona[chatId]) ?? kDefaultPersonaId;
+  }
+
+  /// Called by `skill_load` (read-only): the skill only when it is enabled
+  /// for the persona the run started with.
+  Future<Skill?> _skillLoadFromAgent(String name, CancelToken cancel) async {
+    final s = skills.byName(name);
+    if (s == null || !personaById(_runPersonaId(cancel)).skills.contains(s.id)) return null;
+    return s;
+  }
+
+  List<String> _skillNamesForRun(CancelToken cancel) => [for (final s in enabledSkillsFor(personaById(_runPersonaId(cancel)))) s.name];
+
+  /// Stores [s] (a skill of the same name is updated in place) and enables
+  /// it for [personaId].
+  Future<Skill> addSkill(Skill s, {required String personaId}) async {
+    final stored = await skills.put(s);
+    final p = personaById(personaId);
+    if (p.skills.length < kMaxPersonaSkills) p.skills.add(stored.id);
+    await savePersonas();
+    return stored;
+  }
+
+  Future<void> deleteSkill(String id) async {
+    await skills.remove(id);
+    for (final p in personas) {
+      p.skills.remove(id);
+    }
+    await savePersonas();
+  }
+
+  Future<void> setSkillEnabled(String personaId, String skillId, bool on) async {
+    final p = personaById(personaId);
+    if (on) {
+      if (skills.byId(skillId) == null || p.skills.length >= kMaxPersonaSkills) return;
+      p.skills.add(skillId);
+    } else {
+      p.skills.remove(skillId);
+    }
+    await savePersonas();
+  }
+
+  /// Imports a SKILL.md or a .zip holding one, picked with the system file
+  /// picker. Null when the user cancelled. Throws [SkillImportException].
+  Future<Skill?> importSkillFromPhone(String personaId) async {
+    final tmp = p.join(dataDir, 'skill_tmp');
+    await Directory(tmp).create(recursive: true);
+    try {
+      final raw = await native.pickAttachments(dir: tmp, source: 'files', maxItems: 1, maxFileBytes: kMaxSkillZipBytes);
+      if (raw.isEmpty) return null;
+      final r = raw.first;
+      final path = r['path']?.toString();
+      if (r['error'] != null || path == null) throw const SkillImportException(SkillImportError.tooLarge);
+      final f = File(path);
+      if (await f.length() > kMaxSkillZipBytes) throw const SkillImportException(SkillImportError.tooLarge);
+      final s = parseSkillBytes(await f.readAsBytes(), source: r['name']?.toString() ?? '');
+      return await addSkill(s, personaId: personaId);
+    } finally {
+      try {
+        await Directory(tmp).delete(recursive: true);
+      } catch (_) {}
+    }
+  }
+
+  /// Imports a skill from an https URL (a SKILL.md or a .zip). Every hop
+  /// must be https to a public host (net_guard), the body is capped at
+  /// [kMaxSkillZipBytes]. Throws [SkillImportException].
+  Future<Skill> importSkillFromUrl(String raw, {required String personaId}) async {
+    const badUrl = SkillImportException(SkillImportError.badUrl);
+    final first = Uri.tryParse(raw.trim());
+    if (first == null || first.scheme != 'https' || first.host.isEmpty) throw badUrl;
+    var u = rawSkillUrl(first);
+    final client = httpClient?.call() ?? http.Client();
+    try {
+      for (var hop = 0; ; hop++) {
+        if (u.scheme != 'https' || u.host.isEmpty || insecureEndpointReason(u) != null || await isLocalHost(u.host)) throw badUrl;
+        final req = http.Request('GET', u)
+          ..followRedirects = false
+          ..headers['Accept'] = 'text/markdown, text/plain, application/zip;q=0.9, */*;q=0.5';
+        final res = await client.send(req).timeout(const Duration(seconds: 30));
+        final loc = res.headers['location'];
+        if (res.statusCode >= 300 && res.statusCode < 400 && loc != null && loc.isNotEmpty) {
+          unawaited(res.stream.drain<void>().catchError((_) {}));
+          if (hop >= 4) throw const SkillImportException(SkillImportError.network, 'too many redirects');
+          u = u.resolve(loc);
+          continue;
+        }
+        if (res.statusCode != 200) {
+          unawaited(res.stream.drain<void>().catchError((_) {}));
+          throw SkillImportException(SkillImportError.network, 'HTTP ${res.statusCode}');
+        }
+        final (bytes, cut) = await readCapped(res.stream, max: kMaxSkillZipBytes).timeout(const Duration(seconds: 60));
+        if (cut) throw const SkillImportException(SkillImportError.tooLarge);
+        final s = parseSkillBytes(Uint8List.fromList(bytes), source: u.toString());
+        return await addSkill(s, personaId: personaId);
+      }
+    } on TimeoutException {
+      throw const SkillImportException(SkillImportError.network, 'timeout');
+    } on SocketException {
+      throw const SkillImportException(SkillImportError.network);
+    } on HandshakeException {
+      throw const SkillImportException(SkillImportError.network);
+    } on http.ClientException {
+      throw const SkillImportException(SkillImportError.network);
+    } finally {
+      client.close();
+    }
+  }
+
+  // ---------------------------------------------------------------- agent browser
+
+  /// Asked (always, never remembered) before a browser click that may
+  /// submit a form, pay or send, in the chat whose run asked.
+  Future<bool> _confirmBrowserClick(Map<String, dynamic> info, String url, CancelToken cancel) async {
+    if (gate.ask == null || cancel.isCancelled) return false;
+    final chatId = _chatIdOf(cancel) ?? '';
+    if (_unattended.contains(chatId)) return false;
+    final href = info['href'];
+    final call = ToolCallRec(
+      id: 'click-${DateTime.now().microsecondsSinceEpoch}',
+      name: kBrowserSubmitTool,
+      args: jsonEncode({
+        'page': url,
+        'element': '${info['text'] ?? ''}',
+        'kind': info['submit'] == true ? 'form submit' : '${info['tag'] ?? ''}',
+        if (href is String && href.isNotEmpty) 'link': href,
+      }),
+    );
+    return gate.askUser(call, chatId: chatId, cancel: cancel);
+  }
+
+  /// Settings → Agent browser → Clear browser data.
+  Future<void> clearBrowserData() async {
+    await browser.clearData();
+    notifyListeners();
+  }
+
   // ---------------------------------------------------------------- backup
 
   /// Secret ids that belong to the current configuration (never `hive:key`).
@@ -1011,6 +1182,7 @@ class AppState extends ChangeNotifier {
       // File text only while the total stays under kKbBackupMaxBytes; the rest as metadata.
       kb: [for (final e in await kb.exportEntries()) e.toJson()],
       tasks: [for (final t in tasks.items) t.toJson()],
+      skills: [for (final s in skills.items) s.toJson()],
       settings: settings.toJson()
         ..remove('notifAsked')
         ..removeWhere((k, _) => AppSettings.deviceLocalKeys.contains(k)),
@@ -1092,6 +1264,26 @@ class AppState extends ChangeNotifier {
       sshHosts = [...sshHosts, for (final e in inSsh) if (!has(sshHosts, e.id, (x) => x.id)) e];
     }
     final known = {for (final p in personas) p.id};
+    // Skills: replace swaps them; merge keeps the ones here and adds new names.
+    // Personas' enabled skills follow the skill they name, dangling ids go.
+    final skillIdMap = <String, String>{};
+    if (replace) await skills.clear();
+    for (final sk in parse(b.skills, Skill.fromJson)) {
+      final same = skills.byName(sk.name) ?? skills.byId(sk.id);
+      if (same != null) {
+        skillIdMap[sk.id] = same.id;
+        continue;
+      }
+      if (skills.items.length >= kMaxSkills) continue;
+      await skills.put(sk);
+    }
+    final skillIds = {for (final s in skills.items) s.id};
+    for (final p in personas) {
+      p.skills = {
+        for (final id in p.skills)
+          if (skillIds.contains(skillIdMap[id] ?? id)) skillIdMap[id] ?? id,
+      };
+    }
     for (final c in incoming) {
       if (chats.containsKey(c.id)) continue;
       if (!known.contains(c.personaId)) c.personaId = kDefaultPersonaId;
@@ -1268,7 +1460,7 @@ class AppState extends ChangeNotifier {
   /// the user's own system prompt; empty = the app default), their custom
   /// instructions, and the persona's memory items when [withMemory] (off
   /// for temporary chats and chats with memory off).
-  String effectiveSystemPrompt(String defaultPrompt, {bool withMemory = true, Persona? persona, String kbBlock = ''}) {
+  String effectiveSystemPrompt(String defaultPrompt, {bool withMemory = true, Persona? persona, String kbBlock = '', String skillsBlock = ''}) {
     final pe = persona ?? defaultPersona;
     final own = personaPrompt(pe);
     final base = own.trim().isEmpty ? defaultPrompt : own;
@@ -1277,6 +1469,7 @@ class AppState extends ChangeNotifier {
     final mem = withMemory && _ready ? memory.promptBlock(personaId: pe.id) : '';
     if (mem.isNotEmpty) out = '$out\n\n$mem';
     if (kbBlock.isNotEmpty) out = '$out\n\n$kbBlock';
+    if (skillsBlock.isNotEmpty) out = '$out\n\n$skillsBlock';
     return '$out\n\n$kPlanRule\n\n$kUntrustedToolOutputRule';
   }
 
@@ -1308,6 +1501,7 @@ class AppState extends ChangeNotifier {
     _runPersona[c.id] = persona.id;
     _runKbRefs.remove(c.id);
     final kbOn = kb.hasFiles(persona.id);
+    final runSkills = _ready ? enabledSkillsFor(persona) : const <Skill>[];
     var kbCtx = KbContext.empty;
     try {
       if (kbOn) {
@@ -1320,14 +1514,23 @@ class AppState extends ChangeNotifier {
       await mcp.ensureConnected(timeout: const Duration(seconds: 8));
       await agent.run(
         chat: c,
-        systemPrompt: effectiveSystemPrompt(defaultPrompt, withMemory: withMemory, persona: persona, kbBlock: kbCtx.block),
+        systemPrompt: effectiveSystemPrompt(
+          defaultPrompt,
+          withMemory: withMemory,
+          persona: persona,
+          kbBlock: kbCtx.block,
+          skillsBlock: skillsPromptBlock(runSkills),
+        ),
         maxSteps: settings.maxSteps,
         cancel: token,
         onUpdate: () => _changed(c),
         // The persona only narrows the list; an allowed tool still meets the
         // normal permission policy and sheet in the agent loop.
         allowTool: (t) =>
-            (withMemory || t.name != kMemorySaveTool) && (kbOn || t.name != kKbSearchTool) && persona.allows(t.name),
+            (withMemory || t.name != kMemorySaveTool) &&
+            (kbOn || t.name != kKbSearchTool) &&
+            (runSkills.isNotEmpty || t.name != kSkillLoadTool) &&
+            persona.allows(t.name),
         model: ModelChoice(
           providerId: persona.providerId,
           model: persona.providerId == null ? '' : persona.model,
