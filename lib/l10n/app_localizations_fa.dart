@@ -2257,4 +2257,144 @@ class LFa extends L {
   @override
   String get browserNoticeTakeOver =>
       'مرورگر به شما نیاز دارد: کنترل را بگیرید و فیلد را خودتان پر کنید';
+
+  @override
+  String get neonAutoName => 'نئون خودکار';
+
+  @override
+  String get neonAutoSubtitle =>
+      'رایگان، بدون کلید · خودش سرویسِ در دسترس را انتخاب می‌کند';
+
+  @override
+  String get neonAutoRecommended => 'پیشنهادی';
+
+  @override
+  String get neonAutoAbout => 'دربارهٔ نئون خودکار';
+
+  @override
+  String get neonAutoInfo =>
+      '«نئون خودکار» هر پیام را به اولین سرویس رایگانی می‌فرستد که همین حالا جواب می‌دهد، و اگر به محدودیت یا خطا بخورد، بی‌صدا همان پیام را با سرویس بعدی دوباره می‌فرستد.\n\n• زنجیره: کلیدهای خودتان (اگر «اول کلیدهای خودم» روشن باشد)، سپس Kilo Gateway، سپس flm و در آخر Pollinations. ترتیب را در تنظیمات نئون خودکار عوض کنید.\n• ابزارها: Kilo و flm ابزار (مرورگر، فایل، گوشی، MCP) را پشتیبانی می‌کنند؛ Pollinations فقط گفتگوست. هیچ سرویس رایگانِ بدون کلید تصویر نمی‌بیند؛ برای تصویر، کلید خودتان (مثلاً Gemini) را اضافه کنید.\n• محدودیت: هر سرویس سهمیهٔ خودش را دارد (مثلاً flm دقیقه‌ای ۶۰ و روزانه ۲۰٬۰۰۰ درخواست). نئون خودکار مصرف را روی گوشی می‌شمارد و سرویسِ تمام‌شده را رد می‌کند.\n• حریم خصوصی: سرویس‌های بدون کلید شخص ثالث و غیرقابل اعتمادند و ممکن است متن را نگه دارند. فقط متن همین گفتگو و دستورهای لازم فرستاده می‌شود؛ حافظه، دانش‌نامه، مهارت‌ها، دستورهای شخصی و هیچ کلیدی فرستاده نمی‌شود. اطلاعات حساس ننویسید یا «فقط سرویس‌هایی که داده نگه نمی‌دارند» را روشن کنید.\n• این سرویس‌ها رایگان‌اند و تضمینی برای در دسترس ماندنشان نیست.';
+
+  @override
+  String get neonAutoSettings => 'تنظیمات نئون خودکار';
+
+  @override
+  String get neonAutoIntro =>
+      'نئون خودکار سرویس‌های زیر را به همین ترتیب امتحان می‌کند و اگر یکی به محدودیت یا خطا بخورد، بی‌صدا سراغ بعدی می‌رود. برای تغییر ترتیب، بکشید.';
+
+  @override
+  String get neonAutoPreferOwn => 'اول کلیدهای خودم';
+
+  @override
+  String get neonAutoPreferOwnSub =>
+      'سرویس‌هایی که با کلید خودتان اضافه کرده‌اید پیش از سرویس‌های رایگانِ بدون کلید امتحان می‌شوند.';
+
+  @override
+  String get neonAutoPrivateOnly => 'فقط سرویس‌هایی که داده نگه نمی‌دارند';
+
+  @override
+  String get neonAutoPrivateOnlySub =>
+      'سرویس‌های «ممکن است داده نگه دارد» کنار گذاشته می‌شوند.';
+
+  @override
+  String get neonAutoPrivacyInfo =>
+      'Kilo Gateway، flm و Pollinations سرویس‌های عمومی و بدون کلیدند: نمی‌دانیم پشت آن‌ها کدام مدل است و برخی مسیرهایشان ممکن است متن درخواست را ثبت کنند. ردهٔ رایگان Gemini هم ممکن است از متن برای آموزش استفاده کند. این‌ها «ممکن است داده نگه دارد» علامت خورده‌اند.\n\nبا روشن کردن این گزینه، نئون خودکار فقط از کلیدهای خودتان استفاده می‌کند که چنین علامتی ندارند (مثلاً Groq، OpenRouter، Cloudflare یا API سفارشی). به سیاست حریم خصوصی هر سرویس هم نگاه کنید.';
+
+  @override
+  String get neonAutoOrder => 'ترتیب امتحان';
+
+  @override
+  String get neonAutoBuiltIn => 'داخلی · بدون کلید';
+
+  @override
+  String get neonAutoYourKey => 'کلید شما';
+
+  @override
+  String get neonAutoTagTools => 'ابزار';
+
+  @override
+  String get neonAutoTagChatOnly => 'فقط گفتگو';
+
+  @override
+  String get neonAutoTagVision => 'تصویر';
+
+  @override
+  String get neonAutoTagMayLog => 'ممکن است داده نگه دارد';
+
+  @override
+  String get neonAutoReady => 'آماده';
+
+  @override
+  String neonAutoResting(String time) {
+    return 'استراحت تا $time';
+  }
+
+  @override
+  String get neonAutoKeyRefused => 'کلید رد شد · خاموش شد';
+
+  @override
+  String get neonAutoTurnOnAgain => 'دوباره روشن کن';
+
+  @override
+  String neonAutoUsedToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'امروز $count درخواست',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get neonAutoAddKey => 'افزودن کلید خودم';
+
+  @override
+  String get neonAutoNoOwn =>
+      'هنوز کلیدی اضافه نکرده‌اید. با یک کلید رایگان (Gemini، Groq، OpenRouter، Cloudflare) سهمیهٔ بیشتر و تصویر هم خواهید داشت.';
+
+  @override
+  String neonAutoAnsweredBy(String name) {
+    return 'پاسخ از $name';
+  }
+
+  @override
+  String neonAutoSwitched(String name) {
+    return 'به $name رفت';
+  }
+
+  @override
+  String neonAutoKeyOffNote(String name) {
+    return 'کلید $name رد شد؛ نئون خودکار آن را خاموش کرد. کلید را در «ارائه‌دهنده‌ها» درست کنید.';
+  }
+
+  @override
+  String get autoNoneTools =>
+      'هیچ سرویس رایگانی که ابزار داشته باشد روشن نیست. برای کارهای ایجنتی (مرورگر، فایل، گوشی) کلید خودتان را اضافه کنید یا Kilo/flm را در تنظیمات نئون خودکار روشن کنید.';
+
+  @override
+  String get autoNoneVision =>
+      'هیچ‌کدام از سرویس‌های نئون خودکار تصویر نمی‌بیند. یک ارائه‌دهندهٔ تصویر‌خوان (مثلاً Gemini) را با کلید خودتان اضافه کنید یا تصویر را بردارید.';
+
+  @override
+  String get autoNonePrivate =>
+      'هیچ سرویسی بدون علامت «ممکن است داده نگه دارد» روشن نیست. کلید خودتان را اضافه کنید یا «فقط سرویس‌هایی که داده نگه نمی‌دارند» را خاموش کنید.';
+
+  @override
+  String get autoNoneOff =>
+      'همهٔ سرویس‌های نئون خودکار خاموش‌اند. یکی را در تنظیمات نئون خودکار روشن کنید یا کلید خودتان را اضافه کنید.';
+
+  @override
+  String autoNoneBusy(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other:
+          'همهٔ سرویس‌های رایگان فعلاً به سقف مصرف رسیده‌اند. حدود $minutes دقیقهٔ دیگر دوباره امتحان کنید یا کلید خودتان را اضافه کنید.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get autoNoneBusyLong =>
+      'همهٔ سرویس‌های رایگان فعلاً به سقف مصرف رسیده‌اند. بعداً دوباره امتحان کنید یا کلید خودتان را اضافه کنید.';
 }

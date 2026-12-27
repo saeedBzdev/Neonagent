@@ -87,7 +87,7 @@ class _ImageGenPageState extends State<ImageGenPage> {
                   option(kNeonFreeImageId, 'Neon Free', 'image.pollinations.ai · sana · ≤768 px'),
                   option(null, l.imageGenOff, null),
                   for (final pc in state.providers)
-                    if (!pc.isNeonFree) option(pc.id, pc.name, pc.baseUrl),
+                    if (!pc.isNeonFree && !pc.isNeonAuto) option(pc.id, pc.name, pc.baseUrl),
                 ],
               ),
               if (selected == kNeonFreeImageId)
@@ -159,7 +159,8 @@ class _ImageGenPageState extends State<ImageGenPage> {
                   decoration: InputDecoration(labelText: l.imageGenProvider),
                   items: [
                     DropdownMenuItem<String?>(value: null, child: Text(l.imageGenOff)),
-                    for (final pc in state.providers) DropdownMenuItem<String?>(value: pc.id, child: Text(pc.name)),
+                    for (final pc in state.providers)
+                      if (!pc.isNeonAuto) DropdownMenuItem<String?>(value: pc.id, child: Text(pc.name)),
                   ],
                   onChanged: (v) {
                     st.videoProviderId = v;

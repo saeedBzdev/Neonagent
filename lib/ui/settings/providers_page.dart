@@ -13,6 +13,7 @@ import '../error_text.dart';
 import '../motion.dart';
 import '../theme.dart';
 import '../tokens.dart';
+import 'neon_auto_page.dart';
 
 class ProvidersPage extends StatelessWidget {
   final AppState state;
@@ -116,7 +117,17 @@ class ProvidersPage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(l.presetsTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
-            if (state.neonFreeEntry == null)
+            if (state.neonAutoEntry == null)
+              ListTile(
+                key: const ValueKey('preset-neonauto'),
+                leading: const IconTile(Icons.alt_route_rounded),
+                title: Text(l.neonAutoName),
+                subtitle: Text(l.neonAutoSubtitle, maxLines: 2),
+                onTap: () => Navigator.pop(ctx, 'neonauto'),
+              ),
+            // Neon Free (Pollinations) is already part of Neon Auto's chain:
+            // it is offered on its own only once Neon Auto is in the list.
+            if (state.neonFreeEntry == null && state.neonAutoEntry != null)
               ListTile(
                 key: const ValueKey('preset-neonfree'),
                 leading: const IconTile(Icons.bolt_rounded),
@@ -143,6 +154,11 @@ class ProvidersPage extends StatelessWidget {
       ),
     );
     if (choice == null || !context.mounted) return;
+    if (choice == 'neonauto') {
+      // Keyless router: nothing to fill in.
+      await state.selectChatProvider(kNeonAutoPresetId);
+      return;
+    }
     if (choice == kNeonFreePreset) {
       // Keyless: nothing to fill in.
       await state.selectChatProvider(kNeonFreePresetId);
@@ -176,7 +192,9 @@ class ProviderTile extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => editProvider(context, state, provider),
+        onTap: () => provider.isNeonAuto
+            ? Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NeonAutoPage(state: state)))
+            : editProvider(context, state, provider),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 6, 14),
           child: Row(
@@ -197,20 +215,21 @@ class ProviderTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      provider.name.isEmpty ? provider.baseUrl : provider.name,
+                      provider.isNeonAuto ? l.neonAutoName : (provider.name.isEmpty ? provider.baseUrl : provider.name),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: pal.text, fontWeight: FontWeight.w500, fontSize: 15.5),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      provider.model,
-                      maxLines: 1,
+                      provider.isNeonAuto ? l.neonAutoSubtitle : provider.model,
+                      maxLines: provider.isNeonAuto ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
-                      textDirection: TextDirection.ltr,
+                      textDirection: provider.isNeonAuto ? null : TextDirection.ltr,
                       style: TextStyle(color: pal.muted, fontSize: 12.5),
                     ),
-                    const SizedBox(height: 8),
+                    if (!provider.isNeonAuto) const SizedBox(height: 8),
+                    if (!provider.isNeonAuto)
                     Row(
                       children: [
                         Container(
@@ -473,6 +492,8 @@ Future<void> editProvider(BuildContext context, AppState state, ProviderConfig p
   final k = cleanConfigText(key.text);
   if (k.isNotEmpty) await state.secrets.write(apiKeyId(p.id), k);
   if (isNew) state.providers.add(p);
+  // Edited (maybe a new key): Neon Auto may use it again right away.
+  state.autoRouter.reset(p.id);
   await state.saveProviders();
 }
 

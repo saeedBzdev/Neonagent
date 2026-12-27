@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'llm/neon_auto.dart';
 import 'llm/neon_free.dart';
 import 'persona.dart';
 import 'plan.dart';
@@ -195,6 +196,15 @@ class ChatMessage {
   String? error;
   String? provider; // which provider answered
 
+  /// Answered through Neon Auto ([provider] is the entry that answered).
+  bool viaAuto;
+
+  /// Neon Auto switched to another entry while answering (partial text dropped).
+  bool autoSwitched;
+
+  /// The user's providers whose key was refused while answering (Neon Auto turned them off).
+  final List<String> keysOff;
+
   /// Message-level `extra_content` from the provider (e.g. a Gemini thought
   /// signature on a text turn). Echoed back unchanged.
   Map<String, dynamic>? extra;
@@ -222,12 +232,16 @@ class ChatMessage {
     List<String>? artifacts,
     this.error,
     this.provider,
+    this.viaAuto = false,
+    this.autoSwitched = false,
+    List<String>? keysOff,
     this.extra,
     this.usage,
     this.plan,
     List<String>? kbRefs,
     DateTime? at,
   }) : id = id ?? newId(),
+       keysOff = keysOff ?? [],
        kbRefs = kbRefs ?? [],
        toolCalls = toolCalls ?? [],
        attachments = attachments ?? [],
@@ -244,6 +258,9 @@ class ChatMessage {
     if (artifacts.isNotEmpty) 'artifacts': artifacts,
     if (error != null) 'error': error,
     if (provider != null) 'provider': provider,
+    if (viaAuto) 'viaAuto': true,
+    if (autoSwitched) 'autoSwitched': true,
+    if (keysOff.isNotEmpty) 'keysOff': keysOff,
     if (extra != null && extra!.isNotEmpty) 'extra': extra,
     if (usage != null && !usage!.isEmpty) 'usage': usage!.toJson(),
     if (plan != null && plan!.steps.isNotEmpty) 'plan': plan!.toJson(),
@@ -261,6 +278,9 @@ class ChatMessage {
     artifacts: [for (final a in (j['artifacts'] as List? ?? [])) a.toString()],
     error: j['error'] as String?,
     provider: j['provider'] as String?,
+    viaAuto: j['viaAuto'] == true,
+    autoSwitched: j['autoSwitched'] == true,
+    keysOff: [for (final k in (j['keysOff'] is List ? j['keysOff'] as List : const [])) if (k is String) k],
     extra: j['extra'] is Map ? Map<String, dynamic>.from(j['extra'] as Map) : null,
     usage: TokenUsage.fromJson(j['usage']),
     plan: AgentPlan.fromJson(j['plan']),
@@ -389,6 +409,10 @@ class ProviderConfig {
   /// tool-less request without any API key (see neon_free.dart).
   bool get isNeonFree => presetId == kNeonFreePresetId || isNeonFreeHost(Uri.tryParse(cleanConfigText(baseUrl))?.host ?? '');
 
+  /// The Neon Auto entry: not an endpoint itself, it routes each request
+  /// over a chain of free providers (see neon_auto.dart).
+  bool get isNeonAuto => presetId == kNeonAutoPresetId;
+
   /// True for Google's Gemini API hosts (AI Studio / Vertex OpenAI-compatible endpoints).
   bool get isGemini => isGeminiHost(Uri.tryParse(cleanConfigText(baseUrl))?.host ?? '');
 
@@ -487,6 +511,15 @@ const kNeonFreePreset = ProviderPreset(
   'https://pollinations.ai',
   keyOptional: true,
   models: kNeonFreeChatModels,
+);
+
+/// A fresh Neon Auto entry (the base URL is only informative: Neon Auto
+/// never calls it directly).
+ProviderConfig neonAutoProvider() => ProviderConfig(
+  name: kNeonAutoName,
+  baseUrl: kAutoBuiltins.first.baseUrl,
+  model: 'auto',
+  presetId: kNeonAutoPresetId,
 );
 
 /// A fresh Neon Free provider entry.
@@ -686,6 +719,9 @@ class AppSettings {
   /// Show the token / cost line under replies (Settings → Usage & cost).
   bool showUsage;
 
+  /// Neon Auto's chain choices (order, entries off, prefer own keys, privacy).
+  NeonAutoSettings neonAuto;
+
   /// The user's per-model prices (USD per 1M tokens). Empty by default:
   /// without a price only tokens are shown, never a guessed cost.
   List<ModelPrice> prices;
@@ -717,7 +753,9 @@ class AppSettings {
     this.showUsage = true,
     List<ModelPrice>? prices,
     Map<String, String>? mcpPins,
-  }) : policies = policies ?? {},
+    NeonAutoSettings? neonAuto,
+  }) : neonAuto = neonAuto ?? NeonAutoSettings(),
+       policies = policies ?? {},
        prices = prices ?? [],
        mcpPins = mcpPins ?? {};
 
@@ -759,6 +797,7 @@ class AppSettings {
     if (secureScreen) 'secureScreen': true,
     if (!showUsage) 'showUsage': false,
     if (prices.isNotEmpty) 'prices': [for (final p in prices) p.toJson()],
+    if (neonAuto.toJson().isNotEmpty) 'neonAuto': neonAuto.toJson(),
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -787,6 +826,7 @@ class AppSettings {
     lockTimeout: lockTimeouts.contains(j['lockTimeout']) ? j['lockTimeout'] as int : 30,
     secureScreen: j['secureScreen'] == true,
     showUsage: j['showUsage'] != false,
+    neonAuto: NeonAutoSettings.fromJson(j['neonAuto']),
     prices: [
       for (final p in (j['prices'] is List ? j['prices'] as List : const []))
         ?ModelPrice.fromJson(p),

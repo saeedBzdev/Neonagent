@@ -2277,4 +2277,146 @@ class LEn extends L {
   @override
   String get browserNoticeTakeOver =>
       'The browser needs you: take over and fill the field yourself';
+
+  @override
+  String get neonAutoName => 'Neon Auto';
+
+  @override
+  String get neonAutoSubtitle =>
+      'Free, no key · picks a provider that works right now';
+
+  @override
+  String get neonAutoRecommended => 'Recommended';
+
+  @override
+  String get neonAutoAbout => 'About Neon Auto';
+
+  @override
+  String get neonAutoInfo =>
+      'Neon Auto sends each message to the first free provider that answers right now, and if it hits a limit or an error it quietly resends the same message to the next one.\n\n• Chain: your own keys (when \"Prefer my own keys\" is on), then Kilo Gateway, then flm, then Pollinations. Change the order in Neon Auto settings.\n• Tools: Kilo and flm support tools (browser, files, phone, MCP); Pollinations is chat only. None of the keyless services can see images; for images add your own key (for example Gemini).\n• Limits: each service has its own quota (flm: 60 a minute, 20,000 a day). Neon Auto counts use on your phone and skips a service that has run out.\n• Privacy: the keyless services are untrusted third parties and may keep what you send. Only the text of this chat and the needed instructions are sent; never your memory, knowledge base, skills, custom instructions or any key. Do not write sensitive information, or turn on \"Only providers that don\'t keep data\".\n• They are free and best-effort, with no guarantee they stay available.';
+
+  @override
+  String get neonAutoSettings => 'Neon Auto settings';
+
+  @override
+  String get neonAutoIntro =>
+      'Neon Auto tries the providers below in this order and quietly moves on when one hits a limit or an error. Drag to change the order.';
+
+  @override
+  String get neonAutoPreferOwn => 'Prefer my own keys';
+
+  @override
+  String get neonAutoPreferOwnSub =>
+      'Providers you added with your own key are tried before the keyless free ones.';
+
+  @override
+  String get neonAutoPrivateOnly => 'Only providers that don\'t keep data';
+
+  @override
+  String get neonAutoPrivateOnlySub =>
+      'Providers marked \"may keep data\" are skipped.';
+
+  @override
+  String get neonAutoPrivacyInfo =>
+      'Kilo Gateway, flm and Pollinations are public keyless services: we cannot tell which model is behind them, and some of their routes may log prompts. Gemini\'s free tier may use prompts for training. These are marked \"may keep data\".\n\nWith this on, Neon Auto only uses your own keys that are not marked (for example Groq, OpenRouter, Cloudflare or a custom API). Check each provider\'s own privacy policy too.';
+
+  @override
+  String get neonAutoOrder => 'Try order';
+
+  @override
+  String get neonAutoBuiltIn => 'Built in · no key';
+
+  @override
+  String get neonAutoYourKey => 'Your key';
+
+  @override
+  String get neonAutoTagTools => 'Tools';
+
+  @override
+  String get neonAutoTagChatOnly => 'Chat only';
+
+  @override
+  String get neonAutoTagVision => 'Images';
+
+  @override
+  String get neonAutoTagMayLog => 'May keep data';
+
+  @override
+  String get neonAutoReady => 'Ready';
+
+  @override
+  String neonAutoResting(String time) {
+    return 'Resting until $time';
+  }
+
+  @override
+  String get neonAutoKeyRefused => 'Key refused · turned off';
+
+  @override
+  String get neonAutoTurnOnAgain => 'Turn on again';
+
+  @override
+  String neonAutoUsedToday(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requests today',
+      one: '1 request today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get neonAutoAddKey => 'Add my own key';
+
+  @override
+  String get neonAutoNoOwn =>
+      'You have not added a key yet. A free key (Gemini, Groq, OpenRouter, Cloudflare) gives more quota and image input.';
+
+  @override
+  String neonAutoAnsweredBy(String name) {
+    return 'Answered by $name';
+  }
+
+  @override
+  String neonAutoSwitched(String name) {
+    return 'Switched to $name';
+  }
+
+  @override
+  String neonAutoKeyOffNote(String name) {
+    return 'The key for $name was refused, so Neon Auto turned it off. Fix the key in Providers.';
+  }
+
+  @override
+  String get autoNoneTools =>
+      'No free provider with tools is turned on. For agent work (browser, files, phone) add your own key, or turn Kilo / flm back on in Neon Auto settings.';
+
+  @override
+  String get autoNoneVision =>
+      'None of the Neon Auto providers can see images. Add a provider that can (for example Gemini) with your own key, or remove the image.';
+
+  @override
+  String get autoNonePrivate =>
+      'No provider without \"may keep data\" is turned on. Add your own key, or turn off \"Only providers that don\'t keep data\".';
+
+  @override
+  String get autoNoneOff =>
+      'Every Neon Auto provider is turned off. Turn one on in Neon Auto settings, or add your own key.';
+
+  @override
+  String autoNoneBusy(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other:
+          'All free providers have reached their limits for now. Try again in about $minutes minutes, or add your own key.',
+      one: 'All free providers have reached their limits for now. Try again in about a minute, or add your own key.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get autoNoneBusyLong =>
+      'All free providers have reached their limits for now. Try again later, or add your own key.';
 }

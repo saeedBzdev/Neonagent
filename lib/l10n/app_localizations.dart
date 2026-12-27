@@ -3759,6 +3759,216 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'مرورگر به شما نیاز دارد: کنترل را بگیرید و فیلد را خودتان پر کنید'**
   String get browserNoticeTakeOver;
+
+  /// No description provided for @neonAutoName.
+  ///
+  /// In fa, this message translates to:
+  /// **'نئون خودکار'**
+  String get neonAutoName;
+
+  /// No description provided for @neonAutoSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'رایگان، بدون کلید · خودش سرویسِ در دسترس را انتخاب می‌کند'**
+  String get neonAutoSubtitle;
+
+  /// No description provided for @neonAutoRecommended.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیشنهادی'**
+  String get neonAutoRecommended;
+
+  /// No description provided for @neonAutoAbout.
+  ///
+  /// In fa, this message translates to:
+  /// **'دربارهٔ نئون خودکار'**
+  String get neonAutoAbout;
+
+  /// No description provided for @neonAutoInfo.
+  ///
+  /// In fa, this message translates to:
+  /// **'«نئون خودکار» هر پیام را به اولین سرویس رایگانی می‌فرستد که همین حالا جواب می‌دهد، و اگر به محدودیت یا خطا بخورد، بی‌صدا همان پیام را با سرویس بعدی دوباره می‌فرستد.\n\n• زنجیره: کلیدهای خودتان (اگر «اول کلیدهای خودم» روشن باشد)، سپس Kilo Gateway، سپس flm و در آخر Pollinations. ترتیب را در تنظیمات نئون خودکار عوض کنید.\n• ابزارها: Kilo و flm ابزار (مرورگر، فایل، گوشی، MCP) را پشتیبانی می‌کنند؛ Pollinations فقط گفتگوست. هیچ سرویس رایگانِ بدون کلید تصویر نمی‌بیند؛ برای تصویر، کلید خودتان (مثلاً Gemini) را اضافه کنید.\n• محدودیت: هر سرویس سهمیهٔ خودش را دارد (مثلاً flm دقیقه‌ای ۶۰ و روزانه ۲۰٬۰۰۰ درخواست). نئون خودکار مصرف را روی گوشی می‌شمارد و سرویسِ تمام‌شده را رد می‌کند.\n• حریم خصوصی: سرویس‌های بدون کلید شخص ثالث و غیرقابل اعتمادند و ممکن است متن را نگه دارند. فقط متن همین گفتگو و دستورهای لازم فرستاده می‌شود؛ حافظه، دانش‌نامه، مهارت‌ها، دستورهای شخصی و هیچ کلیدی فرستاده نمی‌شود. اطلاعات حساس ننویسید یا «فقط سرویس‌هایی که داده نگه نمی‌دارند» را روشن کنید.\n• این سرویس‌ها رایگان‌اند و تضمینی برای در دسترس ماندنشان نیست.'**
+  String get neonAutoInfo;
+
+  /// No description provided for @neonAutoSettings.
+  ///
+  /// In fa, this message translates to:
+  /// **'تنظیمات نئون خودکار'**
+  String get neonAutoSettings;
+
+  /// No description provided for @neonAutoIntro.
+  ///
+  /// In fa, this message translates to:
+  /// **'نئون خودکار سرویس‌های زیر را به همین ترتیب امتحان می‌کند و اگر یکی به محدودیت یا خطا بخورد، بی‌صدا سراغ بعدی می‌رود. برای تغییر ترتیب، بکشید.'**
+  String get neonAutoIntro;
+
+  /// No description provided for @neonAutoPreferOwn.
+  ///
+  /// In fa, this message translates to:
+  /// **'اول کلیدهای خودم'**
+  String get neonAutoPreferOwn;
+
+  /// No description provided for @neonAutoPreferOwnSub.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرویس‌هایی که با کلید خودتان اضافه کرده‌اید پیش از سرویس‌های رایگانِ بدون کلید امتحان می‌شوند.'**
+  String get neonAutoPreferOwnSub;
+
+  /// No description provided for @neonAutoPrivateOnly.
+  ///
+  /// In fa, this message translates to:
+  /// **'فقط سرویس‌هایی که داده نگه نمی‌دارند'**
+  String get neonAutoPrivateOnly;
+
+  /// No description provided for @neonAutoPrivateOnlySub.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرویس‌های «ممکن است داده نگه دارد» کنار گذاشته می‌شوند.'**
+  String get neonAutoPrivateOnlySub;
+
+  /// No description provided for @neonAutoPrivacyInfo.
+  ///
+  /// In fa, this message translates to:
+  /// **'Kilo Gateway، flm و Pollinations سرویس‌های عمومی و بدون کلیدند: نمی‌دانیم پشت آن‌ها کدام مدل است و برخی مسیرهایشان ممکن است متن درخواست را ثبت کنند. ردهٔ رایگان Gemini هم ممکن است از متن برای آموزش استفاده کند. این‌ها «ممکن است داده نگه دارد» علامت خورده‌اند.\n\nبا روشن کردن این گزینه، نئون خودکار فقط از کلیدهای خودتان استفاده می‌کند که چنین علامتی ندارند (مثلاً Groq، OpenRouter، Cloudflare یا API سفارشی). به سیاست حریم خصوصی هر سرویس هم نگاه کنید.'**
+  String get neonAutoPrivacyInfo;
+
+  /// No description provided for @neonAutoOrder.
+  ///
+  /// In fa, this message translates to:
+  /// **'ترتیب امتحان'**
+  String get neonAutoOrder;
+
+  /// No description provided for @neonAutoBuiltIn.
+  ///
+  /// In fa, this message translates to:
+  /// **'داخلی · بدون کلید'**
+  String get neonAutoBuiltIn;
+
+  /// No description provided for @neonAutoYourKey.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلید شما'**
+  String get neonAutoYourKey;
+
+  /// No description provided for @neonAutoTagTools.
+  ///
+  /// In fa, this message translates to:
+  /// **'ابزار'**
+  String get neonAutoTagTools;
+
+  /// No description provided for @neonAutoTagChatOnly.
+  ///
+  /// In fa, this message translates to:
+  /// **'فقط گفتگو'**
+  String get neonAutoTagChatOnly;
+
+  /// No description provided for @neonAutoTagVision.
+  ///
+  /// In fa, this message translates to:
+  /// **'تصویر'**
+  String get neonAutoTagVision;
+
+  /// No description provided for @neonAutoTagMayLog.
+  ///
+  /// In fa, this message translates to:
+  /// **'ممکن است داده نگه دارد'**
+  String get neonAutoTagMayLog;
+
+  /// No description provided for @neonAutoReady.
+  ///
+  /// In fa, this message translates to:
+  /// **'آماده'**
+  String get neonAutoReady;
+
+  /// No description provided for @neonAutoResting.
+  ///
+  /// In fa, this message translates to:
+  /// **'استراحت تا {time}'**
+  String neonAutoResting(String time);
+
+  /// No description provided for @neonAutoKeyRefused.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلید رد شد · خاموش شد'**
+  String get neonAutoKeyRefused;
+
+  /// No description provided for @neonAutoTurnOnAgain.
+  ///
+  /// In fa, this message translates to:
+  /// **'دوباره روشن کن'**
+  String get neonAutoTurnOnAgain;
+
+  /// No description provided for @neonAutoUsedToday.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, other{امروز {count} درخواست}}'**
+  String neonAutoUsedToday(int count);
+
+  /// No description provided for @neonAutoAddKey.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن کلید خودم'**
+  String get neonAutoAddKey;
+
+  /// No description provided for @neonAutoNoOwn.
+  ///
+  /// In fa, this message translates to:
+  /// **'هنوز کلیدی اضافه نکرده‌اید. با یک کلید رایگان (Gemini، Groq، OpenRouter، Cloudflare) سهمیهٔ بیشتر و تصویر هم خواهید داشت.'**
+  String get neonAutoNoOwn;
+
+  /// No description provided for @neonAutoAnsweredBy.
+  ///
+  /// In fa, this message translates to:
+  /// **'پاسخ از {name}'**
+  String neonAutoAnsweredBy(String name);
+
+  /// No description provided for @neonAutoSwitched.
+  ///
+  /// In fa, this message translates to:
+  /// **'به {name} رفت'**
+  String neonAutoSwitched(String name);
+
+  /// No description provided for @neonAutoKeyOffNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'کلید {name} رد شد؛ نئون خودکار آن را خاموش کرد. کلید را در «ارائه‌دهنده‌ها» درست کنید.'**
+  String neonAutoKeyOffNote(String name);
+
+  /// No description provided for @autoNoneTools.
+  ///
+  /// In fa, this message translates to:
+  /// **'هیچ سرویس رایگانی که ابزار داشته باشد روشن نیست. برای کارهای ایجنتی (مرورگر، فایل، گوشی) کلید خودتان را اضافه کنید یا Kilo/flm را در تنظیمات نئون خودکار روشن کنید.'**
+  String get autoNoneTools;
+
+  /// No description provided for @autoNoneVision.
+  ///
+  /// In fa, this message translates to:
+  /// **'هیچ‌کدام از سرویس‌های نئون خودکار تصویر نمی‌بیند. یک ارائه‌دهندهٔ تصویر‌خوان (مثلاً Gemini) را با کلید خودتان اضافه کنید یا تصویر را بردارید.'**
+  String get autoNoneVision;
+
+  /// No description provided for @autoNonePrivate.
+  ///
+  /// In fa, this message translates to:
+  /// **'هیچ سرویسی بدون علامت «ممکن است داده نگه دارد» روشن نیست. کلید خودتان را اضافه کنید یا «فقط سرویس‌هایی که داده نگه نمی‌دارند» را خاموش کنید.'**
+  String get autoNonePrivate;
+
+  /// No description provided for @autoNoneOff.
+  ///
+  /// In fa, this message translates to:
+  /// **'همهٔ سرویس‌های نئون خودکار خاموش‌اند. یکی را در تنظیمات نئون خودکار روشن کنید یا کلید خودتان را اضافه کنید.'**
+  String get autoNoneOff;
+
+  /// No description provided for @autoNoneBusy.
+  ///
+  /// In fa, this message translates to:
+  /// **'{minutes, plural, other{همهٔ سرویس‌های رایگان فعلاً به سقف مصرف رسیده‌اند. حدود {minutes} دقیقهٔ دیگر دوباره امتحان کنید یا کلید خودتان را اضافه کنید.}}'**
+  String autoNoneBusy(int minutes);
+
+  /// No description provided for @autoNoneBusyLong.
+  ///
+  /// In fa, this message translates to:
+  /// **'همهٔ سرویس‌های رایگان فعلاً به سقف مصرف رسیده‌اند. بعداً دوباره امتحان کنید یا کلید خودتان را اضافه کنید.'**
+  String get autoNoneBusyLong;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.0.0] - 2026-12-27
+First public release. Neon Agent is now ready for everyday use without any sign-up or API key: **Neon Auto** answers out of the box and keeps working when a free service hits its limit.
+
+- **Neon Auto (built in, no key)**: a new first entry in the chat's model picker (and Settings → Providers) that routes each message, on the phone, over a chain of free providers: your own providers first when **Prefer my own keys** is on (the default once you have any), then the keyless **Kilo Gateway** (`kilo-auto/free`, sent with no Authorization header), **flm** (`auto`; 60 requests a minute, 20,000 a day per network) and **Pollinations** (chat only, one reply every 45 seconds). Kilo and flm accept tools, so agent work (browser, files, phone, MCP, skills) runs without a key; Pollinations only gets plain chat. On a fresh install, or one whose only provider is the Neon Free the app added by itself, Neon Auto becomes the default; a provider you chose or added is never changed, and Neon Free keeps working for those who use it.
+- **Silent failover**: when a provider hits a limit, errors, times out or breaks mid-reply, the same turn is retried on the next one (at most 5 per turn) and a partial reply is replaced, with a small "Switched to …" note. Limits answered with `Retry-After` or reset headers rest that provider until then (60 s by default, until the next UTC day for daily quotas); server errors and timeouts rest it 30 s; a missing model rests it an hour; a key refused (401/403) turns that provider off in Neon Auto and says so once; a request refused as too large is retried once smaller on the next provider before the error shows.
+- **Local quotas**: Neon Auto counts requests per minute, hour and day for each provider on the phone (kept across restarts, reset by time) and skips one that has run out before calling it.
+- **Right provider for the turn**: turns that need tools only go to providers with tools; messages with images only to providers that can see them (none of the keyless ones can: add your own key, e.g. Gemini); history is trimmed to each provider's context. When nothing can serve, a clear message explains why, with **Add my own key**.
+- **Sticky per chat**: within a chat Neon Auto keeps using the provider that last answered while it works.
+- **Answered by**: replies through Neon Auto carry a small "Neon Auto · <provider>" chip.
+- **Neon Auto settings**: reorder the chain by dragging, turn entries on or off, see each one's tools / images / "may keep data" tags, today's use and whether it is resting, and turn a resting or refused entry back on. **Only providers that don't keep data** (off by default) skips Kilo, flm, Pollinations and Gemini's free tier, with an explanation.
+- **Privacy**: keyless services are treated as untrusted third parties. They get only the chat and the instructions the agent needs (the persona's prompt and the safety rules): never your memory, custom instructions, knowledge base, skills or any key.
+- Version 1.0.0 (build 16).
+
+فارسی:
+نخستین نسخهٔ عمومی. نئون ایجنت اکنون بدون ثبت‌نام و بدون کلید API آمادهٔ استفادهٔ روزمره است: **نئون خودکار** از همان ابتدا پاسخ می‌دهد و وقتی یک سرویس رایگان به سقف مصرف برسد، از کار نمی‌افتد.
+
+- **نئون خودکار (داخلی، بدون کلید)**: گزینهٔ تازه و اولِ انتخابگر مدل در گفتگو (و تنظیمات ← ارائه‌دهنده‌ها) که هر پیام را روی خود گوشی از میان زنجیره‌ای از سرویس‌های رایگان می‌فرستد: اگر **اول کلیدهای خودم** روشن باشد (وقتی کلیدی داشته باشید پیش‌فرض روشن است) اول سرویس‌های خودتان، سپس **Kilo Gateway** بدون کلید (`kilo-auto/free`، بدون سرآیند Authorization)، **flm** ‏(`auto`؛ برای هر شبکه دقیقه‌ای ۶۰ و روزانه ۲۰٬۰۰۰ درخواست) و **Pollinations** (فقط گفتگو، هر ۴۵ ثانیه یک پاسخ). Kilo و flm ابزار را می‌پذیرند، پس کارهای ایجنتی (مرورگر، فایل، گوشی، MCP، مهارت‌ها) بدون کلید هم انجام می‌شود؛ Pollinations فقط گفتگوی ساده می‌گیرد. در نصب تازه، یا نصبی که تنها سرویسش همان نئون رایگانی است که برنامه خودش اضافه کرده بود، نئون خودکار پیش‌فرض می‌شود؛ سرویسی که خودتان انتخاب یا اضافه کرده‌اید هرگز تغییر نمی‌کند و نئون رایگان برای کسانی که از آن استفاده می‌کنند همچنان کار می‌کند.
+- **جایگزینی بی‌صدا**: وقتی سرویسی به محدودیت بخورد، خطا بدهد، دیر جواب دهد یا وسط پاسخ قطع شود، همان پیام با سرویس بعدی دوباره فرستاده می‌شود (حداکثر ۵ بار در هر نوبت) و پاسخ نیمه‌کاره با یادداشت کوچک «به … رفت» جایگزین می‌شود. محدودیت‌هایی که `Retry-After` یا سرآیند زمان بازنشانی دارند، آن سرویس را تا همان زمان کنار می‌گذارند (پیش‌فرض ۶۰ ثانیه و برای سهمیهٔ روزانه تا آغاز روز بعد به وقت UTC)؛ خطای سرور و پایان مهلت ۳۰ ثانیه، و نبودِ مدل یک ساعت؛ کلیدِ ردشده (401/403) آن سرویس را در نئون خودکار خاموش می‌کند و یک بار خبر می‌دهد؛ درخواستی که به خاطر حجم رد شود، یک بار کوچک‌تر با سرویس بعدی امتحان می‌شود و بعد خطا نشان داده می‌شود.
+- **سهمیهٔ محلی**: نئون خودکار درخواست‌های هر سرویس را در دقیقه، ساعت و روز روی گوشی می‌شمارد (پس از بستن برنامه هم می‌ماند و با گذشت زمان صفر می‌شود) و سرویسی را که سهمیه‌اش تمام شده، پیش از فرستادن رد می‌کند.
+- **سرویس مناسب هر نوبت**: نوبت‌هایی که ابزار لازم دارند فقط به سرویس‌های دارای ابزار می‌روند و پیام‌های تصویردار فقط به سرویس‌هایی که تصویر می‌بینند (هیچ‌کدام از سرویس‌های بدون کلید نمی‌بینند؛ کلید خودتان، مثلاً Gemini، را اضافه کنید)؛ تاریخچه به اندازهٔ پنجرهٔ متن هر سرویس کوتاه می‌شود. وقتی هیچ سرویسی نتواند پاسخ دهد، پیامی روشن دلیلش را می‌گوید و دکمهٔ **افزودن کلید خودم** دارد.
+- **ماندگاری در هر گفتگو**: نئون خودکار در هر گفتگو تا وقتی سرویسِ آخرین پاسخ کار می‌کند، همان را به کار می‌برد.
+- **پاسخ از**: پاسخ‌هایی که از نئون خودکار می‌آیند تراشهٔ کوچک «نئون خودکار · <سرویس>» دارند.
+- **تنظیمات نئون خودکار**: ترتیب زنجیره را با کشیدن عوض کنید، هر سرویس را روشن یا خاموش کنید، برچسب‌های ابزار / تصویر / «ممکن است داده نگه دارد»، مصرف امروز و در حال استراحت بودن هر کدام را ببینید و سرویسِ در حال استراحت یا ردشده را دوباره روشن کنید. گزینهٔ **فقط سرویس‌هایی که داده نگه نمی‌دارند** (پیش‌فرض خاموش) Kilo، flm، Pollinations و ردهٔ رایگان Gemini را کنار می‌گذارد و توضیحش را هم دارد.
+- **حریم خصوصی**: سرویس‌های بدون کلید شخص ثالث و غیرقابل اعتماد به شمار می‌آیند. فقط گفتگو و دستورهای لازم برای ایجنت (دستور پرسونا و قواعد ایمنی) را می‌گیرند؛ هرگز حافظه، دستورهای شخصی، دانش‌نامه، مهارت‌ها یا هیچ کلیدی.
+- نسخهٔ 1.0.0 (ساخت ۱۶).
+
 ## [0.2.2] - 2026-12-27
 Test build (three new features). No release.
 

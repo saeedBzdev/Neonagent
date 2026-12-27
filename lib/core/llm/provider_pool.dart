@@ -11,6 +11,8 @@ import '../models.dart';
 import '../net_guard.dart';
 import 'api_errors.dart';
 import 'cancel_token.dart';
+import 'context_compact.dart';
+import 'neon_auto.dart';
 import 'neon_free.dart';
 import 'provider_adapt.dart';
 import 'stream_parse.dart';
@@ -25,7 +27,19 @@ class ProviderError implements Exception {
 
   /// A Neon Free limit ([kFreeLimitError] or [kFreeTooLongError]), else null.
   final String? kind;
-  ProviderError(this.message, {this.status, required this.failover, this.retryAfter, this.kind});
+
+  /// The raw error body and response headers (for Neon Auto's error rules).
+  final String body;
+  final Map<String, String> headers;
+  ProviderError(
+    this.message, {
+    this.status,
+    required this.failover,
+    this.retryAfter,
+    this.kind,
+    this.body = '',
+    this.headers = const {},
+  });
   @override
   String toString() => status != null ? 'HTTP $status: $message' : message;
 }
@@ -73,6 +87,15 @@ class TurnResult {
 
   /// Answered by Neon Free in its chat-only mode (no tools were offered).
   final bool lean;
+
+  /// Answered through Neon Auto ([providerName] is the entry that answered).
+  final bool viaAuto;
+
+  /// Neon Auto moved to another entry during this turn.
+  final bool autoSwitched;
+
+  /// Names of the user's providers whose key was refused during this turn.
+  final List<String> keysOff;
   TurnResult(
     this.content,
     this.reasoning,
@@ -83,7 +106,25 @@ class TurnResult {
     this.images = const [],
     this.usage,
     this.lean = false,
+    this.viaAuto = false,
+    this.autoSwitched = false,
+    this.keysOff = const [],
   });
+
+  TurnResult _auto({required bool switched, required List<String> keysOff}) => TurnResult(
+    content,
+    reasoning,
+    toolCalls,
+    providerName,
+    finishReason,
+    extra: extra,
+    images: images,
+    usage: usage,
+    lean: lean,
+    viaAuto: true,
+    autoSwitched: switched,
+    keysOff: keysOff,
+  );
 }
 
 typedef KeyLookup = Future<String?> Function(String providerId);
@@ -105,6 +146,9 @@ class ProviderPool {
 
   /// Provider ids that rejected `stream_options` in this session.
   final Set<String> _noStreamUsage = {};
+
+  /// Neon Auto's state; null = the Neon Auto entry is skipped.
+  NeonAutoRouter? autoRouter;
 
   ProviderPool({
     required this.providers,
@@ -146,6 +190,10 @@ class ProviderPool {
         noStreamUsage: p.noStreamUsage,
       );
     }
+    // Neon Auto only routes when it is the one chosen (first); as a mere
+    // failover entry it is skipped.
+    if (en.isNotEmpty && en.first.isNeonAuto) return [en.first];
+    en.removeWhere((p) => p.isNeonAuto);
     final ready = en.where((p) => !(statusOf(p.id).cooldownUntil?.isAfter(t) ?? false)).toList();
     final cooling = en.where((p) => !ready.contains(p)).toList();
     return [...ready, ...cooling];
@@ -172,8 +220,27 @@ class ProviderPool {
     String? preferProvider,
     String model = '',
     double? temperature,
+    String? chatId,
+    String? keylessSystem,
+    void Function(String entry)? onSwitch,
   }) async {
     final order = attemptOrder(prefer: preferProvider, model: model);
+    if (order.length == 1 && order.first.isNeonAuto) {
+      final r = autoRouter;
+      if (r == null) throw ProviderError('no-providers', failover: false);
+      return _completeAuto(
+        r,
+        messages: messages,
+        tools: tools,
+        cancel: cancel,
+        onDelta: onDelta,
+        timeout: timeout,
+        temperature: temperature,
+        chatId: chatId,
+        keylessSystem: keylessSystem,
+        onSwitch: onSwitch,
+      );
+    }
     if (order.isEmpty) throw ProviderError('no-providers', failover: false);
     final errors = <String>[];
     ProviderError? first;
@@ -210,6 +277,111 @@ class ProviderPool {
     throw ProviderError(errors.join('\n'), status: first?.status, failover: false, retryAfter: first?.retryAfter, kind: first?.kind);
   }
 
+  /// One turn through Neon Auto: the first eligible entry answers; on a
+  /// limit, an outage or a broken stream the same turn goes to the next
+  /// one (partial text is dropped and [onSwitch] told), at most
+  /// [kAutoMaxAttempts] entries. A request the entry refused (400/413/422)
+  /// is tried once more, smaller, on the next entry before it is shown.
+  Future<TurnResult> _completeAuto(
+    NeonAutoRouter r, {
+    required List<Map<String, dynamic>> messages,
+    List<Map<String, dynamic>>? tools,
+    required CancelToken cancel,
+    void Function(DeltaAccumulator acc, String provider)? onDelta,
+    required Duration timeout,
+    double? temperature,
+    String? chatId,
+    String? keylessSystem,
+    void Function(String entry)? onSwitch,
+  }) async {
+    final offered = tools != null && tools.isNotEmpty;
+    final needs = autoNeedsFor(messages, toolsOffered: offered);
+    final tried = <String>{};
+    final errors = <String>[];
+    final keysOff = <String>[];
+    var smaller = false;
+    var streamed = false;
+    var switched = false;
+    ProviderError? last;
+    for (var attempt = 0; attempt < kAutoMaxAttempts; attempt++) {
+      if (cancel.isCancelled) throw CancelledException();
+      final pick = r.pick(needs, chatId: chatId, exclude: tried);
+      if (pick.entries.isEmpty) {
+        // Something was tried and failed: show that error, unless the rest
+        // are only resting (then say when one is ready).
+        if (last != null && pick.blocked != AutoBlock.busy) break;
+        if (last != null && pick.retryAt == null) break;
+        throw ProviderError(
+          autoNoneErrorText(pick.blocked ?? AutoBlock.none, pick.retryAt),
+          failover: false,
+          kind: kAutoNoneError,
+        );
+      }
+      final e = pick.entries.first;
+      tried.add(e.id);
+      // Failover is silent; only a reply that had started streaming is
+      // dropped with a note ("switched to …").
+      if (streamed) {
+        streamed = false;
+        switched = true;
+        onSwitch?.call(e.name);
+      }
+      final p = ProviderConfig(
+        id: e.kind == AutoKind.user ? e.id : 'auto-${e.id}',
+        name: e.name,
+        baseUrl: e.baseUrl,
+        model: e.model,
+        presetId: e.lean ? kNeonFreePresetId : null,
+        noStreamUsage: e.keyless,
+      );
+      var wire = e.keyless && keylessSystem != null && !e.lean ? withSystemPrompt(messages, keylessSystem) : messages;
+      final schemaTokens = e.tools && offered ? estimateTokens(tools) : 0;
+      var budget = e.contextTokens > 0 && e.contextTokens < kContextBudgetTokens ? e.contextTokens : 0;
+      if (smaller) budget = kContextRetryBudgetTokens;
+      if (budget > 0) wire = compactWire(wire, budgetTokens: (budget - schemaTokens).clamp(2000, budget));
+      r.sent(e);
+      final acc = DeltaAccumulator();
+      try {
+        final res = await _attempt(
+          p,
+          wire,
+          e.tools ? tools : null,
+          cancel,
+          timeout,
+          temperature,
+          (a) {
+            if (a.content.isNotEmpty || a.reasoning.isNotEmpty || a.toolCalls.isNotEmpty) streamed = true;
+            onDelta?.call(a, e.name);
+          },
+          acc,
+          keyless: e.keyless,
+        );
+        r.succeeded(e, chatId);
+        return res._auto(switched: switched, keysOff: keysOff);
+      } on CancelledException {
+        rethrow;
+      } on ProviderError catch (err) {
+        final f = classifyAutoError(
+          status: err.status,
+          body: err.body.isEmpty ? err.message : err.body,
+          headers: err.headers,
+          userKey: e.kind == AutoKind.user,
+          now: now(),
+        );
+        r.failed(e, f, chatId);
+        if (f.verdict == AutoVerdict.keyOff) keysOff.add(e.name);
+        errors.add('${e.name}: $err');
+        last = err;
+        if (f.verdict == AutoVerdict.request) {
+          if (smaller) break;
+          smaller = true;
+        }
+      }
+    }
+    final l = last;
+    throw ProviderError(errors.join('\n'), status: l?.status, failover: false, retryAfter: l?.retryAfter);
+  }
+
   Future<TurnResult> _attempt(
     ProviderConfig p,
     List<Map<String, dynamic>> messages,
@@ -218,14 +390,16 @@ class ProviderPool {
     Duration timeout,
     double? temperature,
     void Function(DeltaAccumulator) onDelta,
-    DeltaAccumulator acc,
-  ) async {
+    DeltaAccumulator acc, {
+    bool keyless = false,
+  }) async {
     final insecure = insecureEndpointReason(p.chatUri);
     if (insecure != null) throw ProviderError(insecure, failover: true);
     // Neon Free is an untrusted third party: never a key, never the system
     // prompt (memory, files, skills), never tools; only the chat text.
+    // Neon Auto's keyless built-ins get no key (and no Authorization header).
     final lean = p.isNeonFree;
-    final rawKey = lean ? null : await keyFor(p.id);
+    final rawKey = lean || keyless ? null : await keyFor(p.id);
     final key = rawKey == null ? null : cleanConfigText(rawKey);
     final client = clientFactory();
     final offCancel = cancel.onCancel(client.close);
@@ -262,7 +436,7 @@ class ProviderPool {
         }
       }
 
-      final withUsage = !lean && sendsStreamUsage(p);
+      final withUsage = !lean && !keyless && sendsStreamUsage(p);
       var res = await send(withUsage);
       String? errBody;
       if (res.statusCode != 200) errBody = await res.stream.bytesToString().catchError((_) => '');
@@ -290,6 +464,8 @@ class ProviderPool {
             failover: freeKind == kFreeLimitError,
             retryAfter: Duration(seconds: wait),
             kind: freeKind,
+            body: body,
+            headers: res.headers,
           );
         }
         final ra = int.tryParse(res.headers['retry-after'] ?? '') ?? apiErrorRetrySeconds(body);
@@ -298,6 +474,8 @@ class ProviderPool {
           status: res.statusCode,
           failover: shouldFailover(res.statusCode),
           retryAfter: ra != null ? Duration(seconds: ra.clamp(1, 3600)) : null,
+          body: body,
+          headers: res.headers,
         );
       }
       final ct = res.headers['content-type'] ?? '';

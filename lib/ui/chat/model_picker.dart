@@ -1,20 +1,28 @@
-/// The chat screen's model picker: Neon Free (built in, keyless), the
-/// user's own providers, and "Custom" to add their own API.
+/// The chat screen's model picker: Neon Auto (built in, keyless router),
+/// Neon Free (when the user has it), the user's own providers, and
+/// "Custom" to add their own API.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
-import '../../core/llm/neon_free.dart' show kNeonFreePresetId;
+import '../../core/llm/neon_auto.dart' show kNeonAutoPresetId;
 import '../../core/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../motion.dart';
+import '../settings/neon_auto_page.dart';
 import '../settings/providers_page.dart';
 import '../theme.dart';
 import '../tokens.dart';
 
-/// A provider's name for people.
-String providerLabel(ProviderConfig p) => p.name.trim().isNotEmpty ? p.name : p.baseUrl;
+/// A provider's name for people (Neon Auto in the user's language when [l] is given).
+String providerLabel(ProviderConfig p, [L? l]) =>
+    p.isNeonAuto && l != null ? l.neonAutoName : (p.name.trim().isNotEmpty ? p.name : p.baseUrl);
+
+/// The icon of a provider in the picker and the chat header.
+IconData providerIcon(ProviderConfig? p) => p == null
+    ? Icons.auto_awesome_outlined
+    : (p.isNeonAuto ? Icons.alt_route_rounded : (p.isNeonFree ? Icons.bolt_rounded : Icons.auto_awesome_outlined));
 
 /// The model picker sheet. Picking a provider makes it answer from the next
 /// message; "Custom" opens the providers page with a short guide.
@@ -29,7 +37,9 @@ Future<void> showModelSheet(BuildContext context, AppState s) async {
       final active = s.activeChatProvider;
       final free = s.neonFreeEntry;
       final freeOn = active != null && active.isNeonFree;
-      final others = s.providers.where((p) => !p.isNeonFree).toList();
+      final autoOn = active != null && active.isNeonAuto;
+      final auto = s.neonAutoEntry;
+      final others = s.providers.where((p) => !p.isNeonFree && !p.isNeonAuto).toList();
       Widget check(bool on) => on ? Icon(Icons.check_rounded, color: pal.accent) : const SizedBox(width: 24);
       return SafeArea(
         child: ConstrainedBox(
@@ -42,6 +52,37 @@ Future<void> showModelSheet(BuildContext context, AppState s) async {
                 padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 8),
                 child: Text(l.modelPickerTitle, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: pal.text)),
               ),
+              ListTile(
+                key: const ValueKey('model-neon-auto'),
+                leading: const IconTile(Icons.alt_route_rounded),
+                title: Row(
+                  children: [
+                    Flexible(child: Text(l.neonAutoName, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    const SizedBox(width: Space.sm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 1),
+                      decoration: BoxDecoration(color: pal.accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(Radii.pill)),
+                      child: Text(l.neonAutoRecommended, style: TextStyle(color: pal.accent, fontSize: 11)),
+                    ),
+                  ],
+                ),
+                subtitle: Text(l.neonAutoSubtitle, maxLines: 2),
+                selected: autoOn,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      key: const ValueKey('model-neon-auto-settings'),
+                      tooltip: l.neonAutoSettings,
+                      icon: const Icon(Icons.tune_rounded, size: 20),
+                      onPressed: () => Navigator.pop(ctx, '__auto_settings'),
+                    ),
+                    check(autoOn),
+                  ],
+                ),
+                onTap: () => Navigator.pop(ctx, auto?.id ?? kNeonAutoPresetId),
+              ),
+              if (free != null)
               ListTile(
                 key: const ValueKey('model-neon-free'),
                 leading: const IconTile(Icons.bolt_rounded),
@@ -60,7 +101,7 @@ Future<void> showModelSheet(BuildContext context, AppState s) async {
                     check(freeOn),
                   ],
                 ),
-                onTap: () => Navigator.pop(ctx, free?.id ?? kNeonFreePresetId),
+                onTap: () => Navigator.pop(ctx, free.id),
               ),
               for (final p in others)
                 ListTile(
@@ -94,6 +135,10 @@ Future<void> showModelSheet(BuildContext context, AppState s) async {
   );
   if (picked == null || !context.mounted) return;
   Haptics.tap();
+  if (picked == '__auto_settings') {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NeonAutoPage(state: s)));
+    return;
+  }
   if (picked == '__custom') {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProvidersPage(state: s, showGuide: true)));
     return;
@@ -125,8 +170,8 @@ class ModelButton extends StatelessWidget {
     final p = state.activeChatProvider;
     return IconButton(
       key: const ValueKey('model-button'),
-      tooltip: '${l.modelPickerTitle}: ${p == null ? l.noProviderTitle : providerLabel(p)}',
-      icon: Icon(p != null && p.isNeonFree ? Icons.bolt_rounded : Icons.auto_awesome_outlined),
+      tooltip: '${l.modelPickerTitle}: ${p == null ? l.noProviderTitle : providerLabel(p, l)}',
+      icon: Icon(providerIcon(p)),
       onPressed: () => showModelSheet(context, state),
     );
   }
@@ -143,11 +188,11 @@ class ModelChip extends StatelessWidget {
     final p = state.activeChatProvider;
     return ActionChip(
       key: const ValueKey('model-chip'),
-      avatar: Icon(p != null && p.isNeonFree ? Icons.bolt_rounded : Icons.auto_awesome_outlined, size: 18),
+      avatar: Icon(providerIcon(p), size: 18),
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(child: Text(p == null ? l.modelPickerTitle : providerLabel(p), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Flexible(child: Text(p == null ? l.modelPickerTitle : providerLabel(p, l), maxLines: 1, overflow: TextOverflow.ellipsis)),
           const Icon(Icons.arrow_drop_down_rounded, size: 18),
         ],
       ),

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/llm/api_errors.dart' show kContextTooLongError;
+import '../../core/llm/neon_auto.dart' show AutoBlock, kAutoNoneError, parseAutoNone;
 import '../../core/llm/neon_free.dart';
 import '../../core/models.dart';
 import '../../core/plan.dart';
@@ -244,26 +245,91 @@ class AssistantBlock extends StatelessWidget {
                   if (onExport != null) _SmallAction(tooltip: l.exportMessage, icon: Icons.ios_share_rounded, onTap: onExport!),
                   const Spacer(),
                   if (msg.provider != null)
-                    Container(
-                      margin: const EdgeInsetsDirectional.only(end: Space.xs),
-                      padding: const EdgeInsets.symmetric(horizontal: Space.sm + 2, vertical: 3),
-                      decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(Radii.pill)),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.auto_awesome_rounded, size: 12, color: pal.accent),
-                          const SizedBox(width: Space.xs + 1),
-                          Text(msg.provider!, style: TextStyle(color: pal.muted, fontSize: 12)),
-                        ],
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 220),
+                      child: Semantics(
+                        label: l.neonAutoAnsweredBy(msg.provider!),
+                        excludeSemantics: msg.viaAuto,
+                        child: Container(
+                          key: msg.viaAuto ? ValueKey('auto-chip-${msg.id}') : null,
+                          margin: const EdgeInsetsDirectional.only(end: Space.xs),
+                          padding: const EdgeInsets.symmetric(horizontal: Space.sm + 2, vertical: 3),
+                          decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(Radii.pill)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(msg.viaAuto ? Icons.alt_route_rounded : Icons.auto_awesome_rounded, size: 12, color: pal.accent),
+                              const SizedBox(width: Space.xs + 1),
+                              Flexible(
+                                child: Text(
+                                  msg.viaAuto ? '${l.neonAutoName} · ${msg.provider!}' : msg.provider!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: pal.muted, fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                 ],
               ),
             ),
+          if (!streaming && msg.viaAuto && msg.autoSwitched && msg.provider != null)
+            AutoNote(key: ValueKey('auto-switched-${msg.id}'), icon: Icons.swap_horiz_rounded, text: l.neonAutoSwitched(msg.provider!)),
+          if (!streaming)
+            for (final k in msg.keysOff) AutoNote(icon: Icons.key_off_rounded, text: l.neonAutoKeyOffNote(k), warn: true),
           if (!streaming && usageText != null) UsageLine(text: usageText!),
         ],
       ),
     );
+  }
+}
+
+/// A subtle one-line note under a Neon Auto reply ("switched to …", a refused key).
+class AutoNote extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final bool warn;
+  const AutoNote({super.key, required this.icon, required this.text, this.warn = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    final color = warn ? pal.warning : pal.muted;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: Space.xs, end: Space.xs),
+      child: Row(
+        children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: Space.xs + 2),
+          Expanded(child: Text(text, style: TextStyle(color: color, fontSize: 12, height: 1.5))),
+        ],
+      ),
+    );
+  }
+}
+
+/// The text for a Neon Auto "no provider can serve this" error.
+String autoNoneText(L l, String error, {DateTime? now}) {
+  final a = parseAutoNone(error);
+  if (a == null) return error;
+  switch (a.block) {
+    case AutoBlock.tools:
+      return l.autoNoneTools;
+    case AutoBlock.vision:
+      return l.autoNoneVision;
+    case AutoBlock.private:
+      return l.autoNonePrivate;
+    case AutoBlock.none:
+      return l.autoNoneOff;
+    case AutoBlock.busy:
+      final at = a.retryAt;
+      if (at == null) return l.autoNoneBusyLong;
+      final mins = (at.difference(now ?? DateTime.now()).inSeconds / 60).ceil();
+      if (mins > 180) return l.autoNoneBusyLong;
+      return l.autoNoneBusy(mins < 1 ? 1 : mins);
   }
 }
 
@@ -349,10 +415,12 @@ class _ErrorBox extends StatelessWidget {
       'stopped' => l.stopped,
       'max-steps' => l.maxStepsReached,
       'no-providers' => l.noProviderTitle,
+      _ when error.startsWith(kAutoNoneError) => autoNoneText(l, error),
       _ => '${l.errorPrefix}\n$error',
     };
     final soft = error == 'stopped';
     final freeTooLong = error.startsWith(kFreeTooLongError);
+    final autoNone = error.startsWith(kAutoNoneError);
     final tooLong = error.startsWith(kContextTooLongError) || freeTooLong;
     if (soft) {
       return Padding(
@@ -394,6 +462,16 @@ class _ErrorBox extends StatelessWidget {
                   collapsedLines: 14,
                   style: TextStyle(color: pal.text, fontSize: 14, height: 1.6),
                 ),
+                if (autoNone && onSwitchModel != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.sm),
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('auto-none-add-key'),
+                      onPressed: onSwitchModel,
+                      icon: const Icon(Icons.key_rounded, size: 18),
+                      label: Text(l.neonAutoAddKey),
+                    ),
+                  ),
                 if (tooLong && (onNewChat != null || onSwitchModel != null))
                   Wrap(
                     spacing: 8,

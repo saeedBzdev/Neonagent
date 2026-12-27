@@ -36,8 +36,9 @@ Future<void> main() async {
           await const NativeBridge().scheduledHandoff();
         } catch (_) {}
         await state.init(await const NativeBridge().filesDir());
-        // First start with no provider: the built-in keyless Neon Free answers.
-        await state.seedNeonFreeIfFresh();
+        // First start with no provider (or only the Neon Free the app added
+        // by itself): Neon Auto, the keyless free-provider router, answers.
+        await state.seedNeonAutoIfFresh();
         // From now on scheduled tasks run here, and WorkManager matches the saved tasks.
         attachScheduledHost(state);
         unawaited(state.syncSchedules());

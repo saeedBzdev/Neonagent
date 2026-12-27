@@ -343,7 +343,10 @@ class _ChatPageState extends State<ChatPage> {
 
   /// Providers and their models: the order decides which model answers.
   void _switchModel() => Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => ProvidersPage(state: s, showGuide: s.activeChatProvider?.isNeonFree ?? false)),
+    MaterialPageRoute(builder: (_) => ProvidersPage(
+      state: s,
+      showGuide: (s.activeChatProvider?.isNeonFree ?? false) || (s.activeChatProvider?.isNeonAuto ?? false),
+    )),
   );
 
   void _openSettings() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsPage(state: s)));

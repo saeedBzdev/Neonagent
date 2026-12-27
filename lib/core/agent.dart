@@ -61,6 +61,7 @@ class Agent {
     bool Function(AgentTool tool)? allowTool,
     ModelChoice model = const ModelChoice(),
     bool unattended = false,
+    String? keylessSystemPrompt,
   }) async {
     // The run's plan lives on its first assistant message (the top of the turn).
     ChatMessage? planHolder;
@@ -72,7 +73,19 @@ class Agent {
       },
     );
     try {
-      await _loop(chat, systemPrompt, maxSteps, cancel, onUpdate, allowTool, model, planTool, (m) => planHolder ??= m, unattended);
+      await _loop(
+        chat,
+        systemPrompt,
+        maxSteps,
+        cancel,
+        onUpdate,
+        allowTool,
+        model,
+        planTool,
+        (m) => planHolder ??= m,
+        unattended,
+        keylessSystemPrompt,
+      );
     } finally {
       // Stopped, failed or out of steps: nothing is "in progress" any more.
       final last = chat.messages.isEmpty ? null : chat.messages.last;
@@ -92,6 +105,7 @@ class Agent {
     PlanUpdateTool planTool,
     void Function(ChatMessage first) onTurnMessage,
     bool unattended,
+    String? keylessSystemPrompt,
   ) async {
     final toolList = [
       for (final t in tools())
@@ -125,6 +139,17 @@ class Agent {
             preferProvider: model.providerId,
             model: model.model,
             temperature: model.temperature,
+            chatId: chat.id,
+            keylessSystem: keylessSystemPrompt,
+            // Neon Auto moved on to another provider: drop the partial reply.
+            onSwitch: (entry) {
+              msg
+                ..content = ''
+                ..reasoning = ''
+                ..provider = entry
+                ..autoSwitched = true;
+              onUpdate();
+            },
             onDelta: (acc, provider) {
               msg.content = acc.content.toString();
               msg.reasoning = acc.reasoning.toString();
@@ -138,6 +163,12 @@ class Agent {
           onUpdate();
           return;
         } on ProviderError catch (e) {
+          // Neon Auto: no provider can serve this turn (tools / images / privacy / all resting).
+          if (e.kind == kAutoNoneError) {
+            msg.error = e.message;
+            onUpdate();
+            return;
+          }
           // Neon Free limits: a countdown (one reply per 45 s) or "too long for the free chat".
           if (e.kind == kFreeLimitError) {
             msg.error = freeLimitErrorText(DateTime.now(), e.retryAfter?.inSeconds ?? kNeonFreeIntervalSeconds, e.message);
@@ -175,6 +206,9 @@ class Agent {
       msg.content = r.content;
       msg.reasoning = r.reasoning;
       msg.provider = r.providerName;
+      msg.viaAuto = r.viaAuto;
+      msg.autoSwitched = r.autoSwitched || msg.autoSwitched;
+      msg.keysOff.addAll(r.keysOff.where((k) => !msg.keysOff.contains(k)));
       msg.extra = r.extra;
       msg.usage = r.usage;
       msg.toolCalls.addAll(r.toolCalls);

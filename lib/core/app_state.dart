@@ -126,6 +126,14 @@ class AppState extends ChangeNotifier {
 
   late final ProviderPool pool;
   late final PermissionGate gate;
+
+  /// Neon Auto: the chain, its counters and resting entries (see neon_auto.dart).
+  late final NeonAutoRouter autoRouter = NeonAutoRouter(
+    settings: () => settings.neonAuto,
+    userEntries: () => autoUserEntries,
+    save: _saveAutoUsageSoon,
+    onKeyOff: (_) => notifyListeners(),
+  );
   late final Agent agent;
   late final McpManager mcp;
 
@@ -147,6 +155,7 @@ class AppState extends ChangeNotifier {
       clientFactory: httpClient,
       onStreamUsageRejected: _rememberNoStreamUsage,
     )..onStatusChange = notifyListeners;
+    pool.autoRouter = autoRouter;
     gate = PermissionGate(policyOf: (t) => settings.policyFor(t), autoAllow: _browserAutoAllow);
     agent = Agent(
       pool: pool,
@@ -192,6 +201,7 @@ class AppState extends ChangeNotifier {
     if (s != null) settings = AppSettings.fromJson(jsonDecode(s) as Map<String, dynamic>);
     final pr = _cfg.get('providers');
     if (pr != null) providers = [for (final e in jsonDecode(pr) as List) ProviderConfig.fromJson(Map<String, dynamic>.from(e as Map))];
+    autoRouter.loadUsage(_cfg.get(_autoUsageKey));
     final mc = _cfg.get('mcp');
     if (mc != null) mcpServers = [for (final e in jsonDecode(mc) as List) McpServerConfig.fromJson(Map<String, dynamic>.from(e as Map))];
     final pe = _cfg.get('personas');
@@ -424,6 +434,49 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
+  /// Key in the config box: Neon Auto was added once by itself (first start or upgrade).
+  static const _neonAutoSeededKey = 'neonAutoSeeded';
+
+  /// Key in the config box: Neon Auto's per-entry counters and resting state.
+  static const _autoUsageKey = 'neonAutoUsage';
+
+  /// Neon Auto becomes the default where the user never chose a provider:
+  /// a fresh install (no providers), or an install whose only provider is
+  /// the Neon Free entry the app added by itself (0.2.2). Neon Free stays
+  /// in the list. An install where the user added or picked providers is
+  /// never changed. Runs once. Returns true if Neon Auto was added.
+  Future<bool> seedNeonAutoIfFresh() async {
+    if (!_ready || _cfg.get(_neonAutoSeededKey) != null) return false;
+    final fresh = providers.isEmpty && _cfg.get(_neonFreeSeededKey) == null;
+    final onlySeededFree = providers.length == 1 && providers.first.isNeonFree && _cfg.get(_neonFreeSeededKey) != null;
+    await _cfg.put(_neonAutoSeededKey, '1');
+    if (!fresh && !onlySeededFree) return false;
+    if (providers.any((p) => p.isNeonAuto)) return false;
+    providers.insert(0, neonAutoProvider());
+    if (fresh) await _cfg.put(_neonFreeSeededKey, '1');
+    await saveProviders();
+    return true;
+  }
+
+  /// The Neon Auto entry, if the user has one.
+  ProviderConfig? get neonAutoEntry => providers.where((p) => p.isNeonAuto).firstOrNull;
+
+  /// The user's own providers as Neon Auto entries (enabled ones, in their
+  /// order; Neon Free is the Pollinations built-in already).
+  List<AutoEntry> get autoUserEntries => [
+    for (final p in providers)
+      if (p.enabled && !p.isNeonAuto && !p.isNeonFree)
+        userAutoEntry(id: p.id, name: p.name.trim().isEmpty ? (Uri.tryParse(p.baseUrl)?.host ?? p.baseUrl) : p.name.trim(), baseUrl: p.baseUrl, model: p.model, gemini: p.isGemini),
+  ];
+
+  /// Saves Neon Auto's counters (a small write, a few per turn).
+  void _saveAutoUsageSoon() {
+    if (_ready) unawaited(_cfg.put(_autoUsageKey, autoRouter.encodeUsage()));
+  }
+
+  /// Saves the Neon Auto choices (order, entries off, prefer own keys, privacy).
+  Future<void> saveNeonAuto() => saveSettings();
+
   /// The Neon Free provider entry, if the user has one.
   ProviderConfig? get neonFreeEntry => providers.where((p) => p.isNeonFree).firstOrNull;
 
@@ -445,9 +498,17 @@ class AppState extends ChangeNotifier {
   /// (the others stay as failover); a persona with its own provider is
   /// pointed at it. [kNeonFreePresetId] adds Neon Free first if missing.
   Future<void> selectChatProvider(String providerId) async {
-    var pc = providerId == kNeonFreePresetId ? neonFreeEntry : providers.where((p) => p.id == providerId).firstOrNull;
+    var pc = switch (providerId) {
+      kNeonFreePresetId => neonFreeEntry,
+      kNeonAutoPresetId => neonAutoEntry,
+      _ => providers.where((p) => p.id == providerId).firstOrNull,
+    };
     if (pc == null && providerId == kNeonFreePresetId) {
       pc = neonFreeProvider();
+      providers.add(pc);
+    }
+    if (pc == null && providerId == kNeonAutoPresetId) {
+      pc = neonAutoProvider();
       providers.add(pc);
     }
     if (pc == null) return;
@@ -592,6 +653,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> deleteProvider(ProviderConfig pc) async {
     providers.remove(pc);
+    autoRouter.usage.remove(pc.id);
+    _saveAutoUsageSoon();
     await secrets.delete(apiKeyId(pc.id));
     await saveProviders();
   }
@@ -1635,6 +1698,15 @@ class AppState extends ChangeNotifier {
     return '$out\n\n$kPlanRule\n\n$kUntrustedToolOutputRule';
   }
 
+  /// The system prompt Neon Auto's keyless services get: the persona's
+  /// instructions and the safety rules only, never the user's custom
+  /// instructions, memory, knowledge base or skills.
+  String keylessSystemPrompt(String defaultPrompt, {Persona? persona}) {
+    final own = personaPrompt(persona ?? defaultPersona);
+    final base = own.trim().isEmpty ? defaultPrompt : own;
+    return '$base\n\n$kPlanRule\n\n$kUntrustedToolOutputRule';
+  }
+
   /// Drops everything after the last user message and asks again.
   Future<void> regenerate({required String defaultPrompt}) async {
     final c = current;
@@ -1699,6 +1771,7 @@ class AppState extends ChangeNotifier {
           temperature: persona.temperature,
         ),
         unattended: unattended,
+        keylessSystemPrompt: keylessSystemPrompt(defaultPrompt, persona: persona),
       );
     } finally {
       final refs = <String>{...kbCtx.files, ...?_runKbRefs[c.id]};

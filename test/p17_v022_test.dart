@@ -516,7 +516,8 @@ void main() {
         await tester.pumpWidget(app(lang, Scaffold(appBar: AppBar(actions: [ModelButton(state: s)]))));
         await tester.tap(find.byKey(const ValueKey('model-button')));
         await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey('model-neon-free')), findsOneWidget);
+        expect(find.byKey(const ValueKey('model-neon-auto')), findsOneWidget);
+        expect(find.byKey(const ValueKey('model-neon-free')), findsNothing, reason: 'Neon Free only shows for users who have it');
         expect(find.byKey(const ValueKey('model-custom')), findsOneWidget);
         expect(find.byKey(ValueKey('model-${s.providers.single.id}')), findsOneWidget);
         expect(tester.takeException(), isNull);
