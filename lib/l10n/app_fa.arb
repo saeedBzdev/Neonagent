@@ -1173,5 +1173,24 @@
       }
     }
   },
-  "autoNoneBusyLong": "همهٔ سرویس‌های رایگان فعلاً به سقف مصرف رسیده‌اند. بعداً دوباره امتحان کنید یا کلید خودتان را اضافه کنید."
+  "autoNoneBusyLong": "همهٔ سرویس‌های رایگان فعلاً به سقف مصرف رسیده‌اند. بعداً دوباره امتحان کنید یا کلید خودتان را اضافه کنید.",
+  "aboutAppSubtitle": "نسخه، کانال تلگرام، گیت‌هاب و مجوزها",
+  "aboutDescription": "دستیار هوش مصنوعی سبک و شخصی برای اندروید که روی گوشی شما کار می‌کند.",
+  "aboutVersionBuild": "نسخهٔ {v} (ساخت {build})",
+  "@aboutVersionBuild": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutTelegram": "کانال تلگرام",
+  "aboutTelegramSub": "خبرها و نسخه‌های تازه",
+  "aboutGithub": "گیت‌هاب",
+  "aboutGithubSub": "کد منبع و گزارش مشکل",
+  "aboutLicenses": "مجوزهای متن‌باز",
+  "aboutOpenFailed": "باز نشد. نشانی کپی شد."
 }

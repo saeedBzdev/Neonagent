@@ -753,6 +753,16 @@ STRINGS = {
  'autoNoneOff': ('همهٔ سرویس\u200cهای نئون خودکار خاموش\u200cاند. یکی را در تنظیمات نئون خودکار روشن کنید یا کلید خودتان را اضافه کنید.', 'Every Neon Auto provider is turned off. Turn one on in Neon Auto settings, or add your own key.', None),
  'autoNoneBusy': ('{minutes, plural, other{همهٔ سرویس\u200cهای رایگان فعلاً به سقف مصرف رسیده\u200cاند. حدود {minutes} دقیقهٔ دیگر دوباره امتحان کنید یا کلید خودتان را اضافه کنید.}}', '{minutes, plural, =1{All free providers have reached their limits for now. Try again in about a minute, or add your own key.} other{All free providers have reached their limits for now. Try again in about {minutes} minutes, or add your own key.}}', {'minutes': {'type': 'int'}}),
  'autoNoneBusyLong': ('همهٔ سرویس\u200cهای رایگان فعلاً به سقف مصرف رسیده\u200cاند. بعداً دوباره امتحان کنید یا کلید خودتان را اضافه کنید.', 'All free providers have reached their limits for now. Try again later, or add your own key.', None),
+ # About screen (1.0.0)
+ 'aboutAppSubtitle': ('نسخه، کانال تلگرام، گیت\u200cهاب و مجوزها', 'Version, Telegram channel, GitHub and licenses', None),
+ 'aboutDescription': ('دستیار هوش مصنوعی سبک و شخصی برای اندروید که روی گوشی شما کار می\u200cکند.', 'A lightweight personal AI agent for Android that works on your phone.', None),
+ 'aboutVersionBuild': ('نسخهٔ {v} (ساخت {build})', 'Version {v} (build {build})', {'v': {'type': 'String'}, 'build': {'type': 'String'}}),
+ 'aboutTelegram': ('کانال تلگرام', 'Telegram channel', None),
+ 'aboutTelegramSub': ('خبرها و نسخه\u200cهای تازه', 'News and new versions', None),
+ 'aboutGithub': ('گیت\u200cهاب', 'GitHub', None),
+ 'aboutGithubSub': ('کد منبع و گزارش مشکل', 'Source code and issue reports', None),
+ 'aboutLicenses': ('مجوزهای متن\u200cباز', 'Open-source licenses', None),
+ 'aboutOpenFailed': ('باز نشد. نشانی کپی شد.', 'Could not open it. The link was copied.', None),
 }
 
 def build(i, locale):

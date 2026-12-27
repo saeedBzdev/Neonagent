@@ -11,6 +11,7 @@ First public release. Neon Agent is now ready for everyday use without any sign-
 - **Answered by**: replies through Neon Auto carry a small "Neon Auto · <provider>" chip.
 - **Neon Auto settings**: reorder the chain by dragging, turn entries on or off, see each one's tools / images / "may keep data" tags, today's use and whether it is resting, and turn a resting or refused entry back on. **Only providers that don't keep data** (off by default) skips Kilo, flm, Pollinations and Gemini's free tier, with an explanation.
 - **Privacy**: keyless services are treated as untrusted third parties. They get only the chat and the instructions the agent needs (the persona's prompt and the safety rules): never your memory, custom instructions, knowledge base, skills or any key.
+- **About**: Settings → About opens a new screen with the app's mark and name, version and build (1.0.0, build 16), a one-line description, the Telegram channel **@neonappsupdate** (t.me/neonappsupdate) and the **GitHub** repository (github.com/saeedBzdev/Neonagent), both opened outside the app, and the open-source licenses. If no app can open a link, it is copied instead.
 - Version 1.0.0 (build 16).
 
 فارسی:
@@ -24,6 +25,7 @@ First public release. Neon Agent is now ready for everyday use without any sign-
 - **پاسخ از**: پاسخ‌هایی که از نئون خودکار می‌آیند تراشهٔ کوچک «نئون خودکار · <سرویس>» دارند.
 - **تنظیمات نئون خودکار**: ترتیب زنجیره را با کشیدن عوض کنید، هر سرویس را روشن یا خاموش کنید، برچسب‌های ابزار / تصویر / «ممکن است داده نگه دارد»، مصرف امروز و در حال استراحت بودن هر کدام را ببینید و سرویسِ در حال استراحت یا ردشده را دوباره روشن کنید. گزینهٔ **فقط سرویس‌هایی که داده نگه نمی‌دارند** (پیش‌فرض خاموش) Kilo، flm، Pollinations و ردهٔ رایگان Gemini را کنار می‌گذارد و توضیحش را هم دارد.
 - **حریم خصوصی**: سرویس‌های بدون کلید شخص ثالث و غیرقابل اعتماد به شمار می‌آیند. فقط گفتگو و دستورهای لازم برای ایجنت (دستور پرسونا و قواعد ایمنی) را می‌گیرند؛ هرگز حافظه، دستورهای شخصی، دانش‌نامه، مهارت‌ها یا هیچ کلیدی.
+- **درباره**: تنظیمات ← درباره صفحهٔ تازه‌ای باز می‌کند با نشان و نام برنامه، نسخه و شمارهٔ ساخت (1.0.0، ساخت ۱۶)، یک توضیح کوتاه، کانال تلگرام **@neonappsupdate** ‏(t.me/neonappsupdate) و مخزن **گیت‌هاب** ‏(github.com/saeedBzdev/Neonagent) که هر دو بیرون از برنامه باز می‌شوند، و مجوزهای متن‌باز. اگر هیچ برنامه‌ای نتواند پیوندی را باز کند، نشانی کپی می‌شود.
 - نسخهٔ 1.0.0 (ساخت ۱۶).
 
 ## [0.2.2] - 2026-12-27

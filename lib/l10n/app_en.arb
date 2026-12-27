@@ -645,5 +645,14 @@
   "autoNonePrivate": "No provider without \"may keep data\" is turned on. Add your own key, or turn off \"Only providers that don't keep data\".",
   "autoNoneOff": "Every Neon Auto provider is turned off. Turn one on in Neon Auto settings, or add your own key.",
   "autoNoneBusy": "{minutes, plural, =1{All free providers have reached their limits for now. Try again in about a minute, or add your own key.} other{All free providers have reached their limits for now. Try again in about {minutes} minutes, or add your own key.}}",
-  "autoNoneBusyLong": "All free providers have reached their limits for now. Try again later, or add your own key."
+  "autoNoneBusyLong": "All free providers have reached their limits for now. Try again later, or add your own key.",
+  "aboutAppSubtitle": "Version, Telegram channel, GitHub and licenses",
+  "aboutDescription": "A lightweight personal AI agent for Android that works on your phone.",
+  "aboutVersionBuild": "Version {v} (build {build})",
+  "aboutTelegram": "Telegram channel",
+  "aboutTelegramSub": "News and new versions",
+  "aboutGithub": "GitHub",
+  "aboutGithubSub": "Source code and issue reports",
+  "aboutLicenses": "Open-source licenses",
+  "aboutOpenFailed": "Could not open it. The link was copied."
 }

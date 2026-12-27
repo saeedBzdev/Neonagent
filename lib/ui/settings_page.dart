@@ -5,6 +5,7 @@ import '../core/version.dart';
 import '../l10n/app_localizations.dart';
 import 'chat/dialogs.dart' show confirm;
 import 'mcp_page.dart';
+import 'settings/about_page.dart';
 import 'settings/backup_page.dart';
 import 'settings/image_gen_page.dart';
 import 'settings/memory_page.dart';
@@ -280,9 +281,12 @@ class SettingsPage extends StatelessWidget {
                 children: [
                   ListTile(leading: const IconTile(Icons.privacy_tip_outlined), title: Text(l.privacyTitle), subtitle: Text(l.privacyBody)),
                   ListTile(
+                    key: const ValueKey('settings-about'),
                     leading: const Padding(padding: EdgeInsets.all(2), child: NeonMark(size: 32, glow: 0)),
-                    title: const Text('Neon Agent'),
-                    subtitle: Text(l.version(kAppVersion)),
+                    title: const Text(kAboutAppName),
+                    subtitle: Text('${l.version(kAppVersion)} · ${l.aboutAppSubtitle}'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => push(const AboutPage()),
                   ),
                 ],
               ),

@@ -2397,4 +2397,34 @@ class LFa extends L {
   @override
   String get autoNoneBusyLong =>
       'همهٔ سرویس‌های رایگان فعلاً به سقف مصرف رسیده‌اند. بعداً دوباره امتحان کنید یا کلید خودتان را اضافه کنید.';
+
+  @override
+  String get aboutAppSubtitle => 'نسخه، کانال تلگرام، گیت‌هاب و مجوزها';
+
+  @override
+  String get aboutDescription =>
+      'دستیار هوش مصنوعی سبک و شخصی برای اندروید که روی گوشی شما کار می‌کند.';
+
+  @override
+  String aboutVersionBuild(String v, String build) {
+    return 'نسخهٔ $v (ساخت $build)';
+  }
+
+  @override
+  String get aboutTelegram => 'کانال تلگرام';
+
+  @override
+  String get aboutTelegramSub => 'خبرها و نسخه‌های تازه';
+
+  @override
+  String get aboutGithub => 'گیت‌هاب';
+
+  @override
+  String get aboutGithubSub => 'کد منبع و گزارش مشکل';
+
+  @override
+  String get aboutLicenses => 'مجوزهای متن‌باز';
+
+  @override
+  String get aboutOpenFailed => 'باز نشد. نشانی کپی شد.';
 }

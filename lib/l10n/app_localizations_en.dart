@@ -2419,4 +2419,35 @@ class LEn extends L {
   @override
   String get autoNoneBusyLong =>
       'All free providers have reached their limits for now. Try again later, or add your own key.';
+
+  @override
+  String get aboutAppSubtitle =>
+      'Version, Telegram channel, GitHub and licenses';
+
+  @override
+  String get aboutDescription =>
+      'A lightweight personal AI agent for Android that works on your phone.';
+
+  @override
+  String aboutVersionBuild(String v, String build) {
+    return 'Version $v (build $build)';
+  }
+
+  @override
+  String get aboutTelegram => 'Telegram channel';
+
+  @override
+  String get aboutTelegramSub => 'News and new versions';
+
+  @override
+  String get aboutGithub => 'GitHub';
+
+  @override
+  String get aboutGithubSub => 'Source code and issue reports';
+
+  @override
+  String get aboutLicenses => 'Open-source licenses';
+
+  @override
+  String get aboutOpenFailed => 'Could not open it. The link was copied.';
 }

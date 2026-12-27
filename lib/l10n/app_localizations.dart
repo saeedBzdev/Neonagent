@@ -3969,6 +3969,60 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'همهٔ سرویس‌های رایگان فعلاً به سقف مصرف رسیده‌اند. بعداً دوباره امتحان کنید یا کلید خودتان را اضافه کنید.'**
   String get autoNoneBusyLong;
+
+  /// No description provided for @aboutAppSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'نسخه، کانال تلگرام، گیت‌هاب و مجوزها'**
+  String get aboutAppSubtitle;
+
+  /// No description provided for @aboutDescription.
+  ///
+  /// In fa, this message translates to:
+  /// **'دستیار هوش مصنوعی سبک و شخصی برای اندروید که روی گوشی شما کار می‌کند.'**
+  String get aboutDescription;
+
+  /// No description provided for @aboutVersionBuild.
+  ///
+  /// In fa, this message translates to:
+  /// **'نسخهٔ {v} (ساخت {build})'**
+  String aboutVersionBuild(String v, String build);
+
+  /// No description provided for @aboutTelegram.
+  ///
+  /// In fa, this message translates to:
+  /// **'کانال تلگرام'**
+  String get aboutTelegram;
+
+  /// No description provided for @aboutTelegramSub.
+  ///
+  /// In fa, this message translates to:
+  /// **'خبرها و نسخه‌های تازه'**
+  String get aboutTelegramSub;
+
+  /// No description provided for @aboutGithub.
+  ///
+  /// In fa, this message translates to:
+  /// **'گیت‌هاب'**
+  String get aboutGithub;
+
+  /// No description provided for @aboutGithubSub.
+  ///
+  /// In fa, this message translates to:
+  /// **'کد منبع و گزارش مشکل'**
+  String get aboutGithubSub;
+
+  /// No description provided for @aboutLicenses.
+  ///
+  /// In fa, this message translates to:
+  /// **'مجوزهای متن‌باز'**
+  String get aboutLicenses;
+
+  /// No description provided for @aboutOpenFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'باز نشد. نشانی کپی شد.'**
+  String get aboutOpenFailed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
