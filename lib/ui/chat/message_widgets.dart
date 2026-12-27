@@ -1,10 +1,13 @@
 /// Message rendering: user bubble, assistant block, reasoning, error box, typing dots.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/llm/api_errors.dart' show kContextTooLongError;
+import '../../core/llm/neon_free.dart';
 import '../../core/models.dart';
 import '../../core/plan.dart';
 import '../../core/voice.dart';
@@ -136,7 +139,8 @@ class AssistantBlock extends StatelessWidget {
   /// Offered on a "prompt is too long" error: start a new chat / pick another model.
   final VoidCallback? onNewChat;
   final VoidCallback? onSwitchModel;
-  const AssistantBlock({super.key, 
+  const AssistantBlock({
+    super.key,
     this.planLive = false,
     this.onNewChat,
     this.onSwitchModel,
@@ -157,7 +161,10 @@ class AssistantBlock extends StatelessWidget {
     final pal = context.pal;
     final dir = Directionality.of(context);
     // The plan card stands for the plan tool's calls: no card per update.
-    final calls = [for (final t in msg.toolCalls) if (t.name != kPlanUpdateTool || t.status == ToolStatus.error) t];
+    final calls = [
+      for (final t in msg.toolCalls)
+        if (t.name != kPlanUpdateTool || t.status == ToolStatus.error) t,
+    ];
     final empty = msg.content.isEmpty && calls.isEmpty && msg.plan == null && msg.error == null;
     final working = streaming && msg.error == null && !msg.toolCalls.any((t) => t.status == ToolStatus.running);
     return Padding(
@@ -208,7 +215,15 @@ class AssistantBlock extends StatelessWidget {
                 child: _TypingDots(label: msg.provider == null ? l.writing : '${msg.provider} · ${l.writing}'),
               ),
             ),
-          if (msg.error != null) _ErrorBox(error: msg.error!, onNewChat: onNewChat, onSwitchModel: onSwitchModel),
+          if (msg.error != null && msg.error!.startsWith(kFreeLimitError))
+            FreeLimitBox(
+              key: ValueKey('free-limit-${msg.id}'),
+              error: msg.error!,
+              onRetry: canRegenerate ? onRegenerate : null,
+              onOwnApi: onSwitchModel,
+            )
+          else if (msg.error != null)
+            _ErrorBox(error: msg.error!, onNewChat: onNewChat, onSwitchModel: onSwitchModel),
           if (!streaming && (msg.content.isNotEmpty || msg.error != null || msg.artifacts.isNotEmpty))
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -299,7 +314,8 @@ class KbRefChips extends StatelessWidget {
 }
 
 Widget _defaultEditableMenu(BuildContext context, EditableTextState st) => AdaptiveTextSelectionToolbar.editableText(editableTextState: st);
-Widget _defaultSelectableMenu(BuildContext context, SelectableRegionState st) => AdaptiveTextSelectionToolbar.selectableRegion(selectableRegionState: st);
+Widget _defaultSelectableMenu(BuildContext context, SelectableRegionState st) =>
+    AdaptiveTextSelectionToolbar.selectableRegion(selectableRegionState: st);
 
 class _SmallAction extends StatelessWidget {
   final String tooltip;
@@ -326,7 +342,9 @@ class _ErrorBox extends StatelessWidget {
     final l = L.of(context);
     final pal = context.pal;
     final text = switch (error) {
-      _ when error.startsWith(kContextTooLongError) => '${l.contextTooLong}\n\n${error.substring(kContextTooLongError.length).trim()}'.trim(),
+      _ when error.startsWith(kFreeTooLongError) => '${l.freeTooLong}\n\n${error.substring(kFreeTooLongError.length).trim()}'.trim(),
+      _ when error.startsWith(kContextTooLongError) =>
+        '${l.contextTooLong}\n\n${error.substring(kContextTooLongError.length).trim()}'.trim(),
       _ when error.startsWith('no-vision') => '${l.noVision}\n\n${error.substring('no-vision'.length).trim()}'.trim(),
       'stopped' => l.stopped,
       'max-steps' => l.maxStepsReached,
@@ -334,7 +352,8 @@ class _ErrorBox extends StatelessWidget {
       _ => '${l.errorPrefix}\n$error',
     };
     final soft = error == 'stopped';
-    final tooLong = error.startsWith(kContextTooLongError);
+    final freeTooLong = error.startsWith(kFreeTooLongError);
+    final tooLong = error.startsWith(kContextTooLongError) || freeTooLong;
     if (soft) {
       return Padding(
         padding: const EdgeInsets.only(top: 6),
@@ -391,8 +410,8 @@ class _ErrorBox extends StatelessWidget {
                         OutlinedButton.icon(
                           key: const ValueKey('ctx-switch-model'),
                           onPressed: onSwitchModel,
-                          icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                          label: Text(l.switchModel),
+                          icon: Icon(freeTooLong ? Icons.key_rounded : Icons.swap_horiz_rounded, size: 18),
+                          label: Text(freeTooLong ? l.useOwnApi : l.switchModel),
                         ),
                     ],
                   ),
@@ -528,6 +547,129 @@ class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderState
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Neon Free said "one reply every 45 seconds": a live countdown, then
+/// "Try again" (or an automatic retry when the user asked for one), and a
+/// way to add their own API.
+class FreeLimitBox extends StatefulWidget {
+  final String error;
+  final VoidCallback? onRetry;
+  final VoidCallback? onOwnApi;
+
+  /// The clock (tests inject one).
+  final DateTime Function() now;
+  const FreeLimitBox({super.key, required this.error, this.onRetry, this.onOwnApi, this.now = DateTime.now});
+
+  @override
+  State<FreeLimitBox> createState() => _FreeLimitBoxState();
+}
+
+class _FreeLimitBoxState extends State<FreeLimitBox> {
+  Timer? _tick;
+  bool _auto = false;
+  bool _fired = false;
+
+  DateTime get _at => freeLimitRetryAt(widget.error) ?? widget.now();
+  int get _left => secondsLeft(_at, widget.now());
+
+  @override
+  void initState() {
+    super.initState();
+    if (_left > 0) _tick = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
+  }
+
+  void _onTick() {
+    if (!mounted) return;
+    setState(() {});
+    if (_left > 0) return;
+    _tick?.cancel();
+    _tick = null;
+    if (_auto && !_fired && widget.onRetry != null) {
+      _fired = true;
+      widget.onRetry!();
+    }
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final pal = context.pal;
+    final left = _left;
+    final retry = widget.onRetry;
+    return Padding(
+      key: const ValueKey('free-limit-box'),
+      padding: const EdgeInsets.only(top: 8),
+      // Its own Material: the switch tile paints its ink on it.
+      child: Material(
+        color: pal.accentSoft,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(Icons.hourglass_top_rounded, color: pal.accent, size: 18),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        left > 0 ? l.freeLimitWait(left) : l.freeLimitReady,
+                        style: TextStyle(color: pal.text, fontSize: 14, height: 1.6),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (retry != null && left > 0)
+                SwitchListTile(
+                  key: const ValueKey('free-limit-auto'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(l.freeLimitAutoRetry, style: const TextStyle(fontSize: 13.5)),
+                  value: _auto,
+                  onChanged: (v) => setState(() => _auto = v),
+                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  if (retry != null)
+                    FilledButton.icon(
+                      key: const ValueKey('free-limit-retry'),
+                      onPressed: left > 0 ? null : retry,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: Text(left > 0 ? l.freeLimitRetryIn(left) : l.retry),
+                    ),
+                  if (widget.onOwnApi != null)
+                    OutlinedButton.icon(
+                      key: const ValueKey('free-limit-own-api'),
+                      onPressed: widget.onOwnApi,
+                      icon: const Icon(Icons.key_rounded, size: 18),
+                      label: Text(l.useOwnApi),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

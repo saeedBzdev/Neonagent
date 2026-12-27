@@ -14,6 +14,10 @@ import 'tool.dart';
 /// [url] the page. True = go ahead.
 typedef ConfirmBrowserClick = Future<bool> Function(Map<String, dynamic> info, String url, CancelToken cancel);
 
+/// Told about a browser tool call of the run behind [cancel] (the app maps
+/// it to its chat: starts the browser task, marks it as needing the user…).
+typedef BrowserRunHook = void Function(CancelToken cancel);
+
 const kBrowserUserControlRefusal =
     'not run: the user has taken over the browser (for example to log in or solve a captcha). '
     'Do not use the browser now; tell the user to tap "Hand back to the agent" in the browser screen when they are done, then continue.';
@@ -43,7 +47,8 @@ class BrowserOpenTool extends AgentTool {
 
   /// DNS lookup for the local-network check (tests inject one).
   final HostLookup? lookup;
-  BrowserOpenTool(this.browser, {this.lookup});
+  final BrowserRunHook? onUse;
+  BrowserOpenTool(this.browser, {this.lookup, this.onUse});
 
   @override
   String get name => kBrowserOpenTool;
@@ -62,6 +67,7 @@ class BrowserOpenTool extends AgentTool {
     final why = browserUrlProblem(u);
     if (why != null) throw ToolFailure('blocked: $why');
     if (await isLocalHost(u.host, lookup: lookup)) throw ToolFailure('blocked: local network addresses are not opened in the agent browser');
+    onUse?.call(cancel);
     try {
       final r = await browser.open(u);
       return 'Opened ${r.url}${r.title.isEmpty ? '' : ' — "${r.title}"'}. '
@@ -76,7 +82,8 @@ class BrowserOpenTool extends AgentTool {
 
 class BrowserReadTool extends AgentTool {
   final BrowserDriver browser;
-  BrowserReadTool(this.browser);
+  final BrowserRunHook? onUse;
+  BrowserReadTool(this.browser, {this.onUse});
 
   @override
   String get name => kBrowserReadTool;
@@ -91,6 +98,7 @@ class BrowserReadTool extends AgentTool {
   @override
   Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
     _checkControl(browser);
+    onUse?.call(cancel);
     final max = argInt(args, 'max_chars', kBrowserReadDefaultChars).clamp(500, kBrowserReadMaxChars);
     final snap = await _eval(browser, browserSnapshotScript(max));
     return formatBrowserSnapshot(snap, maxChars: max);
@@ -99,7 +107,11 @@ class BrowserReadTool extends AgentTool {
 
 class BrowserFillTool extends AgentTool {
   final BrowserDriver browser;
-  BrowserFillTool(this.browser);
+  final BrowserRunHook? onUse;
+
+  /// A password / card / code field was asked for: the user must fill it.
+  final BrowserRunHook? onNeedsUser;
+  BrowserFillTool(this.browser, {this.onUse, this.onNeedsUser});
 
   @override
   String get name => kBrowserFillTool;
@@ -116,12 +128,14 @@ class BrowserFillTool extends AgentTool {
   @override
   Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
     _checkControl(browser);
+    onUse?.call(cancel);
     final id = _elementId(args, 'field_id');
     final value = argStr(args, 'value');
     if (value.length > 5000) throw ToolFailure('value too long (max 5000 chars)');
     final info = await _eval(browser, browserInspectScript(id));
     if (info['found'] != true) throw ToolFailure('no element $id on this page any more; call $kBrowserReadTool again');
     if (isSensitiveField(info)) {
+      onNeedsUser?.call(cancel);
       throw ToolFailure(
         'refused: $id is a password, card or code field. Only the user fills it: ask them to tap "Take over" in the browser screen and type it themselves.',
       );
@@ -129,6 +143,7 @@ class BrowserFillTool extends AgentTool {
     if (info['editable'] != true) throw ToolFailure('$id is not a form field');
     final r = await _eval(browser, browserFillScript(id, value));
     final err = r['error'];
+    if (err == 'sensitive') onNeedsUser?.call(cancel);
     if (err == 'sensitive') throw ToolFailure('refused: $id is a password, card or code field; only the user fills it');
     if (err != null) throw ToolFailure('could not fill $id: $err');
     return 'filled $id${info['label'] is String && (info['label'] as String).isNotEmpty ? ' ("${info['label']}")' : ''}';
@@ -140,26 +155,33 @@ class BrowserClickTool extends AgentTool {
 
   /// Asks the user before a click that may submit, pay or send.
   final ConfirmBrowserClick confirm;
-  BrowserClickTool(this.browser, {required this.confirm});
+  final BrowserRunHook? onUse;
+
+  /// The task's "Submit without asking" switch (off unless the user turned it on).
+  final bool Function(CancelToken cancel)? submitWithoutAsking;
+  BrowserClickTool(this.browser, {required this.confirm, this.onUse, this.submitWithoutAsking});
 
   @override
   String get name => kBrowserClickTool;
   @override
   String get description =>
       'Click a button or link of the page in the app browser (id from browser_read). A click that may submit a form, pay, '
-      'order, send or delete first asks the user to confirm; if they decline, stop and ask them what to do.';
+      'order, send or delete may first ask the user to confirm (payments, orders, money and deleting always do); '
+      'if they decline, stop and ask them what to do.';
   @override
   Map<String, dynamic> get parameters => obj({'element_id': str('button or link id from browser_read, e.g. b2 or l7')}, ['element_id']);
 
   @override
   Future<String> run(Map<String, dynamic> args, CancelToken cancel) async {
     _checkControl(browser);
+    onUse?.call(cancel);
     final id = _elementId(args, 'element_id');
     final info = await _eval(browser, browserInspectScript(id));
     if (info['found'] != true) throw ToolFailure('no element $id on this page any more; call $kBrowserReadTool again');
     final href = '${info['href'] ?? ''}';
     if (href.isNotEmpty && !browserNavigationAllowed(href)) throw ToolFailure('blocked: that link is not an http(s) page');
-    if (clickNeedsConfirmation(info)) {
+    final gate = browserClickGate(info, submitWithoutAsking: submitWithoutAsking?.call(cancel) ?? false);
+    if (gate == BrowserClickGate.ask) {
       final page = await browser.settle();
       if (!await confirm(info, page.url, cancel)) {
         throw ToolFailure('the user did not confirm this click (it may submit, pay or send). Do not retry it; ask the user how to continue.');

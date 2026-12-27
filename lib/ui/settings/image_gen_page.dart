@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
+import '../../core/llm/neon_free.dart' show kNeonFreeImageId;
 import '../../core/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../motion.dart';
@@ -47,7 +48,10 @@ class _ImageGenPageState extends State<ImageGenPage> {
         final l = L.of(context);
         final pal = context.pal;
         final st = state.settings;
-        final selected = state.providers.any((p) => p.id == st.imageProviderId) ? st.imageProviderId : null;
+        final selected = state.providers.any((p) => p.id == st.imageProviderId)
+            ? st.imageProviderId
+            : (st.imageProviderId == null && st.imageNeonFree ? kNeonFreeImageId : null);
+        final ownProvider = selected != null && selected != kNeonFreeImageId;
         Widget option(String? id, String title, String? subtitle) {
           final on = selected == id;
           return ListTile(
@@ -59,7 +63,9 @@ class _ImageGenPageState extends State<ImageGenPage> {
                 : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr),
             onTap: () {
               Haptics.tap();
-              st.imageProviderId = id;
+              // Neon Free and "off" both mean no provider; the switch tells them apart.
+              st.imageProviderId = id == kNeonFreeImageId ? null : id;
+              st.imageNeonFree = id == kNeonFreeImageId;
               state.saveSettings();
             },
           );
@@ -77,8 +83,29 @@ class _ImageGenPageState extends State<ImageGenPage> {
               ),
               SectionTitle(l.imageGenProvider),
               SettingsGroup(
-                children: [option(null, l.imageGenOff, null), for (final pc in state.providers) option(pc.id, pc.name, pc.baseUrl)],
+                children: [
+                  option(kNeonFreeImageId, 'Neon Free', 'image.pollinations.ai · sana · ≤768 px'),
+                  option(null, l.imageGenOff, null),
+                  for (final pc in state.providers)
+                    if (!pc.isNeonFree) option(pc.id, pc.name, pc.baseUrl),
+                ],
               ),
+              if (selected == kNeonFreeImageId)
+                Padding(
+                  key: const ValueKey('neon-free-image-notice'),
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.public_rounded, size: 16, color: pal.warning),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(l.neonFreeImageNotice, style: TextStyle(color: pal.text, fontSize: 12.5, height: 1.6)),
+                      ),
+                    ],
+                  ),
+                ),
+              if (ownProvider) ...[
               SectionTitle(l.imageGenModel),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -117,6 +144,7 @@ class _ImageGenPageState extends State<ImageGenPage> {
                   ],
                 ),
               ),
+              ],
               const SizedBox(height: Space.xl),
               _Header(icon: Icons.movie_creation_outlined, title: l.videoGen),
               Padding(

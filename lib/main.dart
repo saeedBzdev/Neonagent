@@ -10,6 +10,7 @@ import 'core/scheduled_host.dart';
 import 'core/secrets.dart';
 import 'l10n/app_localizations.dart';
 import 'ui/app_lock_gate.dart';
+import 'ui/browser_page.dart';
 import 'ui/chat_page.dart';
 import 'ui/launch_intro.dart';
 import 'ui/theme.dart';
@@ -35,6 +36,8 @@ Future<void> main() async {
           await const NativeBridge().scheduledHandoff();
         } catch (_) {}
         await state.init(await const NativeBridge().filesDir());
+        // First start with no provider: the built-in keyless Neon Free answers.
+        await state.seedNeonFreeIfFresh();
         // From now on scheduled tasks run here, and WorkManager matches the saved tasks.
         attachScheduledHost(state);
         unawaited(state.syncSchedules());
@@ -63,6 +66,9 @@ class NeonAgentApp extends StatelessWidget {
   final Widget? home; // screenshots / tests
   const NeonAgentApp({super.key, required this.state, this.home});
 
+  /// The app's navigator (the browser pill opens the browser screen with it).
+  static final navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   Widget build(BuildContext context) {
     // Only theme / language changes rebuild the app shell; chat streaming
@@ -73,6 +79,7 @@ class NeonAgentApp extends StatelessWidget {
         final lang = state.settings.language;
         return MaterialApp(
           title: 'Neon Agent',
+          navigatorKey: navigatorKey,
           debugShowCheckedModeBanner: false,
           // Default 'system': white when the phone is light, black when it is dark.
           theme: buildTheme(Brightness.light),
@@ -81,7 +88,17 @@ class NeonAgentApp extends StatelessWidget {
           builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
             value: overlayStyleFor(context.pal),
             // Optional app lock: covers everything (dialogs included) until unlocked.
-            child: AppLockGate(lock: state.lock, child: child ?? const SizedBox.shrink()),
+            // The browser's WebView lives here, under every screen, for the
+            // whole app run (see BrowserHost); the lock covers it too.
+            child: AppLockGate(
+              lock: state.lock,
+              child: BrowserHost(
+                session: state.browser,
+                state: state,
+                navigatorKey: navigatorKey,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
           ),
           // Always resolved through [resolveAppLocale]: `system` follows the
           // phone's primary language live (fa → Persian, anything else →

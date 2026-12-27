@@ -2,6 +2,6 @@
 <resources>
     <!-- Launch background = the app's canvas (white light / black dark). -->
     <color name="splash_bg">#FFFFFFFF</color>
-    <!-- Adaptive launcher icon background layer (white, behind the glass tile). -->
-    <color name="ic_launcher_background">#FFFFFFFF</color>
+    <!-- Adaptive launcher icon background layer (the glass frame colour; tile is full bleed). -->
+    <color name="ic_launcher_background">#FFE2E9F3</color>
 </resources>

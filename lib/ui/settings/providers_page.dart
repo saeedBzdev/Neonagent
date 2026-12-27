@@ -16,7 +16,10 @@ import '../tokens.dart';
 
 class ProvidersPage extends StatelessWidget {
   final AppState state;
-  const ProvidersPage({super.key, required this.state});
+
+  /// Opened from "Custom" in the chat's model picker: shows how to add your own API.
+  final bool showGuide;
+  const ProvidersPage({super.key, required this.state, this.showGuide = false});
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +35,7 @@ class ProvidersPage extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: Text(l.addProvider),
           ),
-          body: state.providers.isEmpty
+          body: state.providers.isEmpty && !showGuide
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(32),
@@ -45,9 +48,15 @@ class ProvidersPage extends StatelessWidget {
                 )
               : ReorderableListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                  header: Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 16),
-                    child: Text(l.poolHint, style: TextStyle(color: pal.muted, fontSize: 13, height: 1.6)),
+                  header: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (showGuide) _OwnApiGuide(onAdd: () => _add(context)),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 16),
+                        child: Text(l.poolHint, style: TextStyle(color: pal.muted, fontSize: 13, height: 1.6)),
+                      ),
+                    ],
                   ),
                   itemCount: state.providers.length,
                   onReorderStart: (_) => Haptics.threshold(),
@@ -107,8 +116,17 @@ class ProvidersPage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(l.presetsTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
+            if (state.neonFreeEntry == null)
+              ListTile(
+                key: const ValueKey('preset-neonfree'),
+                leading: const IconTile(Icons.bolt_rounded),
+                title: Text(kNeonFreePreset.name),
+                subtitle: Text(l.neonFreeSubtitle, maxLines: 2),
+                onTap: () => Navigator.pop(ctx, kNeonFreePreset),
+              ),
             for (final pr in kPresets)
               ListTile(
+                key: ValueKey('preset-${pr.id}'),
                 leading: const IconTile(Icons.bolt),
                 title: Text(pr.name),
                 subtitle: Text(pr.model, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -125,6 +143,11 @@ class ProvidersPage extends StatelessWidget {
       ),
     );
     if (choice == null || !context.mounted) return;
+    if (choice == kNeonFreePreset) {
+      // Keyless: nothing to fill in.
+      await state.selectChatProvider(kNeonFreePresetId);
+      return;
+    }
     final p = choice is ProviderPreset
         ? ProviderConfig(name: choice.name, baseUrl: choice.baseUrl, model: choice.model, presetId: choice.id)
         : ProviderConfig(name: '', baseUrl: 'https://', model: '');
@@ -505,4 +528,36 @@ Future<String?> pickModelSheet(BuildContext context, List<String> models, {Strin
       );
     },
   );
+}
+
+
+/// How to add your own API (from "Custom" in the chat's model picker).
+class _OwnApiGuide extends StatelessWidget {
+  final VoidCallback onAdd;
+  const _OwnApiGuide({required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final pal = context.pal;
+    return Card(
+      key: const ValueKey('own-api-guide'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.ownApiGuideTitle, style: TextStyle(color: pal.text, fontWeight: FontWeight.w600, fontSize: 15)),
+            const SizedBox(height: 8),
+            Text(l.ownApiGuide, style: TextStyle(color: pal.muted, fontSize: 13, height: 1.7)),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(onPressed: onAdd, icon: const Icon(Icons.add), label: Text(l.addProvider)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

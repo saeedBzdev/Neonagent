@@ -14,11 +14,29 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/widgets.dart' show ChangeNotifier, Color;
+import 'package:flutter/widgets.dart' show ChangeNotifier, Color, Rect;
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import 'browser_logic.dart';
+
+/// Where an agent's browser task stands (shown on the floating pill).
+enum BrowserTaskStatus { working, needsYou, done, failed, stopped }
+
+/// One instruction the agent carries out in the browser (one run of one chat).
+class BrowserTask {
+  final String chatId;
+  String title;
+  BrowserTaskStatus status = BrowserTaskStatus.working;
+
+  /// "Submit without asking": ordinary form submits run without the
+  /// question. Per task, off by default; payments, orders, sending money
+  /// and deleting always ask.
+  bool submitWithoutAsking = false;
+  BrowserTask(this.chatId, this.title);
+
+  bool get running => status == BrowserTaskStatus.working || status == BrowserTaskStatus.needsYou;
+}
 
 class BrowserSession extends ChangeNotifier implements BrowserDriver {
   WebViewController? _c;
@@ -38,6 +56,21 @@ class BrowserSession extends ChangeNotifier implements BrowserDriver {
   bool _user = false;
   Completer<void>? _loading;
 
+  /// The agent task using the browser, if any (null when the user browses alone).
+  BrowserTask? task;
+
+  /// The browser screen is on top (the floating pill hides; no notices).
+  bool pageVisible = false;
+
+  /// Where the WebView is drawn: the browser screen's page area, in global
+  /// coordinates. The WebView stays mounted (at the app's root, under the
+  /// screens) at this place when the screen is minimized; null = full screen.
+  Rect? viewport;
+
+  /// The agent drives the page now: the user's touches on it are ignored
+  /// (they can take over).
+  bool get agentDriving => (task?.running ?? false) && !_user;
+
   /// A page is open (the chat shows the browser bar).
   bool get active => _c != null && url.isNotEmpty && url != 'about:blank';
 
@@ -54,6 +87,81 @@ class BrowserSession extends ChangeNotifier implements BrowserDriver {
   void handBack() {
     _user = false;
     notifyListeners();
+  }
+
+  /// Makes the WebView (blank) so the browser screen can show it.
+  Future<void> ensureReady() async {
+    final had = _c != null;
+    await _ensure();
+    if (!had) notifyListeners();
+  }
+
+  /// The browser screen came up / went away.
+  void setPageVisible(bool v) {
+    if (pageVisible == v) return;
+    pageVisible = v;
+    notifyListeners();
+  }
+
+  /// The browser screen's page area moved or resized.
+  void setViewport(Rect r) {
+    if (viewport == r) return;
+    viewport = r;
+    notifyListeners();
+  }
+
+  /// The agent used a browser tool in [chatId]: starts (or continues) its task.
+  /// Returns true when a new task started.
+  bool agentUsed(String chatId, String title) {
+    final t = task;
+    if (t != null && t.chatId == chatId && t.running) {
+      if (t.status == BrowserTaskStatus.needsYou && !_user) {
+        t.status = BrowserTaskStatus.working;
+        notifyListeners();
+      }
+      return false;
+    }
+    task = BrowserTask(chatId, title);
+    notifyListeners();
+    return true;
+  }
+
+  /// The task needs the user (a confirmation, or a field only they may fill).
+  void needsUser(String chatId) {
+    final t = task;
+    if (t == null || t.chatId != chatId || !t.running) return;
+    t.status = BrowserTaskStatus.needsYou;
+    notifyListeners();
+  }
+
+  /// The run behind the task in [chatId] ended. Returns the task if it was running.
+  BrowserTask? endTask(String chatId, BrowserTaskStatus status) {
+    final t = task;
+    if (t == null || t.chatId != chatId || !t.running) return null;
+    t.status = status;
+    _user = false;
+    notifyListeners();
+    return t;
+  }
+
+  /// Sets "Submit without asking" for the current task.
+  void setSubmitWithoutAsking(bool v) {
+    final t = task;
+    if (t == null) return;
+    t.submitWithoutAsking = v;
+    notifyListeners();
+  }
+
+  /// The user opens [u] from the address bar (checked by the caller); does not wait.
+  Future<void> navigate(Uri u) async {
+    final why = browserUrlProblem(u);
+    if (why != null) throw ArgumentError(why);
+    final c = await _ensure();
+    lastError = null;
+    url = u.toString();
+    progress = 0;
+    notifyListeners();
+    await c.loadRequest(u);
   }
 
   Future<WebViewController> _ensure() async {
@@ -184,6 +292,9 @@ class BrowserSession extends ChangeNotifier implements BrowserDriver {
   Future<void> close() async {
     final c = _c;
     _user = false;
+    final t = task;
+    if (t != null && t.running) t.status = BrowserTaskStatus.stopped;
+    task = null;
     url = '';
     title = '';
     progress = 100;

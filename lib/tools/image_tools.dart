@@ -80,15 +80,26 @@ class GenerateImageTool extends AgentTool {
     required this.root,
     http.Client Function()? client,
     this.timeout = const Duration(seconds: 180),
+    this.seed,
   }) : clientFactory = client ?? http.Client.new;
 
+  /// Random seed for the free service (tests inject a fixed one).
+  final int Function()? seed;
+
   @override
-  String get name => 'generate_image';
+  String get name => kGenerateImageTool;
+
+  bool get _free => config()?.provider.presetId == kNeonFreeImageId;
+
   @override
-  String get description =>
-      'Generate an image from a text prompt with the image model the user chose in Settings. '
-      'The image is saved in the workspace (images/) and shown to the user in the chat automatically. '
-      'It costs the user money: only use it when the user asks for an image.';
+  String get description => _free
+      ? 'Generate an image from a text prompt with the free public image service (Neon Free, at most 768 px, one image every '
+            '45 seconds). Prompts and images may be cached publicly by that service: never put personal or private details in '
+            'the prompt. The image is saved in the workspace (images/) and shown to the user in the chat automatically. '
+            'Only use it when the user asks for an image.'
+      : 'Generate an image from a text prompt with the image model the user chose in Settings. '
+            'The image is saved in the workspace (images/) and shown to the user in the chat automatically. '
+            'It costs the user money: only use it when the user asks for an image.';
   @override
   Map<String, dynamic> get parameters => obj(
     {
@@ -111,6 +122,7 @@ class GenerateImageTool extends AgentTool {
     if (size.isEmpty) size = '1024x1024';
     if (size != 'auto' && !RegExp(r'^\d{3,4}x\d{3,4}$').hasMatch(size)) throw ToolFailure('size must look like 1024x1024');
     final n = argInt(args, 'n', 1).clamp(1, 4);
+    if (cfg.provider.presetId == kNeonFreeImageId) return _runFree(prompt, size, cancel);
     final insecure = insecureEndpointReason(cfg.provider.imagesUri);
     if (insecure != null) throw ToolFailure(insecure);
     final rawKey = await keyFor(cfg.provider.id);
@@ -177,6 +189,49 @@ class GenerateImageTool extends AgentTool {
         'Generated ${lines.length} image(s) with $model, saved in the workspace:',
         ...lines,
         if (revised != null) 'revised prompt: $revised',
+        'The image is already shown to the user in the chat; do not embed it again.',
+      ].join('\n');
+    } finally {
+      offCancel();
+      client.close();
+    }
+  }
+
+  /// Neon Free: one keyless GET to the public image service (no key, no
+  /// account; the prompt is in the URL and may be cached publicly).
+  Future<String> _runFree(String prompt, String size, CancelToken cancel) async {
+    final uri = neonFreeImageUri(prompt, size, seed: seed?.call() ?? DateTime.now().millisecondsSinceEpoch % 1000000);
+    final client = clientFactory();
+    final offCancel = cancel.onCancel(client.close);
+    try {
+      final http.Response res;
+      try {
+        res = await client.get(uri, headers: {'Accept': 'image/*'}).timeout(timeout);
+      } on TimeoutException {
+        throw ToolFailure('timeout');
+      } on http.ClientException catch (e) {
+        if (cancel.isCancelled) throw CancelledException();
+        throw ToolFailure('network: ${e.message}');
+      } on SocketException catch (e) {
+        throw ToolFailure('network: ${e.message}');
+      }
+      final kind = neonFreeErrorKind(res.statusCode, '');
+      if (kind == kFreeLimitError) {
+        final wait = neonFreeRetrySeconds(res.headers['retry-after'], res.body);
+        throw ToolFailure('the free image service allows one image every $kNeonFreeIntervalSeconds seconds; try again in $wait s');
+      }
+      if (res.statusCode != 200) throw ToolFailure('HTTP ${res.statusCode}: ${apiErrorText(res.body)}');
+      final bytes = res.bodyBytes;
+      if (sniffImageMime(bytes) == null) throw ToolFailure('the free image service did not return an image');
+      final dir = Directory(p.join(root(), 'images'));
+      await dir.create(recursive: true);
+      final stamp = DateTime.now().toIso8601String().replaceAll(RegExp(r'[^0-9]'), '').substring(0, 17);
+      final rel = 'images/img_${stamp}_1.${imageExtension(bytes)}';
+      await File(p.join(root(), rel)).writeAsBytes(bytes);
+      final (w, h) = neonFreeImageSize(size);
+      return [
+        'Generated 1 image (${w}x$h) with the free image service (Neon Free), saved in the workspace:',
+        'image: $rel',
         'The image is already shown to the user in the chat; do not embed it again.',
       ].join('\n');
     } finally {

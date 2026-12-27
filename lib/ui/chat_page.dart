@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
 import '../core/file_diff.dart' show FileDiff, kFileWriteTools, previewFileWrite;
-import '../core/llm.dart' show CancelToken, kMaxImagesPerMessage;
+import '../core/llm.dart' show CancelToken, kMaxImagesPerMessage, looksLikeAgentTask;
 import '../core/models.dart';
 import '../core/native.dart' show NativeEvents;
 import '../core/scheduled_host.dart' show runTextsOf;
@@ -17,6 +17,7 @@ import 'chat/dialogs.dart';
 import 'chat/export_sheet.dart';
 import 'chat/usage_view.dart';
 import 'chat/message_widgets.dart';
+import 'chat/model_picker.dart';
 import 'chat/persona_picker.dart';
 import 'chat/welcome.dart';
 import 'browser_page.dart';
@@ -32,6 +33,7 @@ export 'chat/chat_drawer.dart';
 export 'chat/chat_text.dart';
 export 'chat/dialogs.dart';
 export 'chat/message_widgets.dart';
+export 'chat/model_picker.dart';
 export 'chat/persona_picker.dart';
 export 'chat/tool_card.dart';
 export 'chat/welcome.dart';
@@ -57,6 +59,8 @@ class _ChatPageState extends State<ChatPage> {
     super.initState();
     s.gate.ask = _ask;
     s.addListener(_autoscroll);
+    s.addListener(_takeQueued);
+    s.browserTaskStarted.addListener(_onBrowserTask);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _share.start();
@@ -77,6 +81,8 @@ class _ChatPageState extends State<ChatPage> {
   @override
   void dispose() {
     s.removeListener(_autoscroll);
+    s.removeListener(_takeQueued);
+    s.browserTaskStarted.removeListener(_onBrowserTask);
     _share.dispose();
     _speech.dispose();
     _tts
@@ -89,6 +95,43 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   bool _scrollQueued = false;
+
+  /// "Ask the agent about this page": the page arrives as an attachment for
+  /// the next message (the user adds their question and sends).
+  void _takeQueued() {
+    if (s.queuedAttachments.isEmpty) return;
+    final add = List.of(s.queuedAttachments);
+    s.queuedAttachments.clear();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _pending.addAll(add.take((kMaxAttachments - _pending.length).clamp(0, kMaxAttachments))));
+      showToast(context, Icons.public, L.of(context).browserPageAttached);
+    });
+  }
+
+  void _openBrowser() {
+    Haptics.tap();
+    openBrowserPage(Navigator.of(context), s.browser, state: s);
+  }
+
+  /// The agent started using the browser: say so, with a way to watch it
+  /// and to set "Submit without asking" for this task.
+  void _onBrowserTask() {
+    if (!mounted || s.browser.pageVisible) return;
+    final l = L.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l.browserTaskStartedNotice),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(label: l.browserWatch, onPressed: _openBrowser),
+        ),
+      );
+  }
+
+  void _ownApi() =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProvidersPage(state: s, showGuide: true)));
 
   /// Follows the stream only while the reader is at the bottom (or just sent
   /// a message); never yanks them down while they read earlier text. One
@@ -253,6 +296,21 @@ class _ChatPageState extends State<ChatPage> {
       return;
     }
     if ((t.trim().isEmpty && _pending.isEmpty) || s.isRunning) return;
+    // Neon Free is chat only: point agent-style requests to the user's own API.
+    final pc = s.activeChatProvider;
+    if (pc != null && pc.isNeonFree && looksLikeAgentTask(t)) {
+      final l = L.of(context);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            key: const ValueKey('neon-free-agent-hint'),
+            content: Text(l.neonFreeAgentHint),
+            duration: const Duration(seconds: 8),
+            action: SnackBarAction(label: l.useOwnApi, onPressed: _ownApi),
+          ),
+        );
+    }
     final files = List.of(_pending);
     _input.clear();
     setState(_pending.clear);
@@ -284,7 +342,9 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   /// Providers and their models: the order decides which model answers.
-  void _switchModel() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProvidersPage(state: s)));
+  void _switchModel() => Navigator.of(context).push(
+    MaterialPageRoute(builder: (_) => ProvidersPage(state: s, showGuide: s.activeChatProvider?.isNeonFree ?? false)),
+  );
 
   void _openSettings() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsPage(state: s)));
 
@@ -335,6 +395,13 @@ class _ChatPageState extends State<ChatPage> {
                       MaterialPageRoute(builder: (_) => KnowledgePage(state: s, personaId: s.activePersona.id)),
                     ),
                   ),
+                IconButton(
+                  key: const ValueKey('browser-open'),
+                  tooltip: l.browserTitle,
+                  icon: const Icon(Icons.public),
+                  onPressed: _openBrowser,
+                ),
+                ModelButton(state: s),
                 PersonaButton(state: s),
                 if (empty || temp)
                   IconButton(
@@ -441,12 +508,6 @@ class _ChatPageState extends State<ChatPage> {
                             );
                           },
                         ),
-                ),
-                Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: kContentWidth + 24),
-                    child: BrowserBar(session: s.browser),
-                  ),
                 ),
                 Center(
                   child: ConstrainedBox(

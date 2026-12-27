@@ -2092,7 +2092,7 @@ class LEn extends L {
 
   @override
   String get browserEmpty =>
-      'No page is open yet. When the agent opens one, it shows here.';
+      'Type an address or a search in the bar above, or ask the agent to open a page.';
 
   @override
   String get browserTakeOver => 'Take over';
@@ -2131,4 +2131,150 @@ class LEn extends L {
 
   @override
   String get browserClearFailed => 'Browser data could not be cleared';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get retry => 'Try again';
+
+  @override
+  String get useOwnApi => 'Use my own API';
+
+  @override
+  String get freeTooLong =>
+      'This message is too long for Neon Free (about 16,000 characters at most, including the chat). Shorten it, start a new chat or add your own API.';
+
+  @override
+  String freeLimitWait(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other:
+          'Neon Free answers once every 45 seconds. Try again in $seconds seconds.',
+      one: 'Neon Free answers once every 45 seconds. Try again in 1 second.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get freeLimitReady => 'You can try again now.';
+
+  @override
+  String get freeLimitAutoRetry => 'Retry automatically when ready';
+
+  @override
+  String freeLimitRetryIn(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'Try again ($seconds)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get modelPickerTitle => 'Model';
+
+  @override
+  String get neonFreeSubtitle =>
+      'Free, no key · chat only · one reply every 45 s';
+
+  @override
+  String get neonFreeAbout => 'About Neon Free';
+
+  @override
+  String get neonFreeInfo =>
+      'Neon Free uses the free public Pollinations service (text.pollinations.ai): no sign-up, no key.\n\n• Chat only: tools (files, browser, commands) are not available. For agent work, add your own API under Custom.\n• Limits: one reply every 45 seconds per network and about 16,000 characters per request; long chats are shortened from the oldest messages.\n• Privacy: the service is treated as an untrusted third party. Only the text of this chat is sent; never your memory, knowledge base, skills, custom instructions, files, images or any key. Do not write private or sensitive information.\n• Image generation (image.pollinations.ai) may cache prompts and images publicly.\n• It is free and best-effort, with no guarantee it stays available.';
+
+  @override
+  String get modelOff => 'off';
+
+  @override
+  String get modelCustom => 'Custom: my own API';
+
+  @override
+  String get modelCustomSubtitle =>
+      'Groq, OpenRouter, Gemini, Cloudflare or any OpenAI-compatible API — for agent work';
+
+  @override
+  String get ownApiGuideTitle => 'Add your own API';
+
+  @override
+  String get ownApiGuide =>
+      '1. Get a free key: Groq (console.groq.com/keys), OpenRouter (openrouter.ai/settings/keys), Gemini (aistudio.google.com/api-keys) or Cloudflare Workers AI (replace ACCOUNT_ID in the URL with your account id).\n2. Tap Add provider, pick one (or Custom for any OpenAI-compatible base URL), paste the key and tap Test.\n3. Pick it in the chat\'s model menu. Keys stay encrypted on this phone only.';
+
+  @override
+  String get neonFreeImageNotice =>
+      'Prompts and images may be cached publicly by the service: do not use private content.';
+
+  @override
+  String get neonFreeAgentHint =>
+      'Neon Free is chat only and has no tools. For websites, files or the phone, add your own API.';
+
+  @override
+  String get browserMinimize => 'Minimize';
+
+  @override
+  String get browserAddressHint => 'Address or search';
+
+  @override
+  String get browserAddressBlocked =>
+      'This address can\'t be opened here (only public http and https sites).';
+
+  @override
+  String get browserNothingToAsk => 'No page is open.';
+
+  @override
+  String get browserReadFailed => 'Could not read this page.';
+
+  @override
+  String get browserAskAgent => 'Ask the agent';
+
+  @override
+  String get browserPageAttached =>
+      'The page is attached to your next message; type your question.';
+
+  @override
+  String get browserSubmitWithoutAsking => 'Submit without asking';
+
+  @override
+  String get browserSubmitWithoutAskingHint =>
+      'This task only, ordinary forms only. Payments, orders, sending money and deleting always ask.';
+
+  @override
+  String get browserNeedsYou => 'The browser needs you: confirm, or take over.';
+
+  @override
+  String browserLoading(int percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      percent,
+      locale: localeName,
+      other: 'Loading $percent%',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get browserTaskDone => 'Task finished';
+
+  @override
+  String get browserTaskFailed => 'Task stopped with an error';
+
+  @override
+  String get browserOpenPage => 'Open page';
+
+  @override
+  String get browserStop => 'Stop and close the browser';
+
+  @override
+  String get browserTaskStartedNotice =>
+      'The agent is using the browser. Forms are sent only after you confirm; you can change that in the browser.';
+
+  @override
+  String get browserNoticeDone => 'Browser task finished';
+
+  @override
+  String get browserNoticeTakeOver =>
+      'The browser needs you: take over and fill the field yourself';
 }

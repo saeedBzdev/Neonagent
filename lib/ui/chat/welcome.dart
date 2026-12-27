@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../motion.dart';
 import '../settings/providers_page.dart';
 import '../theme.dart';
+import 'model_picker.dart';
 import 'persona_picker.dart';
 import '../tokens.dart';
 
@@ -60,10 +61,16 @@ class ChatWelcome extends StatelessWidget {
                         style: TextStyle(color: pal.muted, fontSize: 14, height: 1.7),
                       ),
                     ),
-                    if (state.personas.length > 1) ...[
-                      const SizedBox(height: Space.lg),
-                      PersonaChip(state: state),
-                    ],
+                    const SizedBox(height: Space.lg),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: Space.sm,
+                      runSpacing: Space.sm,
+                      children: [
+                        if (!noProvider) ModelChip(state: state),
+                        if (state.personas.length > 1) PersonaChip(state: state),
+                      ],
+                    ),
                     const SizedBox(height: Space.xxl),
                     if (noProvider)
                       Material(

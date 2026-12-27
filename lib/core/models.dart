@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'llm/neon_free.dart';
 import 'persona.dart';
 import 'plan.dart';
 import 'usage.dart';
@@ -384,6 +385,10 @@ class ProviderConfig {
   /// The model id as sent: trimmed, without zero-width characters or stray quotes.
   String get cleanModel => cleanConfigText(model);
 
+  /// The built-in keyless Neon Free chat (Pollinations Classic): sent a lean,
+  /// tool-less request without any API key (see neon_free.dart).
+  bool get isNeonFree => presetId == kNeonFreePresetId || isNeonFreeHost(Uri.tryParse(cleanConfigText(baseUrl))?.host ?? '');
+
   /// True for Google's Gemini API hosts (AI Studio / Vertex OpenAI-compatible endpoints).
   bool get isGemini => isGeminiHost(Uri.tryParse(cleanConfigText(baseUrl))?.host ?? '');
 
@@ -399,6 +404,8 @@ class ProviderConfig {
   Uri get chatUri {
     final b = _trimmedBase;
     if (b.endsWith('/chat/completions')) return Uri.parse(b);
+    // Pollinations' OpenAI-compatible chat lives at `/openai` itself.
+    if (isNeonFree && b.endsWith('/openai')) return Uri.parse(b);
     return Uri.parse('$b/chat/completions');
   }
 
@@ -470,6 +477,51 @@ const kGeminiPreset = ProviderPreset(
   models: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-neon'],
 );
 
+/// The built-in keyless chat (Pollinations Classic): no sign-up, one reply
+/// every 45 s per network, chat only (see neon_free.dart).
+const kNeonFreePreset = ProviderPreset(
+  kNeonFreePresetId,
+  'Neon Free',
+  kNeonFreeChatBase,
+  kNeonFreeChatModel,
+  'https://pollinations.ai',
+  keyOptional: true,
+  models: kNeonFreeChatModels,
+);
+
+/// A fresh Neon Free provider entry.
+ProviderConfig neonFreeProvider() =>
+    ProviderConfig(name: kNeonFreePreset.name, baseUrl: kNeonFreeChatBase, model: kNeonFreeChatModel, presetId: kNeonFreePresetId);
+
+/// Hosts that give a free API key after sign-up (checked 2026-12-27 on each
+/// provider's docs). Cloudflare needs the account id in the URL.
+const kFreeKeyPresets = <ProviderPreset>[
+  ProviderPreset(
+    'cloudflare',
+    'Cloudflare Workers AI',
+    'https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1',
+    '@cf/google/gemma-4-26b-a4b-it',
+    'https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/',
+    models: ['@cf/google/gemma-4-26b-a4b-it', '@cf/openai/gpt-oss-120b', '@cf/openai/gpt-oss-20b'],
+  ),
+  ProviderPreset(
+    'groq',
+    'Groq',
+    'https://api.groq.com/openai/v1',
+    'openai/gpt-oss-120b',
+    'https://console.groq.com/keys',
+    models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'qwen/qwen3.8-27b'],
+  ),
+  ProviderPreset(
+    'openrouter',
+    'OpenRouter',
+    'https://openrouter.ai/api/v1',
+    'openrouter/free',
+    'https://openrouter.ai/settings/keys',
+    models: ['openrouter/free', 'google/gemma-4-31b-it:free', 'z-ai/glm-5.3:free', 'nvidia/nemotron-3.5-super-vl:free'],
+  ),
+];
+
 /// Model ids that are image or speech models, not chat models.
 bool looksLikeNonChatModel(String model) {
   final m = model.toLowerCase();
@@ -504,6 +556,7 @@ const kPresets = <ProviderPreset>[
     keyOptional: true,
   ),
   kGeminiPreset,
+  ...kFreeKeyPresets,
 ];
 
 enum ToolPolicy { allow, ask, deny }
@@ -606,6 +659,10 @@ class AppSettings {
   String? imageProviderId;
   String imageModel;
 
+  /// With no image provider picked: use the free keyless image service
+  /// (Neon Free, Pollinations). Default on; the user can turn it off.
+  bool imageNeonFree;
+
   /// Video generation (OpenAI-style `/videos`): provider id, model and the
   /// default clip length / size. Empty provider or model = off.
   String? videoProviderId;
@@ -648,6 +705,7 @@ class AppSettings {
     Map<String, ToolPolicy>? policies,
     this.imageProviderId,
     this.imageModel = '',
+    this.imageNeonFree = true,
     this.videoProviderId,
     this.videoModel = '',
     this.videoSeconds = '8',
@@ -689,6 +747,7 @@ class AppSettings {
     'policies': policies.map((k, v) => MapEntry(k, v.name)),
     if (imageProviderId != null) 'imageProviderId': imageProviderId,
     'imageModel': imageModel,
+    if (!imageNeonFree) 'imageNeonFree': false,
     if (videoProviderId != null) 'videoProviderId': videoProviderId,
     'videoModel': videoModel,
     'videoSeconds': videoSeconds,
@@ -718,6 +777,7 @@ class AppSettings {
     imageProviderId: j['imageProviderId'] as String?,
     notifAsked: j['notifAsked'] == true,
     imageModel: j['imageModel'] as String? ?? '',
+    imageNeonFree: j['imageNeonFree'] != false,
     videoProviderId: j['videoProviderId'] as String?,
     videoModel: j['videoModel'] as String? ?? '',
     videoSeconds: j['videoSeconds'] as String? ?? '8',

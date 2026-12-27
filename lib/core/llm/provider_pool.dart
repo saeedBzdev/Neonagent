@@ -11,6 +11,7 @@ import '../models.dart';
 import '../net_guard.dart';
 import 'api_errors.dart';
 import 'cancel_token.dart';
+import 'neon_free.dart';
 import 'provider_adapt.dart';
 import 'stream_parse.dart';
 import '../usage.dart';
@@ -21,7 +22,10 @@ class ProviderError implements Exception {
   final String message;
   final bool failover;
   final Duration? retryAfter;
-  ProviderError(this.message, {this.status, required this.failover, this.retryAfter});
+
+  /// A Neon Free limit ([kFreeLimitError] or [kFreeTooLongError]), else null.
+  final String? kind;
+  ProviderError(this.message, {this.status, required this.failover, this.retryAfter, this.kind});
   @override
   String toString() => status != null ? 'HTTP $status: $message' : message;
 }
@@ -66,6 +70,9 @@ class TurnResult {
 
   /// Tokens this call used, with the configured model id; null when the provider reported none.
   final TokenUsage? usage;
+
+  /// Answered by Neon Free in its chat-only mode (no tools were offered).
+  final bool lean;
   TurnResult(
     this.content,
     this.reasoning,
@@ -75,6 +82,7 @@ class TurnResult {
     this.extra,
     this.images = const [],
     this.usage,
+    this.lean = false,
   });
 }
 
@@ -168,6 +176,7 @@ class ProviderPool {
     final order = attemptOrder(prefer: preferProvider, model: model);
     if (order.isEmpty) throw ProviderError('no-providers', failover: false);
     final errors = <String>[];
+    ProviderError? first;
     for (final p in order) {
       if (cancel.isCancelled) throw CancelledException();
       final acc = DeltaAccumulator();
@@ -190,10 +199,15 @@ class ProviderPool {
           cooldown: e.failover ? (e.retryAfter ?? (rl ? rateLimitCooldown : errorCooldown)) : null,
         );
         errors.add('${p.name}: $e');
-        if (!e.failover || streamed) throw ProviderError(errors.join('\n'), status: e.status, failover: false);
+        first ??= e;
+        if (!e.failover || streamed) {
+          throw ProviderError(errors.join('\n'), status: e.status, failover: false, retryAfter: e.retryAfter, kind: e.kind);
+        }
       }
     }
-    throw ProviderError(errors.join('\n'), failover: false);
+    // Every provider failed: report it with the first (preferred) one's kind,
+    // so a Neon Free limit still shows its countdown.
+    throw ProviderError(errors.join('\n'), status: first?.status, failover: false, retryAfter: first?.retryAfter, kind: first?.kind);
   }
 
   Future<TurnResult> _attempt(
@@ -208,13 +222,16 @@ class ProviderPool {
   ) async {
     final insecure = insecureEndpointReason(p.chatUri);
     if (insecure != null) throw ProviderError(insecure, failover: true);
-    final rawKey = await keyFor(p.id);
+    // Neon Free is an untrusted third party: never a key, never the system
+    // prompt (memory, files, skills), never tools; only the chat text.
+    final lean = p.isNeonFree;
+    final rawKey = lean ? null : await keyFor(p.id);
     final key = rawKey == null ? null : cleanConfigText(rawKey);
     final client = clientFactory();
     final offCancel = cancel.onCancel(client.close);
     try {
-      final wireTools = tools == null || tools.isEmpty ? null : toolsForProvider(tools, gemini: p.isGemini);
-      final wireMessages = messagesForProvider(messages, p);
+      final wireTools = lean || tools == null || tools.isEmpty ? null : toolsForProvider(tools, gemini: p.isGemini);
+      final wireMessages = lean ? neonFreeWire(messages) : messagesForProvider(messages, p);
       http.Request build(bool withUsage) {
         final req = http.Request('POST', p.chatUri)
           ..headers['Content-Type'] = 'application/json'
@@ -245,7 +262,7 @@ class ProviderPool {
         }
       }
 
-      final withUsage = sendsStreamUsage(p);
+      final withUsage = !lean && sendsStreamUsage(p);
       var res = await send(withUsage);
       String? errBody;
       if (res.statusCode != 200) errBody = await res.stream.bytesToString().catchError((_) => '');
@@ -263,6 +280,18 @@ class ProviderPool {
       }
       if (res.statusCode != 200) {
         final body = errBody ?? '';
+        final freeKind = lean ? neonFreeErrorKind(res.statusCode, body) : null;
+        if (freeKind != null) {
+          final wait = neonFreeRetrySeconds(res.headers['retry-after'], body);
+          throw ProviderError(
+            apiErrorText(body),
+            status: res.statusCode,
+            // Another provider may answer meanwhile; a too-long request is the user's to shorten.
+            failover: freeKind == kFreeLimitError,
+            retryAfter: Duration(seconds: wait),
+            kind: freeKind,
+          );
+        }
         final ra = int.tryParse(res.headers['retry-after'] ?? '') ?? apiErrorRetrySeconds(body);
         throw ProviderError(
           apiErrorText(body),
@@ -320,6 +349,7 @@ class ProviderPool {
         extra: acc.messageExtra,
         images: List.of(acc.images),
         usage: acc.usage.result(model: p.cleanModel),
+        lean: lean,
       );
     } finally {
       offCancel();

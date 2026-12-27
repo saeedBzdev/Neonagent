@@ -21,7 +21,12 @@ class PermissionGate {
   final ToolPolicy Function(String tool) policyOf;
   AskUser? ask;
 
-  PermissionGate({required this.policyOf, this.ask});
+  /// Runs [tool] in chat [chatId] without asking when this says so (the
+  /// browser tools inside an autonomous browser task the user already
+  /// started). Never consulted for a tool whose policy is "deny".
+  bool Function(String tool, String chatId)? autoAllow;
+
+  PermissionGate({required this.policyOf, this.ask, this.autoAllow});
 
   int _pending = 0;
   Completer<void>? _idle;
@@ -61,7 +66,9 @@ class PermissionGate {
   }
 
   Future<GateDecision> check(ToolCallRec call, {String chatId = '', CancelToken? cancel}) async {
-    switch (policyOf(call.name)) {
+    final policy = policyOf(call.name);
+    if (policy == ToolPolicy.ask && (autoAllow?.call(call.name, chatId) ?? false)) return GateDecision.allowed;
+    switch (policy) {
       case ToolPolicy.allow:
         return GateDecision.allowed;
       case ToolPolicy.deny:

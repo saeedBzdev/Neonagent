@@ -18,8 +18,13 @@ class RunTexts {
 
   /// A scheduled (unattended) run stopped at a tool that needs the user's OK.
   final String needsApproval;
+
+  /// The agent's browser task finished / needs the user to fill a field.
+  final String browserDone, browserTakeOver;
   const RunTexts({
     this.needsApproval = 'Needs your approval: open the chat to continue',
+    this.browserDone = 'Browser task finished',
+    this.browserTakeOver = 'The browser needs you: take over to fill a field',
     required this.working,
     required this.workingDetail,
     required this.done,
@@ -117,6 +122,10 @@ class BackgroundRuns {
   /// front. [title] is the task's name; the reply never goes in a notice.
   Future<void> notifyScheduled(String chatId, String title, {required bool ok, bool needsApproval = false}) =>
       _notify(chatId, title, needsApproval ? texts.needsApproval : (ok ? texts.done : texts.failed));
+
+  /// A notice about the agent's browser task in [chatId], also while the app
+  /// is open (the user may be in another chat). Never the page's content.
+  Future<void> notifyBrowser(String chatId, String title, String text) => _notify(chatId, title, text);
 
   /// A tool in [chatId] waits for the permission sheet while the app is away.
   Future<void> needsAttention(String chatId, String title) async {

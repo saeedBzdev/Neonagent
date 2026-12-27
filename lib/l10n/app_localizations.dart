@@ -3463,7 +3463,7 @@ abstract class L {
   /// No description provided for @browserEmpty.
   ///
   /// In fa, this message translates to:
-  /// **'هنوز صفحه‌ای باز نشده است. وقتی ایجنت صفحه‌ای باز کند اینجا دیده می‌شود.'**
+  /// **'نشانی یا عبارتی برای جستجو در نوار بالا بنویسید، یا از ایجنت بخواهید صفحه‌ای را باز کند.'**
   String get browserEmpty;
 
   /// No description provided for @browserTakeOver.
@@ -3537,6 +3537,228 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'پاک کردن دادهٔ مرورگر ممکن نشد'**
   String get browserClearFailed;
+
+  /// No description provided for @ok.
+  ///
+  /// In fa, this message translates to:
+  /// **'باشه'**
+  String get ok;
+
+  /// No description provided for @retry.
+  ///
+  /// In fa, this message translates to:
+  /// **'تلاش دوباره'**
+  String get retry;
+
+  /// No description provided for @useOwnApi.
+  ///
+  /// In fa, this message translates to:
+  /// **'استفاده از API خودم'**
+  String get useOwnApi;
+
+  /// No description provided for @freeTooLong.
+  ///
+  /// In fa, this message translates to:
+  /// **'این پیام برای «نئون رایگان» بیش از حد طولانی است (حداکثر حدود ۱۶٬۰۰۰ نویسه همراه با گفتگو). پیام را کوتاه‌تر کنید، گفتگوی تازه‌ای شروع کنید یا API خودتان را اضافه کنید.'**
+  String get freeTooLong;
+
+  /// No description provided for @freeLimitWait.
+  ///
+  /// In fa, this message translates to:
+  /// **'{seconds, plural, other{«نئون رایگان» هر ۴۵ ثانیه یک پاسخ می‌دهد. {seconds} ثانیهٔ دیگر دوباره امتحان کنید.}}'**
+  String freeLimitWait(int seconds);
+
+  /// No description provided for @freeLimitReady.
+  ///
+  /// In fa, this message translates to:
+  /// **'اکنون می‌توانید دوباره امتحان کنید.'**
+  String get freeLimitReady;
+
+  /// No description provided for @freeLimitAutoRetry.
+  ///
+  /// In fa, this message translates to:
+  /// **'وقتی آماده شد خودکار دوباره بفرست'**
+  String get freeLimitAutoRetry;
+
+  /// No description provided for @freeLimitRetryIn.
+  ///
+  /// In fa, this message translates to:
+  /// **'{seconds, plural, other{تلاش دوباره ({seconds})}}'**
+  String freeLimitRetryIn(int seconds);
+
+  /// No description provided for @modelPickerTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدل'**
+  String get modelPickerTitle;
+
+  /// No description provided for @neonFreeSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'رایگان، بدون کلید · فقط گفتگو · هر ۴۵ ثانیه یک پاسخ'**
+  String get neonFreeSubtitle;
+
+  /// No description provided for @neonFreeAbout.
+  ///
+  /// In fa, this message translates to:
+  /// **'دربارهٔ نئون رایگان'**
+  String get neonFreeAbout;
+
+  /// No description provided for @neonFreeInfo.
+  ///
+  /// In fa, this message translates to:
+  /// **'«نئون رایگان» از سرویس عمومی و رایگان Pollinations (text.pollinations.ai) استفاده می‌کند؛ ثبت‌نام و کلید لازم ندارد.\n\n• فقط گفتگو: ابزارها (فایل، مرورگر، دستورها) در دسترس نیستند. برای کارهای ایجنتی، API خودتان را از «سفارشی» اضافه کنید.\n• محدودیت: هر ۴۵ ثانیه یک پاسخ برای هر شبکه و حداکثر حدود ۱۶٬۰۰۰ نویسه در هر درخواست؛ گفتگوهای طولانی از قدیمی‌ترین پیام‌ها کوتاه می‌شوند.\n• حریم خصوصی: این سرویس شخص ثالث و غیرقابل اعتماد به شمار می‌آید. فقط متن همین گفتگو فرستاده می‌شود؛ حافظه، دانش‌نامه، مهارت‌ها، دستورهای شخصی، فایل‌ها، تصاویر و هیچ کلیدی فرستاده نمی‌شود. اطلاعات خصوصی یا حساس ننویسید.\n• ساخت تصویر (image.pollinations.ai) ممکن است متن درخواست و تصویر را عمومی در حافظهٔ موقت نگه دارد.\n• سرویس رایگان است و تضمینی برای در دسترس بودن ندارد.'**
+  String get neonFreeInfo;
+
+  /// No description provided for @modelOff.
+  ///
+  /// In fa, this message translates to:
+  /// **'خاموش'**
+  String get modelOff;
+
+  /// No description provided for @modelCustom.
+  ///
+  /// In fa, this message translates to:
+  /// **'سفارشی: API خودم'**
+  String get modelCustom;
+
+  /// No description provided for @modelCustomSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'Groq، OpenRouter، Gemini، Cloudflare یا هر API سازگار با OpenAI — برای کارهای ایجنتی'**
+  String get modelCustomSubtitle;
+
+  /// No description provided for @ownApiGuideTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن API خودتان'**
+  String get ownApiGuideTitle;
+
+  /// No description provided for @ownApiGuide.
+  ///
+  /// In fa, this message translates to:
+  /// **'۱. یک کلید رایگان بگیرید: Groq ‏(console.groq.com/keys)، OpenRouter ‏(openrouter.ai/settings/keys)، Gemini ‏(aistudio.google.com/api-keys) یا Cloudflare Workers AI (در نشانی، ACCOUNT_ID را با شناسهٔ حسابتان عوض کنید).\n۲. «افزودن سرویس» را بزنید، یکی را انتخاب کنید (یا «سفارشی» برای هر نشانی پایهٔ سازگار با OpenAI)، کلید را بچسبانید و «آزمایش» را بزنید.\n۳. در گفتگو از منوی مدل آن را انتخاب کنید. کلیدها رمزنگاری‌شده فقط روی همین گوشی می‌مانند.'**
+  String get ownApiGuide;
+
+  /// No description provided for @neonFreeImageNotice.
+  ///
+  /// In fa, this message translates to:
+  /// **'متن درخواست و تصویرها ممکن است در سرویس عمومی ذخیره و دیده شوند؛ محتوای خصوصی ننویسید.'**
+  String get neonFreeImageNotice;
+
+  /// No description provided for @neonFreeAgentHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'«نئون رایگان» فقط گفتگو می‌کند و ابزار ندارد. برای کار با سایت، فایل یا گوشی، API خودتان را اضافه کنید.'**
+  String get neonFreeAgentHint;
+
+  /// No description provided for @browserMinimize.
+  ///
+  /// In fa, this message translates to:
+  /// **'کوچک کردن'**
+  String get browserMinimize;
+
+  /// No description provided for @browserAddressHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'نشانی یا جستجو'**
+  String get browserAddressHint;
+
+  /// No description provided for @browserAddressBlocked.
+  ///
+  /// In fa, this message translates to:
+  /// **'این نشانی اینجا باز نمی‌شود (فقط سایت‌های عمومی http و https).'**
+  String get browserAddressBlocked;
+
+  /// No description provided for @browserNothingToAsk.
+  ///
+  /// In fa, this message translates to:
+  /// **'صفحه‌ای باز نیست.'**
+  String get browserNothingToAsk;
+
+  /// No description provided for @browserReadFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'خواندن این صفحه ممکن نشد.'**
+  String get browserReadFailed;
+
+  /// No description provided for @browserAskAgent.
+  ///
+  /// In fa, this message translates to:
+  /// **'پرسیدن از ایجنت'**
+  String get browserAskAgent;
+
+  /// No description provided for @browserPageAttached.
+  ///
+  /// In fa, this message translates to:
+  /// **'صفحه به پیام بعدی پیوست شد؛ سؤالتان را بنویسید.'**
+  String get browserPageAttached;
+
+  /// No description provided for @browserSubmitWithoutAsking.
+  ///
+  /// In fa, this message translates to:
+  /// **'ارسال فرم بدون پرسیدن'**
+  String get browserSubmitWithoutAsking;
+
+  /// No description provided for @browserSubmitWithoutAskingHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'فقط برای همین کار و فرم‌های معمولی. پرداخت، سفارش، انتقال پول و حذف همیشه می‌پرسند.'**
+  String get browserSubmitWithoutAskingHint;
+
+  /// No description provided for @browserNeedsYou.
+  ///
+  /// In fa, this message translates to:
+  /// **'مرورگر به شما نیاز دارد: تأیید کنید یا کنترل را در دست بگیرید.'**
+  String get browserNeedsYou;
+
+  /// No description provided for @browserLoading.
+  ///
+  /// In fa, this message translates to:
+  /// **'{percent, plural, other{در حال بارگذاری {percent}٪}}'**
+  String browserLoading(int percent);
+
+  /// No description provided for @browserTaskDone.
+  ///
+  /// In fa, this message translates to:
+  /// **'کار تمام شد'**
+  String get browserTaskDone;
+
+  /// No description provided for @browserTaskFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'کار با خطا متوقف شد'**
+  String get browserTaskFailed;
+
+  /// No description provided for @browserOpenPage.
+  ///
+  /// In fa, this message translates to:
+  /// **'صفحهٔ باز'**
+  String get browserOpenPage;
+
+  /// No description provided for @browserStop.
+  ///
+  /// In fa, this message translates to:
+  /// **'توقف و بستن مرورگر'**
+  String get browserStop;
+
+  /// No description provided for @browserTaskStartedNotice.
+  ///
+  /// In fa, this message translates to:
+  /// **'ایجنت از مرورگر استفاده می‌کند. فرم‌ها فقط با تأیید شما ارسال می‌شوند؛ این را می‌توانید در مرورگر تغییر دهید.'**
+  String get browserTaskStartedNotice;
+
+  /// No description provided for @browserNoticeDone.
+  ///
+  /// In fa, this message translates to:
+  /// **'کار مرورگر تمام شد'**
+  String get browserNoticeDone;
+
+  /// No description provided for @browserNoticeTakeOver.
+  ///
+  /// In fa, this message translates to:
+  /// **'مرورگر به شما نیاز دارد: کنترل را بگیرید و فیلد را خودتان پر کنید'**
+  String get browserNoticeTakeOver;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

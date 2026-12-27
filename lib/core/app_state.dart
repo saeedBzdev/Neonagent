@@ -147,7 +147,7 @@ class AppState extends ChangeNotifier {
       clientFactory: httpClient,
       onStreamUsageRejected: _rememberNoStreamUsage,
     )..onStatusChange = notifyListeners;
-    gate = PermissionGate(policyOf: (t) => settings.policyFor(t));
+    gate = PermissionGate(policyOf: (t) => settings.policyFor(t), autoAllow: _browserAutoAllow);
     agent = Agent(
       pool: pool,
       tools: buildTools,
@@ -377,22 +377,92 @@ class AppState extends ChangeNotifier {
     MemorySaveTool(_saveMemoryFromAgent),
     KbSearchTool(_kbSearchFromAgent),
     SkillLoadTool(load: _skillLoadFromAgent, available: _skillNamesForRun),
-    BrowserOpenTool(browser),
-    BrowserReadTool(browser),
-    BrowserFillTool(browser),
-    BrowserClickTool(browser, confirm: _confirmBrowserClick),
+    BrowserOpenTool(browser, onUse: _browserUsed),
+    BrowserReadTool(browser, onUse: _browserUsed),
+    BrowserFillTool(browser, onUse: _browserUsed, onNeedsUser: _browserNeedsUser),
+    BrowserClickTool(browser, confirm: _confirmBrowserClick, onUse: _browserUsed, submitWithoutAsking: _submitWithoutAsking),
   ].where((t) => settings.policyFor(t.name) != ToolPolicy.deny).toList();
 
   /// The provider + model chosen for image generation, or null if not set up
   /// (no provider picked, it was deleted, or no model name).
+  /// With no provider picked, the free keyless image service (Neon Free)
+  /// unless the user turned it off.
   ImageGenConfig? imageGenConfig() {
     final id = settings.imageProviderId;
     final model = cleanConfigText(settings.imageModel);
-    if (id == null || model.isEmpty) return null;
+    if (id == null) return settings.imageNeonFree ? (provider: neonFreeImageProvider, model: kNeonFreeImageModel) : null;
+    if (model.isEmpty) return null;
     for (final pc in providers) {
       if (pc.id == id) return (provider: pc, model: model);
     }
     return null;
+  }
+
+  /// The pseudo-provider of the free image service (never stored, no key).
+  static final neonFreeImageProvider = ProviderConfig(
+    id: kNeonFreeImageId,
+    name: 'Neon Free',
+    baseUrl: 'https://$kNeonFreeImageHost',
+    model: kNeonFreeImageModel,
+    presetId: kNeonFreeImageId,
+  );
+
+  // ---------------------------------------------------------------- Neon Free / model picker
+
+  /// Key in the config box: Neon Free was added once by itself (so it is not
+  /// added again after the user removes it).
+  static const _neonFreeSeededKey = 'neonFreeSeeded';
+
+  /// First start with no provider configured: Neon Free becomes the
+  /// default. Never touches an install that already has providers or that
+  /// had Neon Free added (and maybe removed) before. Returns true if added.
+  Future<bool> seedNeonFreeIfFresh() async {
+    if (!_ready || providers.isNotEmpty || _cfg.get(_neonFreeSeededKey) != null) return false;
+    providers.add(neonFreeProvider());
+    await _cfg.put(_neonFreeSeededKey, '1');
+    await saveProviders();
+    return true;
+  }
+
+  /// The Neon Free provider entry, if the user has one.
+  ProviderConfig? get neonFreeEntry => providers.where((p) => p.isNeonFree).firstOrNull;
+
+  /// The provider that answers the next message of the open chat (or a new
+  /// one): the persona's provider when it has one and it is on, else the
+  /// first enabled provider. Null when none is enabled.
+  ProviderConfig? get activeChatProvider {
+    final pe = personaById(current?.personaId ?? newChatPersonaId);
+    final en = providers.where((p) => p.enabled).toList();
+    if (pe.providerId != null) {
+      final pref = en.where((p) => p.id == pe.providerId).firstOrNull;
+      if (pref != null) return pref;
+    }
+    return en.firstOrNull;
+  }
+
+  /// The model picker on the chat screen: [providerId] answers from the next
+  /// message. It is turned on and moved to the top of the provider order
+  /// (the others stay as failover); a persona with its own provider is
+  /// pointed at it. [kNeonFreePresetId] adds Neon Free first if missing.
+  Future<void> selectChatProvider(String providerId) async {
+    var pc = providerId == kNeonFreePresetId ? neonFreeEntry : providers.where((p) => p.id == providerId).firstOrNull;
+    if (pc == null && providerId == kNeonFreePresetId) {
+      pc = neonFreeProvider();
+      providers.add(pc);
+    }
+    if (pc == null) return;
+    pc.enabled = true;
+    providers
+      ..remove(pc)
+      ..insert(0, pc);
+    final pe = personaById(current?.personaId ?? newChatPersonaId);
+    if (pe.providerId != null && pe.providerId != pc.id) {
+      pe
+        ..providerId = pc.id
+        ..model = '';
+      await savePersonas();
+    }
+    await saveProviders();
   }
 
   /// The provider + model chosen for video generation, or null if not set up.
@@ -1084,6 +1154,8 @@ class AppState extends ChangeNotifier {
     if (gate.ask == null || cancel.isCancelled) return false;
     final chatId = _chatIdOf(cancel) ?? '';
     if (_unattended.contains(chatId)) return false;
+    browser.needsUser(chatId);
+    _browserNotice(chatId, background.texts.needsYou);
     final href = info['href'];
     final call = ToolCallRec(
       id: 'click-${DateTime.now().microsecondsSinceEpoch}',
@@ -1091,11 +1163,101 @@ class AppState extends ChangeNotifier {
       args: jsonEncode({
         'page': url,
         'element': '${info['text'] ?? ''}',
-        'kind': info['submit'] == true ? 'form submit' : '${info['tag'] ?? ''}',
+        'kind': isPaymentClick(info)
+            ? 'payment / order / money (always asked)'
+            : (info['submit'] == true ? 'form submit' : '${info['tag'] ?? ''}'),
         if (href is String && href.isNotEmpty) 'link': href,
       }),
     );
-    return gate.askUser(call, chatId: chatId, cancel: cancel);
+    final ok = await gate.askUser(call, chatId: chatId, cancel: cancel);
+    browser.agentUsed(chatId, _chatTitle(chatId)); // back to "working"
+    return ok;
+  }
+
+  /// Bumped when an agent run starts using the browser (the chat screen
+  /// offers the browser and its "Submit without asking" switch then).
+  final ValueNotifier<int> browserTaskStarted = ValueNotifier<int>(0);
+
+  String _chatTitle(String chatId) {
+    final t = tempChat;
+    if (t != null && t.id == chatId) return '';
+    return chats[chatId]?.title ?? '';
+  }
+
+  /// A browser tool ran in the run behind [cancel]: that chat's browser task
+  /// starts (or goes on). Unattended runs never get here (the tools are refused).
+  void _browserUsed(CancelToken cancel) {
+    final chatId = _chatIdOf(cancel);
+    if (chatId == null || _unattended.contains(chatId)) return;
+    if (browser.agentUsed(chatId, _chatTitle(chatId))) browserTaskStarted.value++;
+  }
+
+  /// The agent asked for a field only the user may fill (password, card, code).
+  void _browserNeedsUser(CancelToken cancel) {
+    final chatId = _chatIdOf(cancel);
+    if (chatId == null) return;
+    browser.needsUser(chatId);
+    _browserNotice(chatId, background.texts.browserTakeOver);
+  }
+
+  bool _submitWithoutAsking(CancelToken cancel) {
+    final t = browser.task;
+    final chatId = _chatIdOf(cancel);
+    return t != null && chatId != null && t.chatId == chatId && t.running && t.submitWithoutAsking;
+  }
+
+  /// Autonomous browser task: once the agent has used the browser in a run
+  /// (the user allowed that first step), the other browser steps of the same
+  /// run go on without a question each. Clicks that may submit, pay or send
+  /// keep their own question ([_confirmBrowserClick]).
+  bool _browserAutoAllow(String tool, String chatId) {
+    if (!kBrowserTools.contains(tool) || _unattended.contains(chatId)) return false;
+    final t = browser.task;
+    return t != null && t.chatId == chatId && t.running && running.containsKey(chatId);
+  }
+
+  /// A local notice about the browser task in [chatId], unless the user is
+  /// looking at it (the browser screen, or that chat with the app open).
+  void _browserNotice(String chatId, String text) {
+    final front = background.isForeground();
+    if (front && (browser.pageVisible || currentId == chatId)) return;
+    unawaited(background.notifyBrowser(chatId, _chatTitle(chatId), text));
+  }
+
+  /// The pill's ✕: stops the run using the browser and closes the page.
+  Future<void> stopBrowserTask() async {
+    final t = browser.task;
+    if (t != null) running[t.chatId]?.cancel();
+    await browser.close();
+    notifyListeners();
+  }
+
+  /// Attachments waiting to go into the composer (from "Ask the agent about
+  /// this page"); the chat screen takes them.
+  final List<Attachment> queuedAttachments = [];
+
+  /// "Ask the agent about this page": the open page's text and fields,
+  /// trimmed and marked untrusted, saved as a text file in `uploads/` and
+  /// queued for the composer of the open chat. Null when no page is open.
+  Future<Attachment?> attachBrowserPage() async {
+    if (!browser.active) return null;
+    final snap = await browser.evalJson(browserSnapshotScript(kAskPageChars));
+    final text = formatBrowserSnapshot(snap, maxChars: kAskPageChars);
+    await Directory(uploadsDir).create(recursive: true);
+    final host = (Uri.tryParse(browser.url)?.host ?? 'page').replaceAll(RegExp(r'[^A-Za-z0-9.-]'), '_');
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final f = File(p.join(uploadsDir, 'page_${host}_$stamp.txt'));
+    await f.writeAsString(text);
+    final a = Attachment(
+      path: p.relative(f.path, from: workspaceDir),
+      name: 'page_$host.txt',
+      mime: 'text/plain',
+      kind: 'text',
+      size: await f.length(),
+    );
+    queuedAttachments.add(a);
+    notifyListeners();
+    return a;
   }
 
   /// Settings → Agent browser → Clear browser data.
@@ -1564,6 +1726,17 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       final last = c.messages.isEmpty ? null : c.messages.last;
       final err = last?.role == 'assistant' ? last!.error : null;
+      final bt = unattended
+          ? null
+          : browser.endTask(
+              c.id,
+              token.isCancelled || err == 'stopped'
+                  ? BrowserTaskStatus.stopped
+                  : (err == null ? BrowserTaskStatus.done : BrowserTaskStatus.failed),
+            );
+      if (bt != null && bt.status != BrowserTaskStatus.stopped) {
+        _browserNotice(c.id, bt.status == BrowserTaskStatus.done ? background.texts.browserDone : background.texts.failed);
+      }
       if (!unattended) {
         unawaited(background.finished(
           c.id,

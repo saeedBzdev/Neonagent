@@ -35,6 +35,8 @@ RunTexts runTextsOf(L l) => RunTexts(
   failed: l.bgFailed,
   needsYou: l.bgNeedsYou,
   needsApproval: l.taskNeedsApprovalNotice,
+  browserDone: l.browserNoticeDone,
+  browserTakeOver: l.browserNoticeTakeOver,
   runsChannel: l.bgChannelRuns,
   repliesChannel: l.bgChannelReplies,
   untitled: l.untitled,

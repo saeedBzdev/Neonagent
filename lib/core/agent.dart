@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' show max;
 
 import 'package:http/http.dart' as http;
@@ -137,6 +138,17 @@ class Agent {
           onUpdate();
           return;
         } on ProviderError catch (e) {
+          // Neon Free limits: a countdown (one reply per 45 s) or "too long for the free chat".
+          if (e.kind == kFreeLimitError) {
+            msg.error = freeLimitErrorText(DateTime.now(), e.retryAfter?.inSeconds ?? kNeonFreeIntervalSeconds, e.message);
+            onUpdate();
+            return;
+          }
+          if (e.kind == kFreeTooLongError) {
+            msg.error = '$kFreeTooLongError\n${e.message}';
+            onUpdate();
+            return;
+          }
           final tooLong = isContextLengthError(e.status, e.message);
           if (tooLong && attempt == 0 && budget > kContextRetryBudgetTokens) {
             // "Prompt is too long": try once more with a much smaller request
@@ -177,8 +189,25 @@ class Agent {
           // A broken image must not fail the reply; the text still shows.
         }
       }
+      // Neon Free has no tools: a `[[image: …]]` line asks for a picture,
+      // which goes through generate_image (and its permission) like a tool call.
+      var endAfterTools = false;
+      if (r.lean && r.toolCalls.isEmpty && byName.containsKey(kGenerateImageTool)) {
+        final im = parseImageMarker(r.content);
+        if (im != null) {
+          msg.content = im.rest;
+          msg.toolCalls.add(
+            ToolCallRec(
+              id: 'free-image-${DateTime.now().microsecondsSinceEpoch}',
+              name: kGenerateImageTool,
+              args: jsonEncode({'prompt': im.prompt}),
+            ),
+          );
+          endAfterTools = true;
+        }
+      }
       onUpdate();
-      if (r.toolCalls.isEmpty) return;
+      if (r.toolCalls.isEmpty && !endAfterTools) return;
 
       for (final call in msg.toolCalls) {
         if (cancel.isCancelled) {
@@ -258,7 +287,7 @@ class Agent {
         _audit(chat, call, decision, call.status == ToolStatus.done ? AuditStatus.ok : AuditStatus.error, sw.elapsed);
         onUpdate();
       }
-      if (cancel.isCancelled) return;
+      if (cancel.isCancelled || endAfterTools) return;
     }
     chat.messages.add(ChatMessage(role: 'assistant', error: 'max-steps'));
     onUpdate();

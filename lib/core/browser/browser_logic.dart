@@ -85,6 +85,71 @@ bool clickNeedsConfirmation(Map<String, dynamic> info) {
   return kRiskyClickPattern.hasMatch(words);
 }
 
+/// Words on a control (or its form) that mean money moves: pay, buy,
+/// order, checkout, transfer, donate, subscribe to a paid plan.
+final kPaymentClickPattern = RegExp(
+  r'(\bpay\b|payment|buy|purchase|\border\b|place order|checkout|check out|transfer|send money|donate|subscribe|billing|book now|reserve|'
+  r'پرداخت|خرید|سفارش|انتقال|واریز|اشتراک|کارت به کارت|رزرو)',
+  caseSensitive: false,
+);
+
+/// Words that mean something is destroyed (kept behind a question too).
+final kDestructiveClickPattern = RegExp(r'(delete|remove|close account|حذف|پاک کردن)', caseSensitive: false);
+
+/// What happens before a click in the agent browser.
+enum BrowserClickGate {
+  /// An ordinary click (a link, a button outside forms): it just runs.
+  run,
+
+  /// An ordinary form submit with "Submit without asking" on: it runs.
+  runSubmit,
+
+  /// Ask the user first.
+  ask,
+}
+
+/// Whether the element described by [info] pays, orders or sends money: a
+/// card field in its form, or words that say so on it.
+bool isPaymentClick(Map<String, dynamic> info) {
+  if (info['cardForm'] == true) return true;
+  return kPaymentClickPattern.hasMatch('${info['text'] ?? ''} ${info['label'] ?? ''} ${info['name'] ?? ''}');
+}
+
+/// The click policy of the autonomous browser. Clicks that need no
+/// confirmation (see [clickNeedsConfirmation]) run. With
+/// [submitWithoutAsking] (per task, default off) an ordinary form submit
+/// runs too, but anything that pays, orders or sends money — or deletes —
+/// always asks.
+BrowserClickGate browserClickGate(Map<String, dynamic> info, {required bool submitWithoutAsking}) {
+  if (!clickNeedsConfirmation(info)) return BrowserClickGate.run;
+  final words = '${info['text'] ?? ''} ${info['label'] ?? ''}';
+  if (isPaymentClick(info) || kDestructiveClickPattern.hasMatch(words)) return BrowserClickGate.ask;
+  return submitWithoutAsking ? BrowserClickGate.runSubmit : BrowserClickGate.ask;
+}
+
+/// The search page used when the address bar holds words, not an address.
+const kBrowserSearchUrl = 'https://duckduckgo.com/?q=';
+
+/// What the user typed in the browser's address bar as a URL: an http(s)
+/// URL as is, a bare host (`example.com/x`) over https, anything else a web
+/// search. Null when empty. The result still has to pass
+/// [browserUrlProblem] (and the local-network check) before it loads.
+Uri? browserAddressToUri(String input) {
+  final t = input.trim();
+  if (t.isEmpty) return null;
+  final lower = t.toLowerCase();
+  if (lower.startsWith('http://') || lower.startsWith('https://')) return Uri.tryParse(t);
+  final hasScheme = RegExp(r'^[a-z][a-z0-9+.-]*:', caseSensitive: false).hasMatch(t) && !RegExp(r'^[^/]+:\d+(/|$)').hasMatch(t);
+  if (hasScheme) return Uri.tryParse(t); // file:, intent:, javascript: … are refused by browserUrlProblem
+  final looksLikeHost = !t.contains(RegExp(r'\s')) && RegExp(r'^[^/?#]+\.[a-z]{2,}([:/?#].*)?$', caseSensitive: false).hasMatch(t);
+  if (looksLikeHost) return Uri.tryParse('https://$t');
+  return Uri.parse('$kBrowserSearchUrl${Uri.encodeQueryComponent(t)}');
+}
+
+/// The page snapshot the user attaches to a chat with "Ask the agent about
+/// this page": [formatBrowserSnapshot]'s untrusted header and trimmed text.
+const kAskPageChars = 6000;
+
 /// Decodes what `runJavaScriptReturningResult` gives for a script that
 /// returns `JSON.stringify(…)` (Android wraps it in a JSON string once more).
 Map<String, dynamic> decodeJsJson(Object? r) {
@@ -220,11 +285,13 @@ String browserInspectScript(String id) => '(function(ID){$_jsHelpers'
 var e=BYID(ID);if(!e)return JSON.stringify({found:false});
 var tag=e.tagName.toLowerCase(),type=(e.getAttribute('type')||'').toLowerCase();
 var form=e.form||(e.closest?e.closest('form'):null);var sf=false;
-if(form){var ins=form.querySelectorAll('input,textarea');for(var i=0;i<ins.length;i++){if(SENSE(ins[i])){sf=true;break;}}}
+var cf=false;var CARD=/(card.?num|cc.?num|cardnumber|credit.?card|cvv|cvc|csc|expir|iban|کارت)/i;
+if(form){var ins=form.querySelectorAll('input,textarea');for(var i=0;i<ins.length;i++){var q=ins[i];if(SENSE(q))sf=true;
+var ac=(q.getAttribute('autocomplete')||'').toLowerCase();if(ac.indexOf('cc-')===0||CARD.test([q.name,q.id,q.getAttribute('placeholder'),LBL(q)].join(' ')))cf=true;}}
 var submit=(tag==='button'&&(type===''||type==='submit')&&!!form)||(tag==='input'&&(type==='submit'||type==='image'));
 return JSON.stringify({found:true,tag:tag,type:type,text:T(e.innerText||e.value||e.getAttribute('aria-label')||e.title,80),
 label:LBL(e),name:T(e.getAttribute('name')||e.id,60),autocomplete:T(e.getAttribute('autocomplete'),40),
-href:e.href?T(e.href,300):'',submit:submit,inForm:!!form,sensitiveForm:sf,sensitive:SENSE(e),disabled:!!e.disabled,
+href:e.href?T(e.href,300):'',submit:submit,inForm:!!form,sensitiveForm:sf,cardForm:cf,sensitive:SENSE(e),disabled:!!e.disabled,
 editable:(tag==='input'||tag==='textarea'||tag==='select'||!!e.isContentEditable)});
 })(''' '${jsonEncode(id)})';
 

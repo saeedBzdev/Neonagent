@@ -1,7 +1,7 @@
 name: neonagent
 description: "Neon Agent - lightweight personal Android AI agent"
 publish_to: 'none'
-version: 0.2.1+14
+version: 0.2.2+15
 
 environment:
   sdk: ^3.14.0

@@ -11,3 +11,4 @@ export 'llm/provider_adapt.dart';
 export 'llm/provider_pool.dart';
 export 'llm/stream_parse.dart';
 export 'llm/wire_format.dart';
+export 'llm/neon_free.dart';

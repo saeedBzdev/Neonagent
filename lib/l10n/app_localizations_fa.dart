@@ -2072,7 +2072,7 @@ class LFa extends L {
 
   @override
   String get browserEmpty =>
-      'هنوز صفحه‌ای باز نشده است. وقتی ایجنت صفحه‌ای باز کند اینجا دیده می‌شود.';
+      'نشانی یا عبارتی برای جستجو در نوار بالا بنویسید، یا از ایجنت بخواهید صفحه‌ای را باز کند.';
 
   @override
   String get browserTakeOver => 'در دست گرفتن کنترل';
@@ -2111,4 +2111,150 @@ class LFa extends L {
 
   @override
   String get browserClearFailed => 'پاک کردن دادهٔ مرورگر ممکن نشد';
+
+  @override
+  String get ok => 'باشه';
+
+  @override
+  String get retry => 'تلاش دوباره';
+
+  @override
+  String get useOwnApi => 'استفاده از API خودم';
+
+  @override
+  String get freeTooLong =>
+      'این پیام برای «نئون رایگان» بیش از حد طولانی است (حداکثر حدود ۱۶٬۰۰۰ نویسه همراه با گفتگو). پیام را کوتاه‌تر کنید، گفتگوی تازه‌ای شروع کنید یا API خودتان را اضافه کنید.';
+
+  @override
+  String freeLimitWait(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other:
+          '«نئون رایگان» هر ۴۵ ثانیه یک پاسخ می‌دهد. $seconds ثانیهٔ دیگر دوباره امتحان کنید.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get freeLimitReady => 'اکنون می‌توانید دوباره امتحان کنید.';
+
+  @override
+  String get freeLimitAutoRetry => 'وقتی آماده شد خودکار دوباره بفرست';
+
+  @override
+  String freeLimitRetryIn(int seconds) {
+    String _temp0 = intl.Intl.pluralLogic(
+      seconds,
+      locale: localeName,
+      other: 'تلاش دوباره ($seconds)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get modelPickerTitle => 'مدل';
+
+  @override
+  String get neonFreeSubtitle =>
+      'رایگان، بدون کلید · فقط گفتگو · هر ۴۵ ثانیه یک پاسخ';
+
+  @override
+  String get neonFreeAbout => 'دربارهٔ نئون رایگان';
+
+  @override
+  String get neonFreeInfo =>
+      '«نئون رایگان» از سرویس عمومی و رایگان Pollinations (text.pollinations.ai) استفاده می‌کند؛ ثبت‌نام و کلید لازم ندارد.\n\n• فقط گفتگو: ابزارها (فایل، مرورگر، دستورها) در دسترس نیستند. برای کارهای ایجنتی، API خودتان را از «سفارشی» اضافه کنید.\n• محدودیت: هر ۴۵ ثانیه یک پاسخ برای هر شبکه و حداکثر حدود ۱۶٬۰۰۰ نویسه در هر درخواست؛ گفتگوهای طولانی از قدیمی‌ترین پیام‌ها کوتاه می‌شوند.\n• حریم خصوصی: این سرویس شخص ثالث و غیرقابل اعتماد به شمار می‌آید. فقط متن همین گفتگو فرستاده می‌شود؛ حافظه، دانش‌نامه، مهارت‌ها، دستورهای شخصی، فایل‌ها، تصاویر و هیچ کلیدی فرستاده نمی‌شود. اطلاعات خصوصی یا حساس ننویسید.\n• ساخت تصویر (image.pollinations.ai) ممکن است متن درخواست و تصویر را عمومی در حافظهٔ موقت نگه دارد.\n• سرویس رایگان است و تضمینی برای در دسترس بودن ندارد.';
+
+  @override
+  String get modelOff => 'خاموش';
+
+  @override
+  String get modelCustom => 'سفارشی: API خودم';
+
+  @override
+  String get modelCustomSubtitle =>
+      'Groq، OpenRouter، Gemini، Cloudflare یا هر API سازگار با OpenAI — برای کارهای ایجنتی';
+
+  @override
+  String get ownApiGuideTitle => 'افزودن API خودتان';
+
+  @override
+  String get ownApiGuide =>
+      '۱. یک کلید رایگان بگیرید: Groq ‏(console.groq.com/keys)، OpenRouter ‏(openrouter.ai/settings/keys)، Gemini ‏(aistudio.google.com/api-keys) یا Cloudflare Workers AI (در نشانی، ACCOUNT_ID را با شناسهٔ حسابتان عوض کنید).\n۲. «افزودن سرویس» را بزنید، یکی را انتخاب کنید (یا «سفارشی» برای هر نشانی پایهٔ سازگار با OpenAI)، کلید را بچسبانید و «آزمایش» را بزنید.\n۳. در گفتگو از منوی مدل آن را انتخاب کنید. کلیدها رمزنگاری‌شده فقط روی همین گوشی می‌مانند.';
+
+  @override
+  String get neonFreeImageNotice =>
+      'متن درخواست و تصویرها ممکن است در سرویس عمومی ذخیره و دیده شوند؛ محتوای خصوصی ننویسید.';
+
+  @override
+  String get neonFreeAgentHint =>
+      '«نئون رایگان» فقط گفتگو می‌کند و ابزار ندارد. برای کار با سایت، فایل یا گوشی، API خودتان را اضافه کنید.';
+
+  @override
+  String get browserMinimize => 'کوچک کردن';
+
+  @override
+  String get browserAddressHint => 'نشانی یا جستجو';
+
+  @override
+  String get browserAddressBlocked =>
+      'این نشانی اینجا باز نمی‌شود (فقط سایت‌های عمومی http و https).';
+
+  @override
+  String get browserNothingToAsk => 'صفحه‌ای باز نیست.';
+
+  @override
+  String get browserReadFailed => 'خواندن این صفحه ممکن نشد.';
+
+  @override
+  String get browserAskAgent => 'پرسیدن از ایجنت';
+
+  @override
+  String get browserPageAttached =>
+      'صفحه به پیام بعدی پیوست شد؛ سؤالتان را بنویسید.';
+
+  @override
+  String get browserSubmitWithoutAsking => 'ارسال فرم بدون پرسیدن';
+
+  @override
+  String get browserSubmitWithoutAskingHint =>
+      'فقط برای همین کار و فرم‌های معمولی. پرداخت، سفارش، انتقال پول و حذف همیشه می‌پرسند.';
+
+  @override
+  String get browserNeedsYou =>
+      'مرورگر به شما نیاز دارد: تأیید کنید یا کنترل را در دست بگیرید.';
+
+  @override
+  String browserLoading(int percent) {
+    String _temp0 = intl.Intl.pluralLogic(
+      percent,
+      locale: localeName,
+      other: 'در حال بارگذاری $percent٪',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get browserTaskDone => 'کار تمام شد';
+
+  @override
+  String get browserTaskFailed => 'کار با خطا متوقف شد';
+
+  @override
+  String get browserOpenPage => 'صفحهٔ باز';
+
+  @override
+  String get browserStop => 'توقف و بستن مرورگر';
+
+  @override
+  String get browserTaskStartedNotice =>
+      'ایجنت از مرورگر استفاده می‌کند. فرم‌ها فقط با تأیید شما ارسال می‌شوند؛ این را می‌توانید در مرورگر تغییر دهید.';
+
+  @override
+  String get browserNoticeDone => 'کار مرورگر تمام شد';
+
+  @override
+  String get browserNoticeTakeOver =>
+      'مرورگر به شما نیاز دارد: کنترل را بگیرید و فیلد را خودتان پر کنید';
 }
