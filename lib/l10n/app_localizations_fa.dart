@@ -2427,4 +2427,27 @@ class LFa extends L {
 
   @override
   String get aboutOpenFailed => 'باز نشد. نشانی کپی شد.';
+
+  @override
+  String get themeBlack => 'سیاه';
+
+  @override
+  String get themeBlackNote =>
+      'سیاه یعنی مشکیِ کامل برای صفحه‌های OLED؛ کم‌مصرف‌تر و آرام‌تر در تاریکی.';
+
+  @override
+  String answeredByAuto(String name) {
+    return 'پاسخ از نئون خودکار، $name';
+  }
+
+  @override
+  String get permAction => 'کار';
+
+  @override
+  String get permSite => 'سایت';
+
+  @override
+  String neonAutoUsedOf(int used, int limit) {
+    return '$used از $limit امروز';
+  }
 }

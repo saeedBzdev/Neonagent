@@ -763,6 +763,13 @@ STRINGS = {
  'aboutGithubSub': ('کد منبع و گزارش مشکل', 'Source code and issue reports', None),
  'aboutLicenses': ('مجوزهای متن\u200cباز', 'Open-source licenses', None),
  'aboutOpenFailed': ('باز نشد. نشانی کپی شد.', 'Could not open it. The link was copied.', None),
+ # 1.0.0 design pass: Black theme, answered-by line, approval summary, usage meter
+ 'themeBlack': ('سیاه', 'Black', None),
+ 'themeBlackNote': ('سیاه یعنی مشکیِ کامل برای صفحه\u200cهای OLED؛ کم\u200cمصرف\u200cتر و آرام\u200cتر در تاریکی.', 'Black is true black for OLED screens: easier on the battery and calmer in the dark.', None),
+ 'answeredByAuto': ('پاسخ از نئون خودکار، {name}', 'Answered by Neon Auto, {name}', {'name': {'type': 'String'}}),
+ 'permAction': ('کار', 'Action', None),
+ 'permSite': ('سایت', 'Site', None),
+ 'neonAutoUsedOf': ('{used} از {limit} امروز', '{used} of {limit} today', {'used': {'type': 'int'}, 'limit': {'type': 'int'}}),
 }
 
 def build(i, locale):

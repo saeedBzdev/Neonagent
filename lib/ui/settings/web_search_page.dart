@@ -32,7 +32,6 @@ class WebSearchRow extends StatelessWidget {
           leading: const IconTile(Icons.travel_explore),
           title: Text(l.webSearch),
           subtitle: Text(keys.contains('Keenable') ? l.webSearchKeenableOwn : l.webSearchKeenable),
-          trailing: const Icon(Icons.chevron_right),
           onTap: onTap,
         );
       },
@@ -164,7 +163,6 @@ class _WebSearchPageState extends State<WebSearchPage> {
         ],
       ),
       subtitle: Text(_saved.contains(name) ? l.keySet : l.keyNotSet),
-      trailing: const Icon(Icons.chevron_right),
       onTap: () => _edit(id, name, docs),
     );
     final proxy = widget.state.settings.searchProxyUrl;
@@ -215,7 +213,6 @@ class _WebSearchPageState extends State<WebSearchPage> {
                   overflow: TextOverflow.ellipsis,
                   textDirection: proxy.isEmpty ? null : TextDirection.ltr,
                 ),
-                trailing: const Icon(Icons.chevron_right),
                 onTap: _editProxy,
               ),
               SwitchListTile(

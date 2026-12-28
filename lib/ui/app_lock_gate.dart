@@ -131,14 +131,14 @@ class _LockCover extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const NeonMark(size: 72, glow: .6),
+                const NeonMark(size: 72),
                 const SizedBox(height: Space.xl),
                 Icon(Icons.lock_outline_rounded, color: pal.muted, size: 22),
                 const SizedBox(height: Space.sm),
                 Text(
                   l.lockedTitle,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: pal.text, fontSize: TypeScale.title, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: pal.text, fontSize: TypeScale.title, fontWeight: FontWeight.w700),
                 ),
                 if (msg != null) ...[
                   const SizedBox(height: Space.md),

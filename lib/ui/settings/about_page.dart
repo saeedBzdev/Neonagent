@@ -40,19 +40,19 @@ class AboutPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final pal = context.pal;
-    return Scaffold(
-      appBar: AppBar(title: Text(l.about)),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: Space.xxl),
+    return LargeTitlePage(
+      title: l.about,
+      slivers: [
+        SliverList.list(
         children: [
-          const SizedBox(height: Space.xl),
-          const Center(child: NeonMark(size: 88, glow: .6)),
+          const SizedBox(height: Space.sm),
+          const Center(child: NeonMark(size: 88)),
           const SizedBox(height: Space.lg),
           Text(
             kAboutAppName,
             key: const ValueKey('about-name'),
             textAlign: TextAlign.center,
-            style: TextStyle(color: pal.text, fontWeight: FontWeight.w700, fontSize: TypeScale.headline),
+            style: TextStyle(color: pal.text, fontWeight: FontWeight.w700, fontSize: TypeScale.headline, height: 1.25),
           ),
           const SizedBox(height: Space.xs),
           Text(
@@ -76,7 +76,7 @@ class AboutPage extends StatelessWidget {
                 key: const ValueKey('about-telegram'),
                 leading: const IconTile(Icons.send_rounded),
                 title: Text(l.aboutTelegram),
-                subtitle: Text('$kTelegramChannel · ${l.aboutTelegramSub}'),
+                subtitle: Text('${l.aboutTelegramSub}\n$kTelegramChannel'),
                 trailing: const Icon(Icons.open_in_new_rounded, size: 20),
                 onTap: () => _open(context, kTelegramUrl),
               ),
@@ -92,12 +92,11 @@ class AboutPage extends StatelessWidget {
                 key: const ValueKey('about-licenses'),
                 leading: const IconTile(Icons.description_outlined),
                 title: Text(l.aboutLicenses),
-                trailing: const Icon(Icons.chevron_right),
                 onTap: () => showLicensePage(
                   context: context,
                   applicationName: kAboutAppName,
                   applicationVersion: '$kAppVersion ($kAppBuild)',
-                  applicationIcon: const Padding(padding: EdgeInsets.all(Space.sm), child: NeonMark(size: 48, glow: 0)),
+                  applicationIcon: const Padding(padding: EdgeInsets.all(Space.sm), child: NeonMark(size: 48)),
                 ),
               ),
             ],
@@ -113,6 +112,7 @@ class AboutPage extends StatelessWidget {
           ),
         ],
       ),
+      ],
     );
   }
 }

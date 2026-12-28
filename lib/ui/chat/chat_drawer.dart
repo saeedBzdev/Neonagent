@@ -69,7 +69,7 @@ class _ChatDrawerState extends State<ChatDrawer> {
               padding: const EdgeInsetsDirectional.fromSTEB(Space.xl - 2, Space.lg + 2, Space.lg, Space.md + 2),
               child: Row(
                 children: [
-                  const NeonMark(size: 30, glow: .35),
+                  const NeonMark(size: 30),
                   const SizedBox(width: Space.md - 2),
                   Text(
                     l.appTitle,

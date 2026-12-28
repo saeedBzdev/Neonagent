@@ -69,15 +69,10 @@ class ProvidersPage extends StatelessWidget {
                       return Transform.scale(
                         scale: 1 + .03 * t,
                         child: DecoratedBox(
+                          // Lifted by a hairline edge and a small scale, not a heavy shadow.
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: (pal.dark ? .5 : .12) * t),
-                                blurRadius: 20 * t,
-                                offset: Offset(0, 6 * t),
-                              ),
-                            ],
+                            border: Border.all(color: pal.line.withValues(alpha: t), width: 1),
                           ),
                           child: child,
                         ),
@@ -115,7 +110,7 @@ class ProvidersPage extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(l.presetsTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(l.presetsTitle, style: Theme.of(ctx).textTheme.titleLarge),
             ),
             if (state.neonAutoEntry == null)
               ListTile(
@@ -569,7 +564,7 @@ class _OwnApiGuide extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.ownApiGuideTitle, style: TextStyle(color: pal.text, fontWeight: FontWeight.w600, fontSize: 15)),
+            Text(l.ownApiGuideTitle, style: TextStyle(color: pal.text, fontWeight: FontWeight.w700, fontSize: 15)),
             const SizedBox(height: 8),
             Text(l.ownApiGuide, style: TextStyle(color: pal.muted, fontSize: 13, height: 1.7)),
             Align(

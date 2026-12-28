@@ -25,9 +25,11 @@ void main() {
 
   testWidgets('Settings → Web search: Keenable key (recommended) and a Brave key in secure storage', (tester) async {
     final (_, secrets) = await open(tester);
+    // Settings opens with a large title: the row is further down the list.
+    await tester.scrollUntilVisible(find.text('Keenable (built in)'), 200);
     expect(find.text('Keenable (built in)'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Web search'));
+    await tester.scrollUntilVisible(find.text('Web search'), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Web search'));
     await tester.pumpAndSettle();
@@ -62,7 +64,7 @@ void main() {
 
   testWidgets('Advanced: the search proxy URL can be overridden and reset', (tester) async {
     final (state, _) = await open(tester);
-    await tester.ensureVisible(find.text('Web search'));
+    await tester.scrollUntilVisible(find.text('Web search'), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Web search'));
     await tester.pumpAndSettle();
@@ -84,7 +86,7 @@ void main() {
 
   testWidgets('the Neon proxy can be turned off, with a plain disclosure (M3)', (tester) async {
     final (state, _) = await open(tester);
-    await tester.ensureVisible(find.text('Web search'));
+    await tester.scrollUntilVisible(find.text('Web search'), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Web search'));
     await tester.pumpAndSettle();

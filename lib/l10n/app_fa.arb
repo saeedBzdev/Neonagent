@@ -1192,5 +1192,28 @@
   "aboutGithub": "گیت‌هاب",
   "aboutGithubSub": "کد منبع و گزارش مشکل",
   "aboutLicenses": "مجوزهای متن‌باز",
-  "aboutOpenFailed": "باز نشد. نشانی کپی شد."
+  "aboutOpenFailed": "باز نشد. نشانی کپی شد.",
+  "themeBlack": "سیاه",
+  "themeBlackNote": "سیاه یعنی مشکیِ کامل برای صفحه‌های OLED؛ کم‌مصرف‌تر و آرام‌تر در تاریکی.",
+  "answeredByAuto": "پاسخ از نئون خودکار، {name}",
+  "@answeredByAuto": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "permAction": "کار",
+  "permSite": "سایت",
+  "neonAutoUsedOf": "{used} از {limit} امروز",
+  "@neonAutoUsedOf": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  }
 }

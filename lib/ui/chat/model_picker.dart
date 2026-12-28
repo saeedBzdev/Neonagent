@@ -49,8 +49,8 @@ Future<void> showModelSheet(BuildContext context, AppState s) async {
             padding: const EdgeInsets.only(bottom: 12),
             children: [
               Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 8),
-                child: Text(l.modelPickerTitle, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: pal.text)),
+                padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 12),
+                child: Text(l.modelPickerTitle, style: Theme.of(ctx).textTheme.titleLarge!.copyWith(color: pal.text)),
               ),
               ListTile(
                 key: const ValueKey('model-neon-auto'),
@@ -61,8 +61,8 @@ Future<void> showModelSheet(BuildContext context, AppState s) async {
                     const SizedBox(width: Space.sm),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: 1),
-                      decoration: BoxDecoration(color: pal.accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(Radii.pill)),
-                      child: Text(l.neonAutoRecommended, style: TextStyle(color: pal.accent, fontSize: 11)),
+                      decoration: BoxDecoration(color: pal.accentSoft, borderRadius: BorderRadius.circular(Radii.pill)),
+                      child: Text(l.neonAutoRecommended, style: TextStyle(color: pal.accent, fontSize: 11.5, height: 1.4)),
                     ),
                   ],
                 ),
@@ -109,7 +109,7 @@ Future<void> showModelSheet(BuildContext context, AppState s) async {
                   leading: const IconTile(Icons.key_rounded),
                   title: Text(providerLabel(p), maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
-                    p.enabled ? p.model : '${p.model} · ${l.modelOff}',
+                    p.enabled ? p.model : '${p.model}, ${l.modelOff}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textDirection: TextDirection.ltr,
@@ -124,7 +124,6 @@ Future<void> showModelSheet(BuildContext context, AppState s) async {
                 leading: const IconTile(Icons.add_link_rounded),
                 title: Text(l.modelCustom),
                 subtitle: Text(l.modelCustomSubtitle, maxLines: 2),
-                trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.pop(ctx, '__custom'),
               ),
             ],
@@ -159,7 +158,8 @@ Future<void> showNeonFreeInfo(BuildContext context) {
   );
 }
 
-/// The chat header's model button.
+/// The chat header's model pill: the answering model's name with a
+/// disclosure arrow, on a soft accent wash. Opens the model sheet.
 class ModelButton extends StatelessWidget {
   final AppState state;
   const ModelButton({super.key, required this.state});
@@ -167,12 +167,52 @@ class ModelButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
+    final pal = context.pal;
     final p = state.activeChatProvider;
-    return IconButton(
-      key: const ValueKey('model-button'),
-      tooltip: '${l.modelPickerTitle}: ${p == null ? l.noProviderTitle : providerLabel(p, l)}',
-      icon: Icon(providerIcon(p)),
-      onPressed: () => showModelSheet(context, state),
+    final name = p == null ? l.modelPickerTitle : providerLabel(p, l);
+    return Tooltip(
+      message: '${l.modelPickerTitle}: ${p == null ? l.noProviderTitle : providerLabel(p, l)}',
+      child: Semantics(
+        button: true,
+        child: Padding(
+          // 36 dp pill inside a 48 dp touch target.
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Material(
+            color: pal.accentSoft,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const ValueKey('model-button'),
+              onTap: () {
+                Haptics.tap();
+                showModelSheet(context, state);
+              },
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 36, maxWidth: 200),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(Space.md, 0, Space.sm, 0),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(providerIcon(p), size: 16, color: pal.accent),
+                      const SizedBox(width: Space.xs + 2),
+                      Flexible(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: pal.accent, fontWeight: FontWeight.w500, fontSize: 14.5, height: 1.2),
+                        ),
+                      ),
+                      Icon(Icons.expand_more_rounded, size: 18, color: pal.accent),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

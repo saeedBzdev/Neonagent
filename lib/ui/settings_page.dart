@@ -51,10 +51,10 @@ class SettingsPage extends StatelessWidget {
         final pal = context.pal;
         final st = state.settings;
         void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
-        return Scaffold(
-          appBar: AppBar(title: Text(l.settings)),
-          body: ListView(
-            padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
+        return LargeTitlePage(
+          title: l.settings,
+          slivers: [
+            SliverList.list(
             children: [
               SectionTitle(l.appearance),
               SettingsGroup(
@@ -70,10 +70,18 @@ class SettingsPage extends StatelessWidget {
                     },
                   ),
                   SettingsChoice<String>(
+                    key: const ValueKey('settings-theme'),
                     icon: Icons.contrast_rounded,
                     title: l.theme,
-                    options: [('system', l.themeSystem), ('light', l.themeLight), ('dark', l.themeDark)],
+                    dense: true,
+                    options: [
+                      ('system', l.themeSystem),
+                      ('light', l.themeLight),
+                      ('dark', l.themeDark),
+                      ('black', l.themeBlack),
+                    ],
                     value: st.theme,
+                    note: st.theme == 'black' ? l.themeBlackNote : null,
                     onChanged: (v) {
                       st.theme = v;
                       state.saveSettings();
@@ -88,7 +96,6 @@ class SettingsPage extends StatelessWidget {
                     leading: const IconTile(Icons.hub_outlined),
                     title: Text(l.providers),
                     subtitle: Text(l.providersSubtitle(state.providers.where((p) => p.enabled).length)),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(ProvidersPage(state: state)),
                   ),
                   ListTile(
@@ -96,7 +103,6 @@ class SettingsPage extends StatelessWidget {
                     leading: const IconTile(Icons.face_retouching_natural_outlined),
                     title: Text(l.personas),
                     subtitle: Text(l.personasSubtitle(state.personas.length)),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(PersonasPage(state: state)),
                   ),
                   ListTile(
@@ -110,7 +116,6 @@ class SettingsPage extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(ImageGenPage(state: state)),
                   ),
                   ListTile(
@@ -118,7 +123,6 @@ class SettingsPage extends StatelessWidget {
                     leading: const IconTile(Icons.data_usage_rounded),
                     title: Text(l.usageSettings),
                     subtitle: Text(l.usageSettingsSub),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(UsagePage(state: state)),
                   ),
                 ],
@@ -130,7 +134,6 @@ class SettingsPage extends StatelessWidget {
                     leading: const IconTile(Icons.shield_outlined),
                     title: Text(l.toolPermissions),
                     subtitle: Text(l.toolPermissionsSubtitle),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(PermissionsPage(state: state)),
                   ),
                   ListTile(
@@ -138,7 +141,6 @@ class SettingsPage extends StatelessWidget {
                     leading: const IconTile(Icons.auto_stories_outlined),
                     title: Text(l.skillsTitle),
                     subtitle: Text(l.skillsSubtitle),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(SkillsPage(state: state, personaId: state.activePersona.id)),
                   ),
                   ListTile(
@@ -146,7 +148,6 @@ class SettingsPage extends StatelessWidget {
                     leading: const IconTile(Icons.alarm_rounded),
                     title: Text(l.scheduledTasks),
                     subtitle: Text(l.scheduledTasksSubtitle(state.tasks.items.length)),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(ScheduledTasksPage(state: state)),
                   ),
                   ListTile(
@@ -154,7 +155,6 @@ class SettingsPage extends StatelessWidget {
                     leading: const IconTile(Icons.manage_history_rounded),
                     title: Text(l.toolActivity),
                     subtitle: Text(l.toolActivitySub),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(ToolActivityPage(state: state)),
                   ),
                   WebSearchRow(
@@ -165,14 +165,12 @@ class SettingsPage extends StatelessWidget {
                     leading: const IconTile(Icons.extension_outlined),
                     title: Text(l.mcpServers),
                     subtitle: Text(l.mcpServersSubtitle(state.mcpServers.where((m) => m.enabled).length)),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(McpServersPage(state: state)),
                   ),
                   ListTile(
                     leading: const IconTile(Icons.dns_outlined),
                     title: Text(l.sshHosts),
                     subtitle: Text(l.sshHostsSubtitle(state.sshHosts.length)),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(SshHostsPage(state: state)),
                   ),
                 ],
@@ -212,7 +210,6 @@ class SettingsPage extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => _editInstructions(context),
                   ),
                   ListTile(
@@ -220,7 +217,6 @@ class SettingsPage extends StatelessWidget {
                     leading: const IconTile(Icons.psychology_alt_outlined),
                     title: Text(l.memory),
                     subtitle: Text(l.memorySubtitle(state.memory.items.length)),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(MemoryPage(state: state)),
                   ),
                   ListTile(
@@ -228,7 +224,6 @@ class SettingsPage extends StatelessWidget {
                     leading: const IconTile(Icons.backup_outlined),
                     title: Text(l.backup),
                     subtitle: Text(l.backupSubtitle),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(BackupPage(state: state)),
                   ),
                   ListTile(
@@ -239,7 +234,6 @@ class SettingsPage extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => _editPrompt(context),
                   ),
                   ListTile(
@@ -271,7 +265,6 @@ class SettingsPage extends StatelessWidget {
                     leading: const IconTile(Icons.lock_outline_rounded),
                     title: Text(l.securityTitle),
                     subtitle: Text(l.securitySubtitle),
-                    trailing: const Icon(Icons.chevron_right),
                     onTap: () => push(SecurityPage(state: state)),
                   ),
                 ],
@@ -282,16 +275,16 @@ class SettingsPage extends StatelessWidget {
                   ListTile(leading: const IconTile(Icons.privacy_tip_outlined), title: Text(l.privacyTitle), subtitle: Text(l.privacyBody)),
                   ListTile(
                     key: const ValueKey('settings-about'),
-                    leading: const Padding(padding: EdgeInsets.all(2), child: NeonMark(size: 32, glow: 0)),
+                    leading: const Padding(padding: EdgeInsets.all(2), child: NeonMark(size: 32)),
                     title: const Text(kAboutAppName),
-                    subtitle: Text('${l.version(kAppVersion)} · ${l.aboutAppSubtitle}'),
-                    trailing: const Icon(Icons.chevron_right),
+                    subtitle: Text('${l.version(kAppVersion)}\n${l.aboutAppSubtitle}'),
                     onTap: () => push(const AboutPage()),
                   ),
                 ],
               ),
             ],
           ),
+          ],
         );
       },
     );

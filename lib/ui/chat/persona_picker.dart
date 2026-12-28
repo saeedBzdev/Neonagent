@@ -32,7 +32,7 @@ Future<String?> showPersonaSheet(BuildContext context, AppState s, String select
             children: [
               Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(24, 0, 24, 8),
-                child: Text(l.personaPick, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16, color: pal.text)),
+                child: Text(l.personaPick, style: Theme.of(ctx).textTheme.titleLarge!.copyWith(color: pal.text)),
               ),
               for (final p in s.personas)
                 ListTile(
@@ -108,7 +108,11 @@ class PersonaButton extends StatelessWidget {
     return IconButton(
       key: const ValueKey('persona-button'),
       tooltip: '${l.personaPick}: ${personaLabel(l, p)}',
-      icon: Text(p.mark, style: const TextStyle(fontSize: 20, height: 1)),
+      // The built-in persona is a plain icon; a persona the user made keeps
+      // the mark they picked for it.
+      icon: p.isDefault && p.emoji.trim() == '🤖'
+          ? const Icon(Icons.face_outlined)
+          : Text(p.mark, style: const TextStyle(fontSize: 20, height: 1)),
       onPressed: () => pickPersona(context, state),
     );
   }

@@ -136,7 +136,7 @@ class UsageSheet extends StatelessWidget {
             ],
             if (byModel.length > 1) ...[
               const SizedBox(height: Space.lg),
-              Text(l.usageByModel, style: TextStyle(color: pal.text, fontWeight: FontWeight.w600)),
+              Text(l.usageByModel, style: TextStyle(color: pal.text, fontWeight: FontWeight.w700)),
               const SizedBox(height: Space.xs),
               for (final e in byModel.entries)
                 () {

@@ -149,7 +149,6 @@ class _LaunchGateState<T> extends State<LaunchGate<T>> with TickerProviderStateM
     final v = _value;
     final setting = v != null && widget.themeOf != null ? widget.themeOf!(v) : 'system';
     final platform = MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light;
-    final b = setting == 'dark' ? Brightness.dark : (setting == 'light' ? Brightness.light : platform);
     return Stack(
       textDirection: TextDirection.ltr,
       fit: StackFit.expand,
@@ -157,7 +156,7 @@ class _LaunchGateState<T> extends State<LaunchGate<T>> with TickerProviderStateM
         if (_ready && v != null) widget.builder(context, v),
         if (!_gone)
           Theme(
-            data: buildTheme(b),
+            data: themeFor(setting, platform),
             // Above MaterialApp: no inherited direction yet (the intro is language-neutral).
             child: FadeTransition(
               opacity: ReverseAnimation(CurvedAnimation(parent: _exit, curve: Curves.easeInCubic)),
@@ -298,19 +297,7 @@ class _OrbPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.width / 2;
-    if (glow > 0) {
-      final a = (dark ? .7 : .32) * glow;
-      // Two offset blooms (cyan / magenta) read as a neon halo.
-      for (final (col, off) in [(cyan, const Offset(-.08, -.06)), (magenta, const Offset(.08, .07)), (violet, Offset.zero)]) {
-        canvas.drawCircle(
-          c + off * r,
-          r * (1.0 + .12 * glow),
-          Paint()
-            ..color = col.withValues(alpha: a * (col == violet ? .6 : 1))
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * .38),
-        );
-      }
-    }
+    // 1.0: no coloured halo behind the orb; the orb itself is the brand.
     final img = image;
     final rect = Rect.fromCircle(center: c, radius: r);
     if (img == null) {
@@ -352,17 +339,13 @@ class _OrbPainter extends CustomPainter {
 }
 
 /// "Neon Agent" in the bundled display font: letters fade in one by one
-/// ([t] 0..1 of the intro), a gradient fills them and a bright band
-/// ([shimmer] 0..1 across, <0 = none) sweeps over. Dark: glowing neon
-/// gradient; light: deeper gradient that reads on white.
+/// ([t] 0..1 of the intro) in the canvas's ink colour. [shimmer] is kept for
+/// the intro's timeline but no longer draws a band (1.0: no neon effects).
 class NeonWordmark extends StatelessWidget {
   final String text;
   final double t, shimmer;
   final bool dark;
   const NeonWordmark({super.key, required this.text, this.t = 1, this.shimmer = -1, required this.dark});
-
-  static const darkColors = [Color(0xFF22D3EE), Color(0xFFA78BFA), Color(0xFFF472B6)];
-  static const lightColors = [Color(0xFF0E7490), Color(0xFF6D28D9), Color(0xFFBE185D)];
 
   /// Opacity of letter [i] of [n] at intro time [t] (staggered reveal).
   static double letterAt(int i, int n, double t) {
@@ -381,39 +364,21 @@ class NeonWordmark extends StatelessWidget {
       height: 1.2,
       color: Colors.white,
     );
-    // Glow under each letter, faded with it (the mask tints it with the gradient).
-    List<Shadow> glowOf(double a) => dark
-        ? [Shadow(color: Colors.white.withValues(alpha: .8 * a), blurRadius: 14), Shadow(color: Colors.white.withValues(alpha: .6 * a), blurRadius: 4)]
-        : [Shadow(color: Colors.white.withValues(alpha: .2 * a), blurRadius: 6)];
-    final cols = dark ? darkColors : lightColors;
-    final band = dark ? const Color(0xFFFFFFFF) : const Color(0xFF22D3EE);
-    return ShaderMask(
-      blendMode: BlendMode.srcIn,
-      shaderCallback: (r) {
-        final s = shimmer;
-        if (s < -.25 || s > 1.25) return LinearGradient(colors: cols).createShader(r);
-        // Base gradient with a narrow bright band at [s].
-        return LinearGradient(
-          colors: [cols[0], cols[1], band, cols[1], cols[2]],
-          stops: [0, (s - .12).clamp(0.0, 1.0), s.clamp(0.0, 1.0), (s + .12).clamp(0.0, 1.0), 1],
-        ).createShader(r);
-      },
-      child: Text.rich(
+    // 1.0: one solid ink colour, no gradient, glow or shimmer band; the
+    // letters still settle in one by one.
+    final ink = dark ? Palette.darkGraphite.text : Palette.light.text;
+    return Text.rich(
         TextSpan(
           children: [
             for (var i = 0; i < chars.length; i++)
               TextSpan(
                 text: chars[i],
-                style: base.copyWith(
-                  color: Colors.white.withValues(alpha: letterAt(i, chars.length, t)),
-                  shadows: glowOf(letterAt(i, chars.length, t)),
-                ),
+                style: base.copyWith(color: ink.withValues(alpha: letterAt(i, chars.length, t))),
               ),
           ],
         ),
         textDirection: TextDirection.ltr,
         semanticsLabel: text,
-      ),
     );
   }
 }

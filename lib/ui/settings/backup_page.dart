@@ -88,7 +88,6 @@ class _BackupPageState extends State<BackupPage> {
                 enabled: !busy,
                 leading: const IconTile(Icons.upload_file_outlined),
                 title: Text(l.backupExport),
-                trailing: const Icon(Icons.chevron_right),
                 onTap: _export,
               ),
               ListTile(
@@ -96,7 +95,6 @@ class _BackupPageState extends State<BackupPage> {
                 enabled: !busy,
                 leading: const IconTile(Icons.download_outlined),
                 title: Text(l.backupImport),
-                trailing: const Icon(Icons.chevron_right),
                 onTap: _import,
               ),
             ],

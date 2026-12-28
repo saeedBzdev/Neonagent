@@ -53,10 +53,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('تنظیمات'));
     await tester.pumpAndSettle();
-    expect(find.text('تنظیمات'), findsOneWidget);
+    // The large title bar holds the title twice (expanded + collapsed).
+    expect(find.text('تنظیمات'), findsWidgets);
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Settings'), findsWidgets);
     expect(state.settings.language, 'en');
 
     // Let the real disk write finish, then check the stored settings record.

@@ -117,7 +117,7 @@ class _ToolCardState extends State<ToolCard> {
     final progress = c.status == ToolStatus.running ? c.progress : null;
     final pct = progress == null ? null : RegExp(r'(\d{1,3})%').firstMatch(progress)?.group(1);
     return DecoratedBox(
-      decoration: BoxDecoration(color: pal.surface, borderRadius: Radii.card),
+      decoration: BoxDecoration(color: pal.surface, borderRadius: Radii.card, border: pal.black ? Border.all(color: pal.line) : null),
       child: ClipRRect(
         borderRadius: Radii.card,
         child: Column(

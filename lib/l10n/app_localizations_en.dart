@@ -2450,4 +2450,27 @@ class LEn extends L {
 
   @override
   String get aboutOpenFailed => 'Could not open it. The link was copied.';
+
+  @override
+  String get themeBlack => 'Black';
+
+  @override
+  String get themeBlackNote =>
+      'Black is true black for OLED screens: easier on the battery and calmer in the dark.';
+
+  @override
+  String answeredByAuto(String name) {
+    return 'Answered by Neon Auto, $name';
+  }
+
+  @override
+  String get permAction => 'Action';
+
+  @override
+  String get permSite => 'Site';
+
+  @override
+  String neonAutoUsedOf(int used, int limit) {
+    return '$used of $limit today';
+  }
 }

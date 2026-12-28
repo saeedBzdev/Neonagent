@@ -57,7 +57,7 @@ class _PlanCardState extends State<PlanCard> {
                 const SizedBox(width: Space.sm),
                 Text(
                   l.planTitle,
-                  style: TextStyle(color: pal.text, fontWeight: FontWeight.w500, fontSize: 14.5),
+                  style: TextStyle(color: pal.text, fontWeight: FontWeight.w500, fontSize: 14.5, height: 1.4),
                 ),
                 const SizedBox(width: Space.sm),
                 Text(
@@ -74,7 +74,7 @@ class _PlanCardState extends State<PlanCard> {
                       value: total == 0 ? 0 : done / total,
                       minHeight: 4,
                       color: pal.accent,
-                      backgroundColor: pal.line,
+                      backgroundColor: pal.dark ? pal.surfaceHigh : pal.line,
                     ),
                   ),
                 ),
@@ -94,7 +94,7 @@ class _PlanCardState extends State<PlanCard> {
       padding: const EdgeInsets.only(bottom: Space.sm),
       child: DecoratedBox(
         key: const ValueKey('plan-card'),
-        decoration: BoxDecoration(color: pal.surface, borderRadius: Radii.card),
+        decoration: BoxDecoration(color: pal.surface, borderRadius: Radii.card, border: pal.black ? Border.all(color: pal.line) : null),
         child: ClipRRect(
           borderRadius: Radii.card,
           child: Column(
@@ -106,12 +106,18 @@ class _PlanCardState extends State<PlanCard> {
                 curve: m.settle,
                 alignment: AlignmentDirectional.topStart,
                 child: open
-                    ? Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(Space.md, 0, Space.md, Space.sm),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [for (final s in p.steps) _StepRow(step: s, live: widget.live)],
-                        ),
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Divider(height: 1, color: pal.dark ? pal.line : pal.bg),
+                          Padding(
+                            padding: const EdgeInsetsDirectional.fromSTEB(Space.md, Space.sm, Space.md, Space.sm + 2),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [for (final s in p.steps) _StepRow(step: s, live: widget.live)],
+                            ),
+                          ),
+                        ],
                       )
                     : const SizedBox(width: double.infinity),
               ),
@@ -154,7 +160,7 @@ class _StepRow extends StatelessWidget {
       label: s.note == null ? '${s.title}, $status' : '${s.title}, $status. ${s.note}',
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -172,8 +178,8 @@ class _StepRow extends StatelessWidget {
                     textDirection: dirOf(s.title, dir),
                     style: TextStyle(
                       color: faded ? pal.muted : pal.text,
-                      fontSize: 14,
-                      height: 1.45,
+                      fontSize: 14.5,
+                      height: 1.5,
                       decoration: faded ? TextDecoration.lineThrough : null,
                       fontWeight: s.status == PlanStatus.inProgress ? FontWeight.w500 : FontWeight.w400,
                     ),

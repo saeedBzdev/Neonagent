@@ -654,5 +654,11 @@
   "aboutGithub": "GitHub",
   "aboutGithubSub": "Source code and issue reports",
   "aboutLicenses": "Open-source licenses",
-  "aboutOpenFailed": "Could not open it. The link was copied."
+  "aboutOpenFailed": "Could not open it. The link was copied.",
+  "themeBlack": "Black",
+  "themeBlackNote": "Black is true black for OLED screens: easier on the battery and calmer in the dark.",
+  "answeredByAuto": "Answered by Neon Auto, {name}",
+  "permAction": "Action",
+  "permSite": "Site",
+  "neonAutoUsedOf": "{used} of {limit} today"
 }

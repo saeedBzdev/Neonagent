@@ -127,44 +127,92 @@ class _PermissionSheetState extends State<PermissionSheet> {
     final m = Motion.of(context);
     final c = widget.call;
     final tone = widget.highRisk ? pal.warning : pal.accent;
+    final risk = c.name.startsWith('mcp__')
+        ? l.riskMcp
+        : (c.name == 'browser_submit' ? l.riskBrowserSubmit : (widget.highRisk ? l.riskHigh : l.riskNormal));
+    final url = c.argMap['url'];
+    final host = url is String ? Uri.tryParse(url.trim())?.host ?? '' : '';
+    Widget row(String label, String value, {bool ltr = false}) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: TextStyle(color: pal.muted, fontSize: 14, height: 1.45)),
+          const SizedBox(width: Space.lg),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              textDirection: ltr ? TextDirection.ltr : null,
+              style: TextStyle(color: pal.text, fontSize: 14.5, fontWeight: FontWeight.w500, height: 1.45),
+            ),
+          ),
+        ],
+      ),
+    );
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: _ToolMark(icon: toolIcon(c.name), color: tone),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          l.confirmTitle(toolTitle(l, c.name)),
-          textAlign: TextAlign.center,
-          style: TextStyle(color: pal.text, fontSize: 20, fontWeight: FontWeight.w500, height: 1.45),
-        ),
-        const SizedBox(height: 8),
         Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(widget.highRisk ? Icons.warning_amber_rounded : Icons.visibility_outlined, size: 16, color: widget.highRisk ? pal.warning : pal.muted),
-            const SizedBox(width: 6),
-            Flexible(
+            _ToolMark(icon: toolIcon(c.name), color: tone),
+            const SizedBox(width: Space.md),
+            Expanded(
               child: Text(
-                c.name.startsWith('mcp__')
-                    ? l.riskMcp
-                    : (c.name == 'browser_submit' ? l.riskBrowserSubmit : (widget.highRisk ? l.riskHigh : l.riskNormal)),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: widget.highRisk ? pal.warning : pal.muted, fontSize: 13.5, height: 1.5),
+                l.confirmTitle(toolTitle(l, c.name)),
+                style: Theme.of(context).textTheme.titleLarge!.copyWith(color: pal.text, height: 1.35),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        Text(l.permDetails, style: TextStyle(color: pal.muted, fontSize: 12.5)),
-        const SizedBox(height: 6),
+        const SizedBox(height: Space.md),
+        // Sensitive steps (payments, sending, risky tools) say so in a calm
+        // callout; everything else gets one muted line.
+        if (widget.highRisk)
+          Container(
+            key: const ValueKey('perm-risk-callout'),
+            padding: const EdgeInsetsDirectional.fromSTEB(Space.md, Space.md, Space.lg, Space.md),
+            decoration: BoxDecoration(
+              color: pal.warning.withValues(alpha: pal.dark ? .14 : .1),
+              borderRadius: BorderRadius.circular(Radii.md),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.warning_amber_rounded, size: 18, color: pal.warning),
+                const SizedBox(width: Space.sm + 2),
+                Expanded(child: Text(risk, style: TextStyle(color: pal.text, fontSize: 14, height: 1.55))),
+              ],
+            ),
+          )
+        else
+          Text(risk, style: TextStyle(color: pal.muted, fontSize: 14, height: 1.55)),
+        const SizedBox(height: Space.lg),
+        // Summary: what it is and where, as grouped rows.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: pal.dark ? pal.surfaceHigh : pal.surface,
+            borderRadius: BorderRadius.circular(Radii.md),
+          ),
+          child: Column(
+            children: [
+              row(l.permAction, toolTitle(l, c.name)),
+              if (host.isNotEmpty) ...[
+                Divider(height: 1, indent: Space.lg, endIndent: Space.lg, color: pal.dark ? pal.line : pal.bg),
+                row(l.permSite, host, ltr: true),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: Space.lg),
+        Text(l.permDetails, style: TextStyle(color: pal.muted, fontSize: TypeScale.caption)),
+        const SizedBox(height: Space.sm),
         ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * (widget.diff == null ? .35 : .15)),
           child: Container(
             key: const ValueKey('perm-args'),
-            decoration: BoxDecoration(color: pal.surfaceHigh, borderRadius: BorderRadius.circular(Radii.sm)),
+            decoration: BoxDecoration(color: pal.dark ? pal.surfaceHigh : pal.surface, borderRadius: BorderRadius.circular(Radii.sm)),
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(12),
               child: SelectableText(
@@ -182,12 +230,17 @@ class _PermissionSheetState extends State<PermissionSheet> {
           const SizedBox(height: 6),
           DiffView(diff: widget.diff!, maxHeight: MediaQuery.sizeOf(context).height * .3),
         ],
-        const SizedBox(height: 20),
+        const SizedBox(height: Space.xl),
         Row(
           children: [
             Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              child: FilledButton(
+                key: const ValueKey('perm-deny'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  backgroundColor: pal.dark ? pal.surfaceHigh : pal.surface,
+                  foregroundColor: pal.text,
+                ),
                 onPressed: () {
                   Haptics.tap();
                   Navigator.pop(context, PermissionAnswer.deny);
@@ -202,7 +255,7 @@ class _PermissionSheetState extends State<PermissionSheet> {
                 armed: armed,
                 delay: m.reduced ? Duration.zero : armDelay,
                 onPressed: () {
-                  Haptics.send();
+                  Haptics.confirm();
                   Navigator.pop(context, PermissionAnswer.once);
                 },
               ),
@@ -333,12 +386,12 @@ class _ToolMark extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: m.reduced ? 1 : 0, end: 1),
       duration: m.reduced ? Duration.zero : const Duration(milliseconds: 420),
-      curve: Curves.easeOutQuart,
+      curve: m.spring,
       builder: (context, v, child) => Opacity(
         opacity: v,
         child: Transform.scale(scale: .9 + .1 * v, child: child),
       ),
-      child: IconTile(icon, size: 56, color: color, background: color.withValues(alpha: .12)),
+      child: IconTile(icon, size: 44, color: color, background: color.withValues(alpha: .12)),
     );
   }
 }

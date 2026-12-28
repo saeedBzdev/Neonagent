@@ -1,7 +1,37 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
+
+/// The step response of a damped spring, scaled so it settles at t = 1.
+/// [damping] is Apple's damping ratio: 1.0 is critically damped (no
+/// overshoot, the default for UI), below 1 overshoots (only for motion a
+/// gesture threw). Implicit animations that use it start from the value on
+/// screen, so they stay interruptible.
+class SpringCurve extends Curve {
+  final double damping;
+  const SpringCurve([this.damping = 1.0]) : assert(damping > 0 && damping <= 1);
+
+  /// Critically damped: the house curve.
+  static const critical = SpringCurve();
+
+  /// A little bounce (0.8), for a drag release or a flick.
+  static const momentum = SpringCurve(.8);
+
+  // ω·T so the envelope has decayed to ~0.1% at t = 1.
+  double get _k => damping >= 1 ? 9.23 : 6.9 / damping;
+
+  @override
+  double transformInternal(double t) {
+    final w = _k;
+    if (damping >= 1) return 1 - (1 + w * t) * math.exp(-w * t);
+    final z = damping;
+    final wd = w * math.sqrt(1 - z * z);
+    return 1 - math.exp(-z * w * t) * (math.cos(wd * t) + (z * w / wd) * math.sin(wd * t));
+  }
+}
 
 /// Motion tokens. Every animated widget asks [Motion.of] so the system
 /// "remove animations" setting (reduced motion) turns travel and overshoot
@@ -16,9 +46,9 @@ class Motion {
   Duration get base => reduced ? Duration.zero : const Duration(milliseconds: 240);
   Duration get slow => reduced ? Duration.zero : const Duration(milliseconds: 340);
 
-  /// Quick, calm settle without overshoot (ease-out-quart); plain when reduced.
-  Curve get spring => reduced ? Curves.linear : Curves.easeOutQuart;
-  Curve get settle => reduced ? Curves.linear : Curves.easeOutCubic;
+  /// Critically damped spring (no overshoot); plain when reduced.
+  Curve get spring => reduced ? Curves.linear : SpringCurve.critical;
+  Curve get settle => reduced ? Curves.linear : SpringCurve.critical;
 
   /// Vertical travel used by entrances (0 when reduced).
   double get rise => reduced ? 0 : 10;
@@ -31,6 +61,9 @@ class Haptics {
   static void stop() => HapticFeedback.mediumImpact();
   static void threshold() => HapticFeedback.mediumImpact();
   static void warn() => HapticFeedback.heavyImpact();
+
+  /// A meaningful commit (approve a step, confirm a choice).
+  static void confirm() => HapticFeedback.mediumImpact();
 }
 
 /// Fades in and rises into place once, when first built (new messages).
@@ -112,10 +145,12 @@ class PillSwitch<T> extends StatelessWidget {
                   width: w,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: pal.dark ? const Color(0xFF3A3D42) : Colors.white,
+                      // Elevation by lightness: a lighter step on dark / black,
+                      // the canvas with one hairline-weight shadow on light.
+                      color: pal.dark ? pal.text.withValues(alpha: pal.black ? .18 : .16) : pal.bg,
                       borderRadius: BorderRadius.circular(h / 2),
                       boxShadow: [
-                        if (!pal.dark) BoxShadow(color: Colors.black.withValues(alpha: .08), blurRadius: 6, offset: const Offset(0, 1)),
+                        if (!pal.dark) BoxShadow(color: pal.text.withValues(alpha: .08), blurRadius: 2, offset: const Offset(0, 1)),
                       ],
                     ),
                   ),
@@ -169,8 +204,9 @@ void showToast(BuildContext context, IconData icon, String text) {
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: pal.inverse,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         duration: const Duration(milliseconds: 1400),
         content: Row(
           children: [

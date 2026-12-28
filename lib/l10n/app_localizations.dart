@@ -4023,6 +4023,42 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'باز نشد. نشانی کپی شد.'**
   String get aboutOpenFailed;
+
+  /// No description provided for @themeBlack.
+  ///
+  /// In fa, this message translates to:
+  /// **'سیاه'**
+  String get themeBlack;
+
+  /// No description provided for @themeBlackNote.
+  ///
+  /// In fa, this message translates to:
+  /// **'سیاه یعنی مشکیِ کامل برای صفحه‌های OLED؛ کم‌مصرف‌تر و آرام‌تر در تاریکی.'**
+  String get themeBlackNote;
+
+  /// No description provided for @answeredByAuto.
+  ///
+  /// In fa, this message translates to:
+  /// **'پاسخ از نئون خودکار، {name}'**
+  String answeredByAuto(String name);
+
+  /// No description provided for @permAction.
+  ///
+  /// In fa, this message translates to:
+  /// **'کار'**
+  String get permAction;
+
+  /// No description provided for @permSite.
+  ///
+  /// In fa, this message translates to:
+  /// **'سایت'**
+  String get permSite;
+
+  /// No description provided for @neonAutoUsedOf.
+  ///
+  /// In fa, this message translates to:
+  /// **'{used} از {limit} امروز'**
+  String neonAutoUsedOf(int used, int limit);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

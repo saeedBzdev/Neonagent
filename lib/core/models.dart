@@ -661,17 +661,19 @@ class SshHost {
 }
 
 /// Settings saved by 0.1.0–0.1.3 used neon | amoled | light (neon was the
-/// default). The old default now follows the system; AMOLED was already
-/// black, which is what Dark is now.
+/// default). The old default now follows the system; AMOLED maps to Black
+/// (true #000), and Dark is the graphite dark theme.
 String normalizeThemeSetting(String? v) => switch (v) {
   'light' => 'light',
-  'dark' || 'amoled' => 'dark',
+  'dark' => 'dark',
+  // 0.1.x saved the true-black theme as 'amoled'; 1.0 brings it back as 'black'.
+  'black' || 'amoled' => 'black',
   _ => 'system',
 };
 
 class AppSettings {
   String language; // system | fa | en
-  String theme; // system | light | dark
+  String theme; // system | light | dark | black
   int maxSteps;
   String systemPrompt; // empty = per-language default
 

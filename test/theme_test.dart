@@ -15,9 +15,10 @@ void main() {
     expect(AppSettings.fromJson({}).theme, 'system');
   });
 
-  test('saved themes from 0.1.0–0.1.3 migrate: neon → system, amoled → dark, light stays', () {
+  test('saved themes from 0.1.0–0.1.3 migrate: neon → system, amoled → black, light stays', () {
     expect(AppSettings.fromJson({'theme': 'neon'}).theme, 'system');
-    expect(AppSettings.fromJson({'theme': 'amoled'}).theme, 'dark');
+    expect(AppSettings.fromJson({'theme': 'amoled'}).theme, 'black');
+    expect(AppSettings.fromJson({'theme': 'black'}).theme, 'black');
     expect(AppSettings.fromJson({'theme': 'light'}).theme, 'light');
     expect(AppSettings.fromJson({'theme': 'dark'}).theme, 'dark');
     expect(AppSettings.fromJson({'theme': 'system'}).theme, 'system');
@@ -28,11 +29,13 @@ void main() {
     expect(themeModeOf('system'), ThemeMode.system);
     expect(themeModeOf('light'), ThemeMode.light);
     expect(themeModeOf('dark'), ThemeMode.dark);
+    expect(themeModeOf('black'), ThemeMode.dark);
   });
 
-  test('light canvas is pure white, dark canvas is pure black', () {
-    expect(buildTheme(Brightness.light).scaffoldBackgroundColor, const Color(0xFFFFFFFF));
-    expect(buildTheme(Brightness.dark).scaffoldBackgroundColor, const Color(0xFF000000));
+  test('light canvas is near-white, dark is graphite, black is true #000', () {
+    expect(buildTheme(Brightness.light).scaffoldBackgroundColor, const Color(0xFFFAFAFC));
+    expect(buildTheme(Brightness.dark).scaffoldBackgroundColor, const Color(0xFF121316));
+    expect(buildTheme(Brightness.dark, black: true).scaffoldBackgroundColor, const Color(0xFF000000));
     expect(buildTheme(Brightness.light).extension<Palette>()!.dark, isFalse);
     expect(buildTheme(Brightness.dark).extension<Palette>()!.dark, isTrue);
   });
@@ -47,29 +50,34 @@ void main() {
 
     Color canvas(WidgetTester tester) => Theme.of(tester.element(find.byType(ChatPage))).scaffoldBackgroundColor;
 
-    testWidgets('System follows the phone: white in light mode, black in dark mode', (tester) async {
+    testWidgets('System follows the phone: light in light mode, graphite in dark mode', (tester) async {
       state.settings.theme = 'system';
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
       await tester.pumpWidget(NeonAgentApp(state: state));
       await tester.pumpAndSettle();
-      expect(canvas(tester), const Color(0xFFFFFFFF));
+      expect(canvas(tester), const Color(0xFFFAFAFC));
 
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       await tester.pumpAndSettle();
-      expect(canvas(tester), const Color(0xFF000000));
+      expect(canvas(tester), const Color(0xFF121316));
     });
 
-    testWidgets('manual Light / Dark override the phone', (tester) async {
+    testWidgets('manual Light / Dark / Black override the phone', (tester) async {
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
       state.settings.theme = 'light';
       await tester.pumpWidget(NeonAgentApp(state: state));
       await tester.pumpAndSettle();
-      expect(canvas(tester), const Color(0xFFFFFFFF));
+      expect(canvas(tester), const Color(0xFFFAFAFC));
 
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
       state.settings.theme = 'dark';
+      state.saveSettings();
+      await tester.pumpAndSettle();
+      expect(canvas(tester), const Color(0xFF121316));
+
+      state.settings.theme = 'black';
       state.saveSettings();
       await tester.pumpAndSettle();
       expect(canvas(tester), const Color(0xFF000000));

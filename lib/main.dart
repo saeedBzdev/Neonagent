@@ -82,11 +82,15 @@ class NeonAgentApp extends StatelessWidget {
           title: 'Neon Agent',
           navigatorKey: navigatorKey,
           debugShowCheckedModeBanner: false,
-          // Default 'system': white when the phone is light, black when it is dark.
+          // Default 'system': Light or Dark (graphite) with the phone;
+          // 'black' is the true-black AMOLED rendering of the dark theme.
           theme: buildTheme(Brightness.light),
-          darkTheme: buildTheme(Brightness.dark),
+          darkTheme: darkThemeFor(state.settings.theme),
           themeMode: themeModeOf(state.settings.theme),
-          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          builder: (context, child) => Theme(
+            // Persian (RTL) text drops Latin tracking: it would break the joins.
+            data: themeForDirection(Theme.of(context), Directionality.of(context)),
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
             value: overlayStyleFor(context.pal),
             // Optional app lock: covers everything (dialogs included) until unlocked.
             // The browser's WebView lives here, under every screen, for the
@@ -100,6 +104,7 @@ class NeonAgentApp extends StatelessWidget {
                 child: child ?? const SizedBox.shrink(),
               ),
             ),
+          ),
           ),
           // Always resolved through [resolveAppLocale]: `system` follows the
           // phone's primary language live (fa → Persian, anything else →

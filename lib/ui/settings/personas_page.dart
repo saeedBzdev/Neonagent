@@ -62,7 +62,7 @@ class PersonasPage extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       trailing: p.isDefault
-                          ? const Icon(Icons.chevron_right)
+                          ? null
                           : IconButton(
                               key: ValueKey('persona-delete-${p.id}'),
                               tooltip: l.personaDelete,
@@ -242,12 +242,11 @@ class _PersonaEditPageState extends State<PersonaEditPage> {
             leading: const Icon(Icons.menu_book_outlined),
             title: Text(l.kbTitle),
             subtitle: Text(widget.persona == null ? l.kbSaveFirst : l.kbSubtitle(s.kb.filesFor(_p.id).length)),
-            trailing: const Icon(Icons.chevron_right),
             enabled: widget.persona != null,
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => KnowledgePage(state: s, personaId: _p.id))),
           ),
           const SizedBox(height: 8),
-          Text(l.personaTools, style: TextStyle(fontWeight: FontWeight.w600, color: pal.text)),
+          Text(l.personaTools, style: TextStyle(fontWeight: FontWeight.w700, color: pal.text)),
           const SizedBox(height: 4),
           Text(l.personaToolsHint, style: TextStyle(color: pal.muted, fontSize: 13, height: 1.6)),
           SwitchListTile(

@@ -71,7 +71,7 @@ class UserBubble extends StatelessWidget {
               alignment: AlignmentDirectional.centerEnd,
               child: Container(
                 constraints: BoxConstraints(maxWidth: maxW),
-                padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md - 1),
+                padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md - 2),
                 decoration: BoxDecoration(
                   color: pal.userBubble,
                   // Softer "tail" corner on the sender's side (follows RTL / LTR).
@@ -100,7 +100,7 @@ class UserBubble extends StatelessWidget {
                           ],
                         ),
                   textDirection: dirOf(msg.content, dir),
-                  style: TextStyle(color: pal.text, fontSize: 15.5, height: 1.65),
+                  style: TextStyle(color: pal.onUserBubble, fontSize: 16, height: 1.55),
                 ),
               ),
             ),
@@ -243,34 +243,35 @@ class AssistantBlock extends StatelessWidget {
                   if (tts != null && msg.content.trim().isNotEmpty) ReadAloudButton(tts: tts!, messageId: msg.id, text: msg.content),
                   if (canRegenerate) _SmallAction(tooltip: l.regenerate, icon: Icons.refresh_rounded, onTap: onRegenerate),
                   if (onExport != null) _SmallAction(tooltip: l.exportMessage, icon: Icons.ios_share_rounded, onTap: onExport!),
-                  const Spacer(),
+                  if (msg.provider == null) const Spacer(),
                   if (msg.provider != null)
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 220),
-                      child: Semantics(
+                    // "Answered by …": a quiet caption, no chip or status dot.
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Semantics(
                         label: l.neonAutoAnsweredBy(msg.provider!),
                         excludeSemantics: msg.viaAuto,
-                        child: Container(
+                        child: Padding(
                           key: msg.viaAuto ? ValueKey('auto-chip-${msg.id}') : null,
-                          margin: const EdgeInsetsDirectional.only(end: Space.xs),
-                          padding: const EdgeInsets.symmetric(horizontal: Space.sm + 2, vertical: 3),
-                          decoration: BoxDecoration(color: pal.surface, borderRadius: BorderRadius.circular(Radii.pill)),
+                          padding: const EdgeInsetsDirectional.only(end: Space.xs, start: Space.sm),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(msg.viaAuto ? Icons.alt_route_rounded : Icons.auto_awesome_rounded, size: 12, color: pal.accent),
+                              Icon(msg.viaAuto ? Icons.alt_route_rounded : Icons.auto_awesome_outlined, size: 13, color: pal.muted),
                               const SizedBox(width: Space.xs + 1),
                               Flexible(
                                 child: Text(
-                                  msg.viaAuto ? '${l.neonAutoName} · ${msg.provider!}' : msg.provider!,
+                                  msg.viaAuto ? l.answeredByAuto(msg.provider!) : msg.provider!,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(color: pal.muted, fontSize: 12),
+                                  style: TextStyle(color: pal.muted, fontSize: 12, height: 1.4),
                                 ),
                               ),
                             ],
                           ),
                         ),
+                      ),
                       ),
                     ),
                 ],

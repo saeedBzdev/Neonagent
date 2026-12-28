@@ -7,8 +7,8 @@ import 'motion.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
-/// Chat composer: a floating pill on the canvas (soft filled surface, no
-/// border or glow) with an attach button, a growing text field and a send
+/// Chat composer: a floating glass pill over the conversation (blurred,
+/// tinted surface with a hairline edge, no shadow or glow) with an attach button, a growing text field and a send
 /// button that becomes a stop button while the agent runs.
 /// Send is disabled for empty input and while running (no double submits).
 /// Picked files show as removable thumbnails/chips above the input, and a
@@ -94,22 +94,17 @@ class _ComposerState extends State<Composer> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
         child: AnimatedSize(
           duration: m.reduced ? const Duration(milliseconds: 1) : m.base,
           curve: m.settle,
           alignment: Alignment.bottomCenter,
-          child: Container(
-            decoration: BoxDecoration(
-              color: pal.surface,
-              borderRadius: BorderRadius.circular(Radii.xl),
-              // Dark: a hairline instead of the shadow, so the pill reads the same in both themes.
-              border: pal.dark ? Border.all(color: pal.line) : null,
-              boxShadow: [
-                // Light only: a soft, offset shadow lifts the pill off the white page.
-                if (!pal.dark) BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 16, offset: const Offset(0, 4)),
-              ],
-            ),
+          // A glass pill floating over the conversation: what scrolls under it
+          // is blurred and tinted, with a hairline edge instead of a shadow.
+          child: Glass(
+            borderRadius: BorderRadius.circular(Radii.xl),
+            color: pal.surface.withValues(alpha: pal.black ? .9 : .84),
+            child: Padding(
             padding: EdgeInsetsDirectional.fromSTEB(widget.onAttach == null ? 18 : 4, 4, 4, 4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -166,7 +161,7 @@ class _ComposerState extends State<Composer> {
                           onPressed: widget.running || widget.editing ? null : widget.onAttach,
                           style: IconButton.styleFrom(
                             minimumSize: const Size(40, 40),
-                            backgroundColor: pal.dark ? pal.surfaceHigh : pal.bg,
+                            backgroundColor: pal.dark ? pal.surfaceHigh : pal.bg.withValues(alpha: .9),
                           ),
                           icon: Icon(Icons.add_rounded, color: pal.text, size: 24),
                         ),
@@ -209,6 +204,7 @@ class _ComposerState extends State<Composer> {
                   ],
                 ),
               ],
+            ),
             ),
           ),
         ),

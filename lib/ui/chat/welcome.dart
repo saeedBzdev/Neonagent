@@ -1,4 +1,5 @@
-/// Empty-chat greeting and suggestion chips.
+/// Empty-chat screen: the large title, a short greeting, and a few
+/// suggestions (or, before any provider exists, one clear way to add one).
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -8,18 +9,38 @@ import '../../l10n/app_localizations.dart';
 import '../motion.dart';
 import '../settings/providers_page.dart';
 import '../theme.dart';
-import 'model_picker.dart';
+import 'chat_text.dart' show kContentWidth;
+import 'dialogs.dart' show kTempChatIcon;
 import 'persona_picker.dart';
 import '../tokens.dart';
 
 // --------------------------------------------------------------------------- welcome
 
-/// Empty chat: a quiet centred greeting and a few suggestion chips (or, before
-/// any provider exists, one clear way to add one).
+/// Empty chat: start-aligned, like the conversation it opens: a large title,
+/// a one-line greeting, then suggestions to tap. The model is picked from the
+/// pill in the top bar.
 class ChatWelcome extends StatelessWidget {
   final AppState state;
   final void Function(String) onPick;
-  const ChatWelcome({super.key, required this.state, required this.onPick});
+
+  /// The large title (the app's name, or "Temporary chat").
+  final String? title;
+  final bool temporary;
+
+  /// Notices shown under the title (temporary chat, memory off).
+  final List<Widget> banners;
+
+  /// Room for the floating top bar and composer.
+  final EdgeInsets padding;
+  const ChatWelcome({
+    super.key,
+    required this.state,
+    required this.onPick,
+    this.title,
+    this.temporary = false,
+    this.banners = const [],
+    this.padding = EdgeInsets.zero,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -32,115 +53,112 @@ class ChatWelcome extends StatelessWidget {
       (Icons.dns_outlined, l.idea3),
       (Icons.schedule_rounded, l.idea4),
     ];
+    final text = Theme.of(context).textTheme;
     return LayoutBuilder(
-      builder: (context, box) => SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: box.maxHeight),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 16, bottom: 40),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const NeonMark(size: 64, glow: .55),
-                    const SizedBox(height: Space.lg),
-                    Text(
-                      l.welcomeTitle,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: TypeScale.headline, fontWeight: FontWeight.w500, color: pal.text, height: 1.4),
-                    ),
-                    const SizedBox(height: Space.sm),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 300),
-                      child: Text(
-                        l.welcomeBody,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: pal.muted, fontSize: 14, height: 1.7),
-                      ),
-                    ),
-                    const SizedBox(height: Space.lg),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: Space.sm,
-                      runSpacing: Space.sm,
+      builder: (context, box) {
+        final side = ((box.maxWidth - kContentWidth) / 2).clamp(20.0, double.infinity);
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(side, padding.top, side, padding.bottom + Space.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (title != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: Space.sm, bottom: Space.xs),
+                  child: Semantics(
+                    header: true,
+                    child: Row(
                       children: [
-                        if (!noProvider) ModelChip(state: state),
-                        if (state.personas.length > 1) PersonaChip(state: state),
+                        if (temporary) ...[
+                          Icon(kTempChatIcon, size: 24, color: pal.accent),
+                          const SizedBox(width: Space.sm),
+                        ],
+                        Expanded(child: Text(title!, style: text.headlineMedium!.copyWith(color: pal.text))),
                       ],
                     ),
-                    const SizedBox(height: Space.xxl),
-                    if (noProvider)
-                      Material(
-                        color: pal.surface,
-                        borderRadius: Radii.card,
-                        clipBehavior: Clip.antiAlias,
-                        child: ListTile(
-                          contentPadding: const EdgeInsetsDirectional.only(start: Space.lg, end: Space.md),
-                          leading: const IconTile(Icons.key_rounded),
-                          title: Text(l.noProviderTitle),
-                          subtitle: Text(l.noProviderBody),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProvidersPage(state: state))),
-                        ),
-                      )
-                    else
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final (icon, t) in ideas)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: Space.sm),
-                              child: _SuggestionChip(icon: icon, label: t, onTap: () => onPick(t)),
-                            ),
-                        ],
-                      ),
-                  ],
+                  ),
                 ),
+              ...banners,
+              const SizedBox(height: Space.xl),
+              Text(
+                l.welcomeTitle,
+                style: text.titleLarge!.copyWith(color: pal.text, fontWeight: FontWeight.w500),
               ),
-            ),
+              const SizedBox(height: Space.sm),
+              Text(l.welcomeBody, style: TextStyle(color: pal.muted, fontSize: 15, height: 1.6)),
+              if (state.personas.length > 1) ...[
+                const SizedBox(height: Space.lg),
+                Align(alignment: AlignmentDirectional.centerStart, child: PersonaChip(state: state)),
+              ],
+              const SizedBox(height: Space.xl),
+              if (noProvider)
+                Material(
+                  color: pal.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: Radii.card,
+                    side: pal.black ? BorderSide(color: pal.line) : BorderSide.none,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    contentPadding: const EdgeInsetsDirectional.only(start: Space.lg, end: Space.md),
+                    leading: const IconTile(Icons.key_rounded),
+                    title: Text(l.noProviderTitle),
+                    subtitle: Text(l.noProviderBody),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ProvidersPage(state: state))),
+                  ),
+                )
+              else
+                // One grouped inset list: suggestions are siblings, not cards.
+                Material(
+                  color: pal.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: Radii.card,
+                    side: pal.black ? BorderSide(color: pal.line) : BorderSide.none,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < ideas.length; i++) ...[
+                        if (i > 0) Divider(height: 1, indent: 60, endIndent: Space.lg, color: pal.dark ? pal.line : pal.bg),
+                        _Suggestion(icon: ideas[i].$1, label: ideas[i].$2, onTap: () => onPick(ideas[i].$2)),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
-class _SuggestionChip extends StatelessWidget {
+class _Suggestion extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  const _SuggestionChip({required this.icon, required this.label, required this.onTap});
+  const _Suggestion({required this.icon, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
-    return Material(
-      color: pal.surface,
-      borderRadius: BorderRadius.circular(Radii.md + 2),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () {
-          Haptics.tap();
-          onTap();
-        },
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(Space.md, Space.sm + 2, Space.md, Space.sm + 2),
-            child: Row(
-              children: [
-                IconTile(icon, size: 32),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: Text(label, style: TextStyle(color: pal.text, fontSize: 14.5, height: 1.5)),
-                ),
-                const SizedBox(width: Space.sm),
-                Icon(Directionality.of(context) == TextDirection.rtl ? Icons.north_east_rounded : Icons.north_west_rounded, size: 16, color: pal.muted),
-              ],
-            ),
+    return InkWell(
+      onTap: () {
+        Haptics.tap();
+        onTap();
+      },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(Space.lg, Space.md, Space.lg, Space.md),
+          child: Row(
+            children: [
+              Icon(icon, size: 22, color: pal.muted),
+              const SizedBox(width: Space.lg),
+              Expanded(
+                child: Text(label, style: TextStyle(color: pal.text, fontSize: 15, height: 1.5)),
+              ),
+            ],
           ),
         ),
       ),

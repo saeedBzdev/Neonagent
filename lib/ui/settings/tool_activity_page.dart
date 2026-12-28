@@ -275,7 +275,7 @@ class _ToolActivityPageState extends State<ToolActivityPage> {
                           auditStatusLabel(l, e.status),
                           style: TextStyle(
                             fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                             color: switch (e.status) {
                               AuditStatus.ok => pal.success,
                               AuditStatus.error => pal.error,

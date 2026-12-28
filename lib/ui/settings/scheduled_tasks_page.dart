@@ -296,7 +296,7 @@ class _TaskEditPageState extends State<TaskEditPage> {
           const SizedBox(height: 20),
           Text(
             l.taskSchedule,
-            style: TextStyle(fontWeight: FontWeight.w600, color: pal.text),
+            style: TextStyle(fontWeight: FontWeight.w700, color: pal.text),
           ),
           const SizedBox(height: 8),
           SegmentedButton<ScheduleKind>(

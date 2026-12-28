@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
@@ -27,6 +28,7 @@ import 'permission_sheet.dart';
 import 'settings/knowledge_page.dart';
 import 'settings_page.dart';
 import 'theme.dart';
+import 'tokens.dart';
 import 'voice_widgets.dart';
 
 export 'chat/chat_drawer.dart';
@@ -95,6 +97,19 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   bool _scrollQueued = false;
+
+  /// Content has scrolled under the top bar (its glass shows).
+  bool _scrolled = false;
+
+  /// The floating composer's height (measured), so the list ends above it.
+  double _composerHeight = 88;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    final under = n.metrics.pixels > 4;
+    if (under != _scrolled) setState(() => _scrolled = under);
+    return false;
+  }
 
   /// "Ask the agent about this page": the page arrives as an attachment for
   /// the next message (the user adds their question and sends).
@@ -365,29 +380,21 @@ class _ChatPageState extends State<ChatPage> {
           canPop: !(temp && !empty),
           onPopInvokedWithResult: _onBack,
           child: Scaffold(
+            // The top bar floats over the conversation: content scrolls under
+            // it and shows through a blurred, tinted material once it does.
+            extendBodyBehindAppBar: true,
             appBar: AppBar(
-              title: temp
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(kTempChatIcon, size: 20, color: pal.accent),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            l.tempChat,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontWeight: FontWeight.w500, fontSize: 17, color: pal.text),
-                          ),
-                        ),
-                      ],
-                    )
-                  : Text(
-                      !empty && chat.title.isNotEmpty ? chat.title : l.appTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontWeight: FontWeight.w500, fontSize: 17, color: pal.text),
-                    ),
+              backgroundColor: Colors.transparent,
+              flexibleSpace: AnimatedOpacity(
+                opacity: _scrolled ? 1 : 0,
+                duration: Motion.of(context).fast,
+                child: const Glass(edge: false, child: SizedBox.expand()),
+              ),
+              titleSpacing: 0,
+              title: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ModelButton(state: s),
+              ),
               actions: [
                 if (s.kbActiveFor(chat))
                   IconButton(
@@ -404,7 +411,6 @@ class _ChatPageState extends State<ChatPage> {
                   icon: const Icon(Icons.public),
                   onPressed: _openBrowser,
                 ),
-                ModelButton(state: s),
                 PersonaButton(state: s),
                 if (empty || temp)
                   IconButton(
@@ -456,86 +462,190 @@ class _ChatPageState extends State<ChatPage> {
               ],
             ),
             drawer: ChatDrawer(state: s, onOpenSettings: _openSettings),
-            body: Column(
-              children: [
-                if (temp) _TempBanner(text: l.tempChatBanner),
-                if (!temp && !empty && !chat.useMemory)
-                  _TempBanner(text: l.memoryOffInChat, icon: Icons.psychology_alt_outlined, quiet: true),
-                Expanded(
-                  child: empty
-                      ? ChatWelcome(
-                          state: s,
-                          onPick: (t) {
-                            _input.text = t;
-                            _send();
+            body: Builder(
+              builder: (context) {
+                // Room for the floating bar above and the floating composer below.
+                final top = MediaQuery.paddingOf(context).top + kToolbarHeight;
+                final bottom = _composerHeight + Space.sm;
+                final banners = [
+                  if (temp) _TempBanner(text: l.tempChatBanner),
+                  if (!temp && !empty && !chat.useMemory)
+                    _TempBanner(text: l.memoryOffInChat, icon: Icons.psychology_alt_outlined, quiet: true),
+                ];
+                final title = temp ? l.tempChat : (!empty && chat.title.isNotEmpty ? chat.title : l.appTitle);
+                return NotificationListener<ScrollNotification>(
+                  onNotification: _onScroll,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: empty
+                            ? ChatWelcome(
+                                state: s,
+                                title: title,
+                                temporary: temp,
+                                banners: banners,
+                                padding: EdgeInsets.only(top: top, bottom: bottom),
+                                onPick: (t) {
+                                  _input.text = t;
+                                  _send();
+                                },
+                              )
+                            : LayoutBuilder(
+                                builder: (context, box) {
+                                  final side = ((box.maxWidth - kContentWidth) / 2).clamp(20.0, double.infinity);
+                                  return ListView.builder(
+                                    controller: _scroll,
+                                    padding: EdgeInsets.fromLTRB(side, top, side, bottom + Space.lg),
+                                    itemCount: chat.messages.length + 1,
+                                    itemBuilder: (context, j) {
+                                      if (j == 0) {
+                                        return Column(
+                                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                                          children: [
+                                            LargeChatTitle(text: title, temporary: temp),
+                                            for (final b in banners) b,
+                                          ],
+                                        );
+                                      }
+                                      final i = j - 1;
+                                      final m = chat.messages[i];
+                                      final isLast = i == chat.messages.length - 1;
+                                      final lastUser = m.role == 'user' && !chat.messages.skip(i + 1).any((x) => x.role == 'user');
+                                      final prevUser = i > 0 && chat.messages[i - 1].role == 'user';
+                                      return EnterFade(
+                                        key: ValueKey(m.id),
+                                        child: m.role == 'user'
+                                            ? UserBubble(
+                                                msg: m,
+                                                workspace: s.workspaceDir,
+                                                first: i == 0,
+                                                onEdit: lastUser && !s.isRunning && m.content.isNotEmpty ? () => _startEdit(m) : null,
+                                                onExport: () => showExportSheet(context, s, chat, only: m),
+                                              )
+                                            : AssistantBlock(
+                                                tts: _tts,
+                                                usageText: usageLineFor(context, s, chat, i),
+                                                msg: m,
+                                                workspace: s.workspaceDir,
+                                                afterUser: prevUser,
+                                                streaming: isLast && s.isRunning,
+                                                planLive: s.isRunning && m.plan != null && !chat.messages.skip(i + 1).any((x) => x.role == 'user'),
+                                                canRegenerate: isLast && !s.isRunning,
+                                                onRegenerate: () => s.regenerate(defaultPrompt: l.defaultSystemPrompt),
+                                                onExport: () => showExportSheet(context, s, chat, only: m),
+                                                onNewChat: isLast && !s.isRunning ? _newChat : null,
+                                                onSwitchModel: isLast && !s.isRunning ? _switchModel : null,
+                                              ),
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                      ),
+                      // The composer floats over the end of the conversation.
+                      PositionedDirectional(
+                        start: 0,
+                        end: 0,
+                        bottom: 0,
+                        child: SizeReporter(
+                          onSize: (sz) {
+                            if (mounted && (sz.height - _composerHeight).abs() > .5) setState(() => _composerHeight = sz.height);
                           },
-                        )
-                      : LayoutBuilder(
-                          builder: (context, box) {
-                            final side = ((box.maxWidth - kContentWidth) / 2).clamp(20.0, double.infinity);
-                            return ListView.builder(
-                              controller: _scroll,
-                              padding: EdgeInsets.fromLTRB(side, 4, side, 24),
-                              itemCount: chat.messages.length,
-                              itemBuilder: (context, i) {
-                                final m = chat.messages[i];
-                                final isLast = i == chat.messages.length - 1;
-                                final lastUser = m.role == 'user' && !chat.messages.skip(i + 1).any((x) => x.role == 'user');
-                                final prevUser = i > 0 && chat.messages[i - 1].role == 'user';
-                                return EnterFade(
-                                  key: ValueKey(m.id),
-                                  child: m.role == 'user'
-                                      ? UserBubble(
-                                          msg: m,
-                                          workspace: s.workspaceDir,
-                                          first: i == 0,
-                                          onEdit: lastUser && !s.isRunning && m.content.isNotEmpty ? () => _startEdit(m) : null,
-                                          onExport: () => showExportSheet(context, s, chat, only: m),
-                                        )
-                                      : AssistantBlock(
-                                          tts: _tts,
-                                          usageText: usageLineFor(context, s, chat, i),
-                                          msg: m,
-                                          workspace: s.workspaceDir,
-                                          afterUser: prevUser,
-                                          streaming: isLast && s.isRunning,
-                                          planLive: s.isRunning && m.plan != null && !chat.messages.skip(i + 1).any((x) => x.role == 'user'),
-                                          canRegenerate: isLast && !s.isRunning,
-                                          onRegenerate: () => s.regenerate(defaultPrompt: l.defaultSystemPrompt),
-                                          onExport: () => showExportSheet(context, s, chat, only: m),
-                                          onNewChat: isLast && !s.isRunning ? _newChat : null,
-                                          onSwitchModel: isLast && !s.isRunning ? _switchModel : null,
-                                        ),
-                                );
-                              },
-                            );
-                          },
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: kContentWidth + 24),
+                              child: Composer(
+                                editing: _editing,
+                                onCancelEdit: _cancelEdit,
+                                controller: _input,
+                                running: s.isRunning,
+                                onSend: _send,
+                                onStop: s.stop,
+                                onAttach: _attach,
+                                attachments: _pending,
+                                onRemoveAttachment: _removeAttachment,
+                                workspace: s.workspaceDir,
+                                voiceButton: MicButton(speech: _speech, controller: _input),
+                              ),
+                            ),
+                          ),
                         ),
-                ),
-                Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: kContentWidth + 24),
-                    child: Composer(
-                      editing: _editing,
-                      onCancelEdit: _cancelEdit,
-                      controller: _input,
-                      running: s.isRunning,
-                      onSend: _send,
-                      onStop: s.stop,
-                      onAttach: _attach,
-                      attachments: _pending,
-                      onRemoveAttachment: _removeAttachment,
-                      workspace: s.workspaceDir,
-                      voiceButton: MicButton(speech: _speech, controller: _input),
-                    ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                );
+              },
             ),
           ),
         );
       },
     );
+  }
+}
+
+/// The conversation's title at the top of the scroll, large; it slides under
+/// the translucent top bar as the reader scrolls.
+class LargeChatTitle extends StatelessWidget {
+  final String text;
+  final bool temporary;
+  const LargeChatTitle({super.key, required this.text, this.temporary = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    final style = Theme.of(context).textTheme.headlineMedium!.copyWith(color: pal.text);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: Space.sm, bottom: Space.sm),
+      child: Semantics(
+        header: true,
+        child: Row(
+          children: [
+            if (temporary) ...[
+              Icon(kTempChatIcon, size: 24, color: pal.accent),
+              const SizedBox(width: Space.sm),
+            ],
+            Expanded(
+              child: Text(
+                text,
+                key: const ValueKey('chat-large-title'),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textDirection: dirOf(text, Directionality.of(context)),
+                style: style,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Reports its child's laid-out size after each layout that changes it (the
+/// floating composer's height, so the list can leave room for it).
+class SizeReporter extends SingleChildRenderObjectWidget {
+  final ValueChanged<Size> onSize;
+  const SizeReporter({super.key, required this.onSize, super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => RenderSizeReporter(onSize);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) => (renderObject as RenderSizeReporter).onSize = onSize;
+}
+
+class RenderSizeReporter extends RenderProxyBox {
+  ValueChanged<Size> onSize;
+  Size? _last;
+  RenderSizeReporter(this.onSize);
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (size == _last) return;
+    _last = size;
+    final s = size;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onSize(s));
   }
 }
 
@@ -555,12 +665,12 @@ class _TempBanner extends StatelessWidget {
       child: Container(
         key: ValueKey(quiet ? 'memory-off-banner' : 'temp-banner'),
         width: double.infinity,
-        margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 8),
+        margin: const EdgeInsets.symmetric(vertical: Space.xs),
+        padding: const EdgeInsetsDirectional.fromSTEB(Space.md, Space.sm + 2, Space.md, Space.sm + 2),
         decoration: BoxDecoration(
           color: quiet ? Colors.transparent : pal.accentSoft,
-          border: Border.all(color: quiet ? pal.line : pal.accent.withValues(alpha: .35)),
-          borderRadius: BorderRadius.circular(12),
+          border: quiet ? Border.all(color: pal.line) : null,
+          borderRadius: BorderRadius.circular(Radii.md),
         ),
         child: Row(
           children: [
