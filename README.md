@@ -7,9 +7,9 @@
 **1.0** · Neon Auto (free, no key) · new design · true-black AMOLED theme — [Download the latest release](https://github.com/saeedBzdev/Neonagent/releases/latest)
 
 <p align="center">
-  <img src="docs/screenshots/chat-black.png" width="30%" alt="Chat, Black theme">
-  <img src="docs/screenshots/neon-auto-light.png" width="30%" alt="Neon Auto settings, Light theme">
-  <img src="docs/screenshots/approval-black.png" width="30%" alt="Approval sheet, Black theme">
+  <img src="docs/screenshots/en-chat-black.png" width="30%" alt="Chat, Black theme">
+  <img src="docs/screenshots/en-neon-auto-light.png" width="30%" alt="Neon Auto settings, Light theme">
+  <img src="docs/screenshots/en-approval-black.png" width="30%" alt="Approval sheet, Black theme">
 </p>
 
 ---
