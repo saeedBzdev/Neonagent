@@ -530,8 +530,11 @@ class AppState extends ChangeNotifier {
     providers
       ..remove(pc)
       ..insert(0, pc);
+    // The pick is the user's selection: it is saved on the persona (which is
+    // per chat), not just in the provider order, so the run's model choice
+    // is the picked provider even when the persona had none before.
     final pe = personaById(current?.personaId ?? newChatPersonaId);
-    if (pe.providerId != null && pe.providerId != pc.id) {
+    if (pe.providerId != pc.id || pe.model.isNotEmpty) {
       pe
         ..providerId = pc.id
         ..model = '';

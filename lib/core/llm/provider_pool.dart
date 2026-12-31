@@ -170,30 +170,35 @@ class ProviderPool {
   /// Enabled providers in priority order; ones cooling down go to the back
   /// (they are still tried if everything else failed).
   ///
-  /// [prefer] (a persona's provider) goes first within its group when it is
-  /// enabled; [model] replaces that one provider's model for this call.
+  /// [prefer] (the user's or persona's selected provider) is authoritative:
+  /// when it is an enabled provider it is returned alone, so its model
+  /// answers and a failure of it is reported instead of silently falling
+  /// back to another provider (Neon Free). [model] replaces that provider's
+  /// model for this call.
   List<ProviderConfig> attemptOrder({String? prefer, String model = ''}) {
-    final t = now();
     final en = providers().where((p) => p.enabled).toList();
     final i = prefer == null ? -1 : en.indexWhere((p) => p.id == prefer);
-    if (i > 0) en.insert(0, en.removeAt(i));
-    final m = cleanConfigText(model);
-    if (i >= 0 && m.isNotEmpty) {
-      final p = en[0];
-      en[0] = ProviderConfig(
-        id: p.id,
-        name: p.name,
-        baseUrl: p.baseUrl,
-        model: m,
-        enabled: p.enabled,
-        presetId: p.presetId,
-        noStreamUsage: p.noStreamUsage,
-      );
+    if (i >= 0) {
+      final p = en[i];
+      final m = cleanConfigText(model);
+      if (m.isEmpty) return [p];
+      return [
+        ProviderConfig(
+          id: p.id,
+          name: p.name,
+          baseUrl: p.baseUrl,
+          model: m,
+          enabled: p.enabled,
+          presetId: p.presetId,
+          noStreamUsage: p.noStreamUsage,
+        ),
+      ];
     }
     // Neon Auto only routes when it is the one chosen (first); as a mere
     // failover entry it is skipped.
     if (en.isNotEmpty && en.first.isNeonAuto) return [en.first];
     en.removeWhere((p) => p.isNeonAuto);
+    final t = now();
     final ready = en.where((p) => !(statusOf(p.id).cooldownUntil?.isAfter(t) ?? false)).toList();
     final cooling = en.where((p) => !ready.contains(p)).toList();
     return [...ready, ...cooling];
