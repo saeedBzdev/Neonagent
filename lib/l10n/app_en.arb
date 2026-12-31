@@ -667,5 +667,12 @@
   "answeredByAuto": "Answered by Neon Auto, {name}",
   "permAction": "Action",
   "permSite": "Site",
-  "neonAutoUsedOf": "{used} of {limit} today"
+  "neonAutoUsedOf": "{used} of {limit} today",
+  "suggestedModels": "Suggested models",
+  "suggestedHint": "Real providers you can start with today: add your own key, it stays on this device.",
+  "benefitGemini": "Free tier, generous limits",
+  "benefitGroq": "Free tier, very fast",
+  "benefitDeepseek": "Very cheap, strong reasoning",
+  "benefitOpenrouter": "Free models and cheap ones",
+  "getKey": "Get key"
 }

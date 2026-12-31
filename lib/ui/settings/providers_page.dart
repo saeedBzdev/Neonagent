@@ -2,6 +2,7 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_state.dart';
 import '../../core/llm.dart';
@@ -36,16 +37,26 @@ class ProvidersPage extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: Text(l.addProvider),
           ),
-          body: state.providers.isEmpty && !showGuide
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Text(
-                      l.providersEmpty,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: pal.muted, height: 1.7),
+          body: state.providers.isEmpty
+              ? // Setup flow: with nothing configured yet, the suggestions lead.
+                ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                  children: [
+                    if (showGuide) _OwnApiGuide(onAdd: () => _add(context)),
+                    _SuggestedSection(
+                      state: state,
+                      onAdd: (preset) => editProvider(
+                        context,
+                        state,
+                        ProviderConfig(name: preset.name, baseUrl: preset.baseUrl, model: preset.model, presetId: preset.id),
+                        isNew: true,
+                      ),
                     ),
-                  ),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 16),
+                      child: Text(l.poolHint, style: TextStyle(color: pal.muted, fontSize: 13, height: 1.6)),
+                    ),
+                  ],
                 )
               : ReorderableListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
@@ -101,8 +112,8 @@ class ProvidersPage extends StatelessWidget {
 
   Future<void> _add(BuildContext context) async {
     final l = L.of(context);
-    final choice = await showModalBottomSheet<Object>(
-      context: context,
+    final choice = await showSpringSheet<Object>(
+      context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: ListView(
@@ -258,6 +269,7 @@ class ProviderTile extends StatelessWidget {
               Switch(
                 value: provider.enabled,
                 onChanged: (v) {
+                  Haptics.tap();
                   provider.enabled = v;
                   state.saveProviders();
                 },
@@ -387,7 +399,10 @@ Future<void> editProvider(BuildContext context, AppState state, ProviderConfig p
                               ChoiceChip(
                                 label: Text(m, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12.5)),
                                 selected: cleanConfigText(model.text) == m,
-                                onSelected: (_) => setD(() => model.text = m),
+                                onSelected: (_) {
+                                  Haptics.tap();
+                                  setD(() => model.text = m);
+                                },
                               ),
                           ],
                         ),
@@ -573,6 +588,107 @@ class _OwnApiGuide extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// One-line benefit per suggested preset, localized (the preset list itself
+/// lives in models.dart and must stay const).
+String _benefitOf(L l, String presetId) => switch (presetId) {
+  'gemini' => l.benefitGemini,
+  'groq' => l.benefitGroq,
+  'deepseek' => l.benefitDeepseek,
+  _ => l.benefitOpenrouter,
+};
+
+/// "Suggested models": curated real providers (free tier or very cheap) for
+/// users without a key. Each card shows the benefit, a Get key link that
+/// opens the provider's key page, and model chips that prefill the editor.
+/// BYOK throughout: nothing is proxied or hosted, the key stays on device.
+class _SuggestedSection extends StatelessWidget {
+  final AppState state;
+  final ValueChanged<ProviderPreset> onAdd;
+  const _SuggestedSection({required this.state, required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final pal = context.pal;
+    // Hide a suggestion once that provider is already in the pool.
+    final added = state.providers.map((p) => p.presetId).toSet();
+    final items = kSuggestedPresets.where((p) => !added.contains(p.id)).toList();
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l.suggestedModels, style: TextStyle(color: pal.text, fontWeight: FontWeight.w700, fontSize: 15)),
+          const SizedBox(height: 4),
+          Text(l.suggestedHint, style: TextStyle(color: pal.muted, fontSize: 12.5, height: 1.6)),
+          const SizedBox(height: 10),
+          for (final pr in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: EnterFade(
+                child: Card(
+                  key: ValueKey('suggested-${pr.id}'),
+                  margin: EdgeInsets.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(pr.name, style: TextStyle(color: pal.text, fontWeight: FontWeight.w600, fontSize: 15)),
+                                  const SizedBox(height: 2),
+                                  Text(_benefitOf(l, pr.id), style: TextStyle(color: pal.muted, fontSize: 12.5)),
+                                ],
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: () async {
+                                Haptics.tap();
+                                final url = Uri.tryParse(pr.docs);
+                                if (url != null) await launchUrl(url, mode: LaunchMode.externalApplication);
+                              },
+                              icon: const Icon(Icons.open_in_new, size: 16),
+                              label: Text(l.getKey),
+                            ),
+                          ],
+                        ),
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 2, bottom: 4),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              for (final model in pr.models)
+                                ActionChip(
+                                  label: Text(model, textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12.5)),
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () {
+                                    Haptics.tap();
+                                    onAdd(pr);
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          // Nothing after the last suggestion: the list ends quietly.
+        ],
       ),
     );
   }

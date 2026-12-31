@@ -555,6 +555,46 @@ const kFreeKeyPresets = <ProviderPreset>[
   ),
 ];
 
+/// Curated suggestions on the Providers screen: real providers with a free
+/// tier or very low cost, so a user without a key can start somewhere. Each
+/// one is a plain OpenAI-compatible base URL + key the pool already accepts
+/// (BYOK: the key never leaves the device, there is no proxy). Benefit lines
+/// live in l10n, keyed by id in providers_page.
+const kSuggestedPresets = <ProviderPreset>[
+  ProviderPreset(
+    'gemini',
+    'Gemini',
+    'https://generativelanguage.googleapis.com/v1beta/openai',
+    'gemini-2.5-flash',
+    'https://aistudio.google.com/api-keys',
+    models: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-3.8-flash', 'gemini-3.6-flash'],
+  ),
+  ProviderPreset(
+    'groq',
+    'Groq',
+    'https://api.groq.com/openai/v1',
+    'llama-3.3-70b-versatile',
+    'https://console.groq.com',
+    models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'],
+  ),
+  ProviderPreset(
+    'deepseek',
+    'DeepSeek',
+    'https://api.deepseek.com/v1',
+    'deepseek-chat',
+    'https://platform.deepseek.com',
+    models: ['deepseek-chat', 'deepseek-reasoner'],
+  ),
+  ProviderPreset(
+    'openrouter',
+    'OpenRouter',
+    'https://openrouter.ai/api/v1',
+    'openrouter/free',
+    'https://openrouter.ai/settings/keys',
+    models: ['openrouter/free', 'google/gemma-4-31b-it:free', 'z-ai/glm-5.3:free', 'nvidia/nemotron-3.5-super-vl:free'],
+  ),
+];
+
 /// Model ids that are image or speech models, not chat models.
 bool looksLikeNonChatModel(String model) {
   final m = model.toLowerCase();

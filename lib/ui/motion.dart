@@ -66,6 +66,89 @@ class Haptics {
   static void confirm() => HapticFeedback.mediumImpact();
 }
 
+/// A full-screen push that slides the page in from the trailing edge on a
+/// critically damped spring (direction-aware, so it reads as a push in RTL
+/// too). Reduced motion: a plain cross-fade, no travel. Interruptible by
+/// back-swipe like any page route.
+class SpringPageRoute<T> extends PageRouteBuilder<T> {
+  SpringPageRoute({required WidgetBuilder builder})
+      : super(
+          transitionDuration: const Duration(milliseconds: 300),
+          reverseTransitionDuration: const Duration(milliseconds: 260),
+          pageBuilder: (context, anim, secondary) => builder(context),
+          transitionsBuilder: (context, anim, secondary, child) {
+            final m = Motion.of(context);
+            final curved = CurveTween(curve: Interval(0, 1, curve: m.spring)).animate(anim);
+            if (m.reduced) {
+              return FadeTransition(opacity: curved, child: child);
+            }
+            final slide = Tween(begin: const Offset(1, 0), end: Offset.zero).animate(curved);
+            // TextDirection-aware: pushes from the trailing edge either way.
+            return FadeTransition(
+              opacity: CurveTween(curve: Interval(0, .5)).animate(anim),
+              child: SlideTransition(
+                position: slide,
+                textDirection: Directionality.of(context),
+                child: child,
+              ),
+            );
+          },
+        );
+
+  /// One call for the common case.
+  static Future<T?> push<T>(BuildContext context, WidgetBuilder builder) =>
+      Navigator.of(context).push<T>(SpringPageRoute<T>(builder: builder));
+}
+
+/// The PageTransitionsTheme builder behind [SpringPageRoute]: one consistent
+/// spring push for every MaterialPageRoute in the app. Reduced motion: a
+/// plain cross-fade, no travel.
+class SpringPageTransition extends PageTransitionsBuilder {
+  const SpringPageTransition();
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    final m = Motion.of(context);
+    final curved = CurveTween(curve: m.spring).animate(animation);
+    if (m.reduced) return FadeTransition(opacity: curved, child: child);
+    // TextDirection-aware: pushes from the trailing edge either way. The fade
+    // completes in the first half so the incoming page never reads as ghosted.
+    return FadeTransition(
+      opacity: CurveTween(curve: const Interval(0, .5)).animate(animation),
+      child: SlideTransition(
+        position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(curved),
+        textDirection: Directionality.of(context),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// A modal bottom sheet whose entrance is one orchestrated moment: the scrim
+/// fades on the spring while the sheet rises the last stretch of the built-in
+/// detent slide (kept small so it never double-animates with drag-to-dismiss).
+/// Reduced motion: fade only.
+Future<T?> showSpringSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+  bool useSafeArea = true,
+  bool showDragHandle = false,
+  Color? backgroundColor,
+}) {
+  // Newer Flutter removed showModalBottomSheet's transitionBuilder, so the
+  // spring entrance is done by wrapping the content in EnterFade: a one-shot
+  // fade + rise that never fights the built-in drag-to-dismiss motion.
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: isScrollControlled,
+    useSafeArea: useSafeArea,
+    showDragHandle: showDragHandle,
+    backgroundColor: backgroundColor,
+    builder: (ctx) => EnterFade(child: builder(ctx)),
+  );
+}
+
 /// Fades in and rises into place once, when first built (new messages).
 class EnterFade extends StatefulWidget {
   final Widget child;

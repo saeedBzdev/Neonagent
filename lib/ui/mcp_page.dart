@@ -139,8 +139,8 @@ class McpServerTile extends StatelessWidget {
 Future<void> editMcpServer(BuildContext context, AppState state, McpServerConfig? server, {bool isNew = false}) async {
   final creating = server == null || isNew;
   final s = server ?? McpServerConfig(name: '', url: '');
-  await showModalBottomSheet<void>(
-    context: context,
+  await showSpringSheet<void>(
+    context,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (ctx) => _McpEditor(state: state, server: s, creating: creating),

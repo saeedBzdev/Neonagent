@@ -2476,4 +2476,23 @@ class LFa extends L {
   String neonAutoUsedOf(int used, int limit) {
     return '$used از $limit امروز';
   }
+
+  @override
+  String get suggestedHint =>
+      'سرویس‌های واقعی برای شروع امروز: کلید خودتان را اضافه کنید؛ روی همین دستگاه می‌ماند.';
+
+  @override
+  String get benefitGemini => 'سهمیه رایگان با محدودیت کم';
+
+  @override
+  String get benefitGroq => 'رایگان و بسیار سریع';
+
+  @override
+  String get benefitDeepseek => 'بسیار ارزان، استدلال قوی';
+
+  @override
+  String get benefitOpenrouter => 'مدل‌های رایگان و ارزان';
+
+  @override
+  String get getKey => 'دریافت کلید';
 }

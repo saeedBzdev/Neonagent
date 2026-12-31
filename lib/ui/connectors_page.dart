@@ -151,19 +151,32 @@ class _ConnectorsPageState extends State<ConnectorsPage> {
                     },
                   ),
                 ),
-                if (servers.isNotEmpty) ...[
-                  const SizedBox(height: Space.lg),
-                  Text(l.connectorsYourServers, style: TextStyle(color: pal.muted, fontSize: 13.5)),
-                  const SizedBox(height: Space.sm),
-                  Container(
-                    decoration: BoxDecoration(color: pal.surface, borderRadius: Radii.card),
-                    clipBehavior: Clip.antiAlias,
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: Column(children: [for (final s in servers) McpServerTile(state: widget.state, server: s)]),
-                    ),
-                  ),
-                ],
+                // Spring-size on insert/remove: adding or deleting a server
+                // grows or shrinks the group on the shared spring (instant
+                // when reduced motion is on).
+                AnimatedSize(
+                  duration: Motion.of(context).base,
+                  curve: Motion.of(context).spring,
+                  alignment: AlignmentDirectional.topCenter,
+                  child: servers.isEmpty
+                      ? const SizedBox(width: double.infinity)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: Space.lg),
+                            Text(l.connectorsYourServers, style: TextStyle(color: pal.muted, fontSize: 13.5)),
+                            const SizedBox(height: Space.sm),
+                            Container(
+                              decoration: BoxDecoration(color: pal.surface, borderRadius: Radii.card),
+                              clipBehavior: Clip.antiAlias,
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: Column(children: [for (final s in servers) McpServerTile(state: widget.state, server: s)]),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
                 const SizedBox(height: Space.lg),
                 if (items.isEmpty)
                   Padding(

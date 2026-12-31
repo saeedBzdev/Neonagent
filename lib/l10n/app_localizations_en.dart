@@ -2500,4 +2500,23 @@ class LEn extends L {
   String neonAutoUsedOf(int used, int limit) {
     return '$used of $limit today';
   }
+
+  @override
+  String get suggestedHint =>
+      'Real providers you can start with today: add your own key, it stays on this device.';
+
+  @override
+  String get benefitGemini => 'Free tier, generous limits';
+
+  @override
+  String get benefitGroq => 'Free tier, very fast';
+
+  @override
+  String get benefitDeepseek => 'Very cheap, strong reasoning';
+
+  @override
+  String get benefitOpenrouter => 'Free models and cheap ones';
+
+  @override
+  String get getKey => 'Get key';
 }

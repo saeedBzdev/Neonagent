@@ -4095,6 +4095,42 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'{used} از {limit} امروز'**
   String neonAutoUsedOf(int used, int limit);
+
+  /// No description provided for @suggestedHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرویس‌های واقعی برای شروع امروز: کلید خودتان را اضافه کنید؛ روی همین دستگاه می‌ماند.'**
+  String get suggestedHint;
+
+  /// No description provided for @benefitGemini.
+  ///
+  /// In fa, this message translates to:
+  /// **'سهمیه رایگان با محدودیت کم'**
+  String get benefitGemini;
+
+  /// No description provided for @benefitGroq.
+  ///
+  /// In fa, this message translates to:
+  /// **'رایگان و بسیار سریع'**
+  String get benefitGroq;
+
+  /// No description provided for @benefitDeepseek.
+  ///
+  /// In fa, this message translates to:
+  /// **'بسیار ارزان، استدلال قوی'**
+  String get benefitDeepseek;
+
+  /// No description provided for @benefitOpenrouter.
+  ///
+  /// In fa, this message translates to:
+  /// **'مدل‌های رایگان و ارزان'**
+  String get benefitOpenrouter;
+
+  /// No description provided for @getKey.
+  ///
+  /// In fa, this message translates to:
+  /// **'دریافت کلید'**
+  String get getKey;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

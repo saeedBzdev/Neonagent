@@ -65,8 +65,8 @@ Future<PermissionAnswer> askPermission(BuildContext context, ToolCallRec call, {
   } else {
     Haptics.tap();
   }
-  final r = await showModalBottomSheet<PermissionAnswer>(
-    context: context,
+  final r = await showSpringSheet<PermissionAnswer>(
+    context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,

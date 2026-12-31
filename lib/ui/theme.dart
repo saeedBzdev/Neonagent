@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'motion.dart';
+
 /// Neon Agent's colour system: one token set, three renderings.
 ///
 /// * **Light**: a near-white canvas, soft neutral surfaces.
@@ -333,6 +335,11 @@ ThemeData buildTheme(Brightness brightness, {bool black = false}) {
     extensions: [p],
     textTheme: text,
     primaryTextTheme: text,
+    // One consistent spring push for every MaterialPageRoute: slides from
+    // the trailing edge (direction-aware) on a critically damped spring,
+    // cross-fade only when reduced motion is on. Lives here so every page
+    // route in the app inherits it without bespoke transitions.
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: SpringPageTransition(), TargetPlatform.iOS: SpringPageTransition(), TargetPlatform.macOS: SpringPageTransition(), TargetPlatform.linux: SpringPageTransition(), TargetPlatform.windows: SpringPageTransition()}),
     appBarTheme: AppBarTheme(
       backgroundColor: p.bg,
       foregroundColor: p.text,
