@@ -265,6 +265,20 @@
   "useSearchProxyHint": "وقتی روشن است، متن جستجوها و نشانی صفحه‌هایی که می‌خوانید اول به سرور نئون ایجنت (saeedbzdev.cv) و از آن‌جا به Keenable فرستاده می‌شود. نشانی‌های دارای توکن یا کلید و آدرس‌های محلی همیشه مستقیم باز می‌شوند. خاموش کنید تا مستقیم به Keenable و موتورهای دیگر برود.",
   "searchProxyDefault": "پیش‌فرض: پراکسی نئون ایجنت",
   "searchProxyHelp": "خالی بگذارید تا پراکسی خود برنامه استفاده شود. باید مثل Keenable پاسخ دهد (?ep=search و ?ep=fetch).",
+
+  "connectors": "کانکتورها",
+  "connectorsSubtitle": "{count, plural, =0{هیچ سروری فعال نیست} other{{count} سرور فعال}}",
+  "@connectorsSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "connectorsSearch": "جست‌وجوی کانکتورها",
+  "connectorsEmpty": "کانکتوری پیدا نشد",
+  "connectorsYourServers": "سرورهای شما",
+  "connectorsAddCustom": "افزودن سرور دلخواه",
   "mcpServers": "سرورهای MCP",
   "mcpServersSubtitle": "{count, plural, =0{هیچ سروری فعال نیست} other{{count} سرور فعال}}",
   "@mcpServersSubtitle": {

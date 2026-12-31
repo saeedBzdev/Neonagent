@@ -188,6 +188,13 @@
   "useSearchProxyHint": "When on, your search queries and the addresses of pages you read go first to Neon Agent's server (saeedbzdev.cv), which passes them to Keenable. Links carrying tokens or keys and local addresses are always opened directly. Turn off to go straight to Keenable and the other engines.",
   "searchProxyDefault": "Default: Neon Agent's proxy",
   "searchProxyHelp": "Leave empty to use the app's own proxy. It must answer like Keenable (?ep=search and ?ep=fetch).",
+
+  "connectors": "Connectors",
+  "connectorsSubtitle": "{count, plural, =0{none active} =1{1 active} other{{count} active}}",
+  "connectorsSearch": "Search connectors",
+  "connectorsEmpty": "No connectors found",
+  "connectorsYourServers": "Your servers",
+  "connectorsAddCustom": "Add custom server",
   "mcpServers": "MCP servers",
   "mcpServersSubtitle": "{count, plural, =0{none active} =1{1 active} other{{count} active}}",
   "mcpHint": "Tools from MCP (Model Context Protocol) servers are added to the agent. Streamable HTTP and SSE are supported. Every MCP tool asks you first by default; tokens stay in the Android Keystore.",

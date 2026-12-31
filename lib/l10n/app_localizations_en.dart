@@ -676,6 +676,33 @@ class LEn extends L {
       'Leave empty to use the app\'s own proxy. It must answer like Keenable (?ep=search and ?ep=fetch).';
 
   @override
+  String get connectors => 'Connectors';
+
+  @override
+  String connectorsSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count active',
+      one: '1 active',
+      zero: 'none active',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get connectorsSearch => 'Search connectors';
+
+  @override
+  String get connectorsEmpty => 'No connectors found';
+
+  @override
+  String get connectorsYourServers => 'Your servers';
+
+  @override
+  String get connectorsAddCustom => 'Add custom server';
+
+  @override
   String get mcpServers => 'MCP servers';
 
   @override

@@ -36,6 +36,8 @@ Future<void> main() async {
           await const NativeBridge().scheduledHandoff();
         } catch (_) {}
         await state.init(await const NativeBridge().filesDir());
+        // Connectors catalog: never blocks the UI, bundled copy always works.
+        unawaited(state.connectors.refresh());
         // First start with no provider (or only the Neon Free the app added
         // by itself): Neon Auto, the keyless free-provider router, answers.
         await state.seedNeonAutoIfFresh();

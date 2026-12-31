@@ -672,6 +672,32 @@ class LFa extends L {
       'خالی بگذارید تا پراکسی خود برنامه استفاده شود. باید مثل Keenable پاسخ دهد (?ep=search و ?ep=fetch).';
 
   @override
+  String get connectors => 'کانکتورها';
+
+  @override
+  String connectorsSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سرور فعال',
+      zero: 'هیچ سروری فعال نیست',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get connectorsSearch => 'جست‌وجوی کانکتورها';
+
+  @override
+  String get connectorsEmpty => 'کانکتوری پیدا نشد';
+
+  @override
+  String get connectorsYourServers => 'سرورهای شما';
+
+  @override
+  String get connectorsAddCustom => 'افزودن سرور دلخواه';
+
+  @override
   String get mcpServers => 'سرورهای MCP';
 
   @override

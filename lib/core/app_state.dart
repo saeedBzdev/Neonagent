@@ -30,6 +30,7 @@ import 'export/export_files.dart';
 import 'knowledge_base.dart';
 import 'chat_search.dart';
 import 'llm.dart';
+import 'connectors_catalog.dart';
 import 'mcp.dart';
 import 'memory_store.dart';
 import 'plan.dart';
@@ -104,6 +105,19 @@ class AppState extends ChangeNotifier {
   List<ProviderConfig> providers = [];
   List<SshHost> sshHosts = [];
   List<McpServerConfig> mcpServers = [];
+
+  /// Connectors store catalog (bundled JSON, refreshed from GitHub at most weekly).
+  late final ConnectorsCatalogStore connectors = ConnectorsCatalogStore(
+    read: (key) async => _cfg.get(key),
+    write: (key, value) async {
+      if (value == null) {
+        await _cfg.delete(key);
+      } else {
+        await _cfg.put(key, value);
+      }
+    },
+    clientFactory: httpClient,
+  );
   final Map<String, Chat> chats = {};
   String? currentId;
 

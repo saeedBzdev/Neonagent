@@ -368,15 +368,28 @@ class McpClient {
   }
 
   // Legacy HTTP+SSE: GET opens the stream, its first `endpoint` event names
-  // the URL to POST to, and answers arrive as `message` events.
+  // the URL to POST to, and answers arrive as `message` events. The
+  // transport flag is flipped only once the endpoint is known, so a request
+  // that races the reconnect cannot hit a null POST URL.
   Future<void> _openSse() async {
-    transport = 'sse';
     final c = clientFactory();
     _sseClient = c;
     final req = http.Request('GET', _url)..headers.addAll({'Accept': 'text/event-stream', ...mcpAuthHeaders(config, await token())});
-    final res = await c.send(req).timeout(timeout);
+    late final http.StreamedResponse res;
+    try {
+      res = await c.send(req).timeout(timeout);
+    } on TimeoutException {
+      c.close();
+      _sseClient = null;
+      throw McpError('timed out');
+    } catch (_) {
+      c.close();
+      _sseClient = null;
+      rethrow;
+    }
     if (res.statusCode != 200) {
       c.close();
+      _sseClient = null;
       throw McpError('HTTP ${res.statusCode}: not an MCP server', status: res.statusCode);
     }
     final endpoint = Completer<Uri>();
@@ -411,7 +424,14 @@ class McpClient {
             _failPending('the server closed the stream');
           },
         );
-    _ssePost = await endpoint.future.timeout(timeout, onTimeout: () => throw McpError('no endpoint from the SSE server'));
+    try {
+      _ssePost = await endpoint.future.timeout(timeout, onTimeout: () => throw McpError('no endpoint from the SSE server'));
+    } catch (e) {
+      // The stream is of no use without the endpoint: release it.
+      close();
+      rethrow;
+    }
+    transport = 'sse';
   }
 
   /// The legacy-SSE POST endpoint named by the server, or null when it is on
@@ -435,11 +455,13 @@ class McpClient {
   }
 
   Future<Map<String, dynamic>> _requestSse(int id, String body, CancelToken? cancel) async {
+    final post = _ssePost;
+    if (post == null) throw McpError('the SSE stream is not open');
     final done = Completer<Map<String, dynamic>>();
     _pending[id] = done;
     final c = clientFactory();
     try {
-      final res = await c.post(_ssePost!, headers: await _headers(), body: body).timeout(timeout);
+      final res = await c.post(post, headers: await _headers(), body: body).timeout(timeout);
       if (res.statusCode >= 300) throw McpError(_httpError(res.statusCode, res.body), status: res.statusCode);
       // Some servers answer inline instead of on the stream.
       final inline = _matching(res.body, id);
@@ -456,8 +478,14 @@ class McpClient {
     cancel?.onCancel(() {
       if (!done.isCompleted) done.completeError(CancelledException());
     });
-    final m = await done.future.timeout(timeout, onTimeout: () => throw McpError('timed out'));
-    return _resultOf(m);
+    try {
+      final m = await done.future.timeout(timeout);
+      return _resultOf(m);
+    } on TimeoutException {
+      // Drop the pending entry so a later stream event cannot revive it.
+      _pending.remove(id);
+      throw McpError('timed out');
+    }
   }
 
   void close() {
@@ -598,6 +626,12 @@ class McpAgentTool extends AgentTool {
 
 enum McpState { off, connecting, connected, error }
 
+class _InFlight {
+  final String url;
+  final Future<void> future;
+  _InFlight(this.url, this.future);
+}
+
 class McpStatus {
   McpState state = McpState.off;
   String? error;
@@ -670,7 +704,9 @@ class McpManager {
 
   final Map<String, McpClient> _clients = {};
   final Map<String, McpStatus> _status = {};
-  final Map<String, Future<void>> _inFlight = {};
+
+  /// A connect attempt in progress, with the URL it was started for.
+  final Map<String, _InFlight> _inFlight = {};
 
   McpStatus statusOf(String id) => _status.putIfAbsent(id, McpStatus.new);
 
@@ -682,9 +718,19 @@ class McpManager {
   }
 
   /// Connects [s] now (Settings "Test" and after an edit). Returns null on success, else the error.
+  /// In-flight connects are shared per id+URL, so editing the URL during a
+  /// connect never reuses the old server's future.
   Future<String?> connect(McpServerConfig s) {
-    final f = _inFlight[s.id] ??= _connect(s).whenComplete(() {
-      _inFlight.remove(s.id);
+    final existing = _inFlight[s.id];
+    if (existing != null && existing.url == s.url.trim()) {
+      return existing.future.then((_) => statusOf(s.id).state == McpState.connected ? null : statusOf(s.id).error);
+    }
+    final f = _connect(s);
+    final entry = _InFlight(s.url.trim(), f);
+    _inFlight[s.id] = entry;
+    f.whenComplete(() {
+      // A newer in-flight connect for this id (e.g. after a URL edit) wins.
+      if (identical(_inFlight[s.id], entry)) _inFlight.remove(s.id);
     });
     return f.then((_) => statusOf(s.id).state == McpState.connected ? null : statusOf(s.id).error);
   }

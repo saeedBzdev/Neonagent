@@ -1222,6 +1222,42 @@ abstract class L {
   /// **'خالی بگذارید تا پراکسی خود برنامه استفاده شود. باید مثل Keenable پاسخ دهد (?ep=search و ?ep=fetch).'**
   String get searchProxyHelp;
 
+  /// No description provided for @connectors.
+  ///
+  /// In fa, this message translates to:
+  /// **'کانکتورها'**
+  String get connectors;
+
+  /// No description provided for @connectorsSubtitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'{count, plural, =0{هیچ سروری فعال نیست} other{{count} سرور فعال}}'**
+  String connectorsSubtitle(int count);
+
+  /// No description provided for @connectorsSearch.
+  ///
+  /// In fa, this message translates to:
+  /// **'جست‌وجوی کانکتورها'**
+  String get connectorsSearch;
+
+  /// No description provided for @connectorsEmpty.
+  ///
+  /// In fa, this message translates to:
+  /// **'کانکتوری پیدا نشد'**
+  String get connectorsEmpty;
+
+  /// No description provided for @connectorsYourServers.
+  ///
+  /// In fa, this message translates to:
+  /// **'سرورهای شما'**
+  String get connectorsYourServers;
+
+  /// No description provided for @connectorsAddCustom.
+  ///
+  /// In fa, this message translates to:
+  /// **'افزودن سرور دلخواه'**
+  String get connectorsAddCustom;
+
   /// No description provided for @mcpServers.
   ///
   /// In fa, this message translates to:

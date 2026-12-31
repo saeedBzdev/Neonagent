@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.0] - 2026-12-31
+- **Connectors store**: Settings → MCP servers is now **Connectors** (کانکتورها) — a full store of 122 real public MCP servers with search, category chips (Featured, Work, Developer Tools, Data, Finance, Media, Maps, Communication, Utilities) and one-tap add that opens the existing editor pre-filled; already-added connectors show a check and open their editor. The catalog ships bundled (`assets/connectors.json`, also published at `docs/connectors.json` for updates) and refreshes at most weekly from this repo's raw GitHub URL; on any network failure the bundled copy keeps working (fail-open). A "Add custom server" action keeps arbitrary URLs available.
+- **MCP fixes**: legacy SSE transport no longer races a reconnect into a null POST endpoint (transport flag is set only once the endpoint arrives; open failures release the stream); timed-out SSE requests no longer leak their pending completers; a connect in Settings no longer reuses an in-flight attempt started for a different URL; the editor refreshes its "key saved" state right after saving a key.
+
 ## [1.0.0] - 2026-12-28
 First public release. Neon Agent is now ready for everyday use without any sign-up or API key: **Neon Auto** answers out of the box and keeps working when a free service hits its limit.
 

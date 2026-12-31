@@ -1,7 +1,7 @@
 name: neonagent
 description: "Neon Agent - lightweight personal Android AI agent"
 publish_to: 'none'
-version: 1.0.0+16
+version: 1.1.0+17
 
 environment:
   sdk: ^3.14.0
@@ -40,6 +40,8 @@ flutter:
   generate: true
   assets:
     - assets/brand/orb.webp
+    # Connectors store catalog (bundled offline fallback; refreshed weekly).
+    - assets/connectors.json
     # PDF export: code font (OFL, assets/fonts/FiraMono-OFL.txt). Vazirmatn comes from the fonts below.
     - assets/fonts/FiraMono-Regular.ttf
   fonts:

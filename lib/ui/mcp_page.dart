@@ -171,7 +171,7 @@ class _McpEditorState extends State<_McpEditor> {
     super.initState();
     widget.state.secrets.read(mcpSecretId(widget.server.id)).then((v) {
       if (mounted) setState(() => _hasToken = (v ?? '').isNotEmpty);
-    });
+    }).catchError((_) {});
   }
 
   @override
@@ -199,7 +199,10 @@ class _McpEditorState extends State<_McpEditor> {
       ..name = _name.text.trim()
       ..url = _url.text.trim()
       ..headerName = _header.text.trim().isEmpty ? 'Authorization' : _header.text.trim();
-    if (_token.text.trim().isNotEmpty) await widget.state.secrets.write(mcpSecretId(s.id), _token.text.trim());
+    if (_token.text.trim().isNotEmpty) {
+      await widget.state.secrets.write(mcpSecretId(s.id), _token.text.trim());
+      if (mounted) setState(() => _hasToken = true);
+    }
     if (!widget.state.mcpServers.contains(s)) widget.state.mcpServers.add(s);
     widget.state.mcp.disconnect(s.id);
     await widget.state.saveMcpServers();

@@ -4,7 +4,7 @@ import '../core/app_state.dart';
 import '../core/version.dart';
 import '../l10n/app_localizations.dart';
 import 'chat/dialogs.dart' show confirm;
-import 'mcp_page.dart';
+import 'connectors_page.dart';
 import 'settings/about_page.dart';
 import 'settings/backup_page.dart';
 import 'settings/image_gen_page.dart';
@@ -163,9 +163,9 @@ class SettingsPage extends StatelessWidget {
                   ),
                   ListTile(
                     leading: const IconTile(Icons.extension_outlined),
-                    title: Text(l.mcpServers),
-                    subtitle: Text(l.mcpServersSubtitle(state.mcpServers.where((m) => m.enabled).length)),
-                    onTap: () => push(McpServersPage(state: state)),
+                    title: Text(l.connectors),
+                    subtitle: Text(l.connectorsSubtitle(state.mcpServers.where((m) => m.enabled).length)),
+                    onTap: () => push(ConnectorsPage(state: state)),
                   ),
                   ListTile(
                     leading: const IconTile(Icons.dns_outlined),
