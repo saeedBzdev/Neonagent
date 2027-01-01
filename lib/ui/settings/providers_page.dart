@@ -15,6 +15,7 @@ import '../motion.dart';
 import '../theme.dart';
 import '../tokens.dart';
 import 'neon_auto_page.dart';
+import 'settings_widgets.dart' show SettingsCard;
 
 class ProvidersPage extends StatelessWidget {
   final AppState state;
@@ -195,8 +196,7 @@ class ProviderTile extends StatelessWidget {
       ProviderHealth.error => (pal.error, l.statusError),
       ProviderHealth.unknown => (pal.muted, l.statusUnknown),
     };
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return SettingsCard(
       child: InkWell(
         onTap: () => provider.isNeonAuto
             ? Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NeonAutoPage(state: state)))
@@ -571,7 +571,7 @@ class _OwnApiGuide extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final pal = context.pal;
-    return Card(
+    return SettingsCard(
       key: const ValueKey('own-api-guide'),
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -632,9 +632,8 @@ class _SuggestedSection extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: EnterFade(
-                child: Card(
+                child: SettingsCard(
                   key: ValueKey('suggested-${pr.id}'),
-                  margin: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     child: Column(

@@ -13,6 +13,7 @@ import '../chat/persona_picker.dart';
 import '../motion.dart';
 import '../theme.dart';
 import '../tokens.dart';
+import 'settings_widgets.dart' show SettingsGroup;
 
 class MemoryPage extends StatefulWidget {
   final AppState state;
@@ -90,22 +91,24 @@ class _MemoryPageState extends State<MemoryPage> {
                     child: Text(l.memoryEmpty, style: TextStyle(color: pal.muted)),
                   ),
                 ),
-              for (final m in items)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Card(
-                    child: ListTile(
-                      key: ValueKey('memory-${m.id}'),
-                      leading: const IconTile(Icons.psychology_alt_outlined),
-                      title: Text(m.text),
-                      onTap: () => _edit(context, m),
-                      trailing: IconButton(
-                        tooltip: l.delete,
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => _deleteOne(context, m),
+              // One grouped surface with inset separators, like every other
+              // settings page (no standalone Cards).
+              if (items.isNotEmpty)
+                SettingsGroup(
+                  children: [
+                    for (final m in items)
+                      ListTile(
+                        key: ValueKey('memory-${m.id}'),
+                        leading: const IconTile(Icons.psychology_alt_outlined),
+                        title: Text(m.text),
+                        onTap: () => _edit(context, m),
+                        trailing: IconButton(
+                          tooltip: l.delete,
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => _deleteOne(context, m),
+                        ),
                       ),
-                    ),
-                  ),
+                  ],
                 ),
             ],
           ),

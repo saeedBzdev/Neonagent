@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../motion.dart';
 import '../theme.dart';
 import '../tokens.dart';
+import 'settings_widgets.dart' show SettingsGroup;
 
 class SshHostsPage extends StatelessWidget {
   final AppState state;
@@ -39,14 +40,16 @@ class SshHostsPage extends StatelessWidget {
                     for (final h in state.sshHosts)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: Card(
-                          child: ListTile(
-                            leading: IconTile(h.useKey ? Icons.vpn_key_outlined : Icons.password),
-                            title: Text(h.label),
-                            subtitle: Text('${h.user}@${h.host}:${h.port}', textDirection: TextDirection.ltr),
-                            trailing: const Icon(Icons.edit_outlined),
-                            onTap: () => _edit(context, h),
-                          ),
+                        child: SettingsGroup(
+                          children: [
+                            ListTile(
+                              leading: IconTile(h.useKey ? Icons.vpn_key_outlined : Icons.password),
+                              title: Text(h.label),
+                              subtitle: Text('${h.user}@${h.host}:${h.port}', textDirection: TextDirection.ltr),
+                              trailing: const Icon(Icons.edit_outlined),
+                              onTap: () => _edit(context, h),
+                            ),
+                          ],
                         ),
                       ),
                   ],

@@ -57,6 +57,32 @@ class SettingsGroup extends StatelessWidget {
   }
 }
 
+/// One standalone card with exactly the same surface, radius and edge as a
+/// [SettingsGroup] group — for the pages where rows are ordered/reorderable
+/// or a guide box stands alone, so every settings-style page stays one
+/// consistent white (dark-aware) style with no mixed card shapes.
+class SettingsCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry? margin;
+  const SettingsCard({super.key, required this.child, this.margin});
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return Padding(
+      padding: margin ?? EdgeInsets.zero,
+      child: Material(
+        color: pal.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.lg + 2),
+          side: pal.black ? BorderSide(color: pal.line) : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
+    );
+  }
+}
+
 /// A settings screen with an Android (Material 3) large top app bar: the
 /// title starts large under the bar and collapses into it on scroll. The
 /// system back button and predictive back work as on any Android screen.
