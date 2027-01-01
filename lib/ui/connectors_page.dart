@@ -1,9 +1,14 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_state.dart';
 import '../core/connectors_catalog.dart';
 import '../core/mcp.dart';
+import '../core/mcp_oauth.dart';
 import '../l10n/app_localizations.dart';
 import 'chat_page.dart' show confirm;
 import 'mcp_page.dart' show editMcpServer, McpServerTile, mcpStatusText;
@@ -184,16 +189,19 @@ class _ConnectorsPageState extends State<ConnectorsPage> {
                 else
                   SettingsGroup(children: [for (final c in items) _ConnectorTile(state: widget.state, connector: c)]),
                 const SizedBox(height: Space.md),
-                // Power users: any https URL, any header name.
+                // Power users: any https URL, any header name. Same group-card
+                // style as every other row on the page.
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-                  child: ListTile(
-                    tileColor: pal.surface,
-                    shape: RoundedRectangleBorder(borderRadius: Radii.control, side: BorderSide(color: pal.line)),
-                    leading: IconTile(Icons.tune),
-                    title: Text(l.connectorsAddCustom, style: TextStyle(fontSize: 14.5, color: pal.text)),
-                    trailing: const Icon(Icons.chevron_right, size: 20),
-                    onTap: () => editMcpServer(context, widget.state, null),
+                  child: SettingsGroup(
+                    children: [
+                      ListTile(
+                        leading: IconTile(Icons.tune),
+                        title: Text(l.connectorsAddCustom, style: TextStyle(fontSize: 14.5, color: pal.text)),
+                        trailing: const Icon(Icons.chevron_right, size: 20),
+                        onTap: () => editMcpServer(context, widget.state, null),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -293,7 +301,7 @@ class _ConnectorTileState extends State<_ConnectorTile> {
       context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => _ConnectorSetup(
+      builder: (ctx) => _ConnectorSignIn(
         state: widget.state,
         connector: widget.connector,
         existing: _server,
@@ -340,12 +348,282 @@ class _ConnectorTileState extends State<_ConnectorTile> {
   }
 }
 
-/// Pre-add setup sheet: name, address (base URL / MCP endpoint), auth header
-/// and key — collected BEFORE anything is saved — then, for connectors with
-/// a documented site, a button that opens that site (external browser) so
-/// the user signs in and gets their key there. "Verify & connect" saves the
-/// server and runs a real connect; only success closes the sheet and allows
-/// the green check. A failure stays as a clear error state.
+enum _SignInPhase { checking, waiting, verified, manual }
+
+/// The '+' flow, like "Sign in with …" on the web: the connector's MCP
+/// endpoint is probed for OAuth authorization-server metadata; when it
+/// advertises one, a real OAuth 2.1 Authorization Code + PKCE flow runs —
+/// dynamic client registration (RFC 7591) if needed, the authorization page
+/// opens in the external browser, the redirect returns via the app's
+/// `neonagent://oauth/callback` app link, the code is exchanged and the
+/// tokens are stored with the other secrets. The green "verified" popup
+/// appears only after a real MCP handshake with the new token succeeded.
+/// A server without OAuth metadata falls back to the documented site plus
+/// the compact manual endpoint+key step ([_ConnectorSetup]) — visually
+/// secondary, never the default experience.
+class _ConnectorSignIn extends StatefulWidget {
+  final AppState state;
+  final CatalogConnector connector;
+  final McpServerConfig? existing;
+  final VoidCallback onDone;
+  const _ConnectorSignIn({required this.state, required this.connector, required this.existing, required this.onDone});
+
+  @override
+  State<_ConnectorSignIn> createState() => _ConnectorSignInState();
+}
+
+class _ConnectorSignInState extends State<_ConnectorSignIn> {
+  _SignInPhase _phase = _SignInPhase.checking;
+  String? _error;
+  bool _busy = false;
+  bool _popupShown = false;
+  String? _pendingState;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  @override
+  void dispose() {
+    final st = _pendingState;
+    if (st != null) OAuthRedirect.cancel(st);
+    super.dispose();
+  }
+
+  McpServerConfig _serverFor() {
+    final s = widget.existing ??
+        McpServerConfig(name: widget.connector.name, url: widget.connector.url, presetId: 'conn:${widget.connector.id}');
+    s
+      ..name = widget.connector.name
+      ..url = widget.connector.url
+      ..headerName = 'Authorization';
+    return s;
+  }
+
+  Future<void> _start() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _phase = _SignInPhase.checking;
+    });
+    final client = widget.state.httpClient?.call();
+    OAuthMetadata? meta;
+    try {
+      final u = Uri.tryParse(widget.connector.url.trim());
+      if (u == null || !u.isScheme('https')) throw OAuthError('the connector address is not a valid https endpoint');
+      meta = await discoverOAuthMetadata(u, client: client);
+    } catch (e) {
+      meta = null;
+      if (e is! OAuthError) _error = e.toString();
+    }
+    if (!mounted) return;
+    if (meta == null) {
+      // No OAuth advertised: the secondary manual fallback (documented site).
+      setState(() {
+        _phase = _SignInPhase.manual;
+        _busy = false;
+      });
+      return;
+    }
+    await _runOAuth(meta, client);
+  }
+
+  Future<void> _runOAuth(OAuthMetadata meta, http.Client? client) async {
+    final s = _serverFor();
+    final redirect = Uri.parse(kOAuthRedirectUri);
+    try {
+      setState(() => _busy = true);
+      // Reuse a registered client when a previous sign-in stored one.
+      final saved = await widget.state.secrets.read(mcpOAuthSecretId(s.id));
+      Map<String, dynamic> session = const {};
+      try {
+        if (saved != null && saved.isNotEmpty) session = Map<String, dynamic>.from(jsonDecode(saved) as Map);
+      } catch (_) {}
+      var clientId = session['client_id']?.toString() ?? '';
+      if (clientId.isEmpty) {
+        clientId = await registerClient(meta, kAppTitle, redirect, client: client);
+        await widget.state.secrets.write(
+          mcpOAuthSecretId(s.id),
+          jsonEncode(oauthSessionJson(clientId: clientId, serverUrl: s.url)),
+        );
+      }
+      final verifier = pkceVerifier();
+      final state = base64Url.encode(List<int>.generate(16, (_) => Random.secure().nextInt(256))).replaceAll('=', '');
+      _pendingState = state;
+      final codeFuture = OAuthRedirect.waitFor(state);
+      final authUrl = authorizeUrl(meta, clientId: clientId, redirectUri: redirect, verifier: verifier, state: state);
+      var opened = false;
+      try {
+        opened = await launchUrl(authUrl, mode: LaunchMode.externalApplication);
+      } catch (_) {}
+      if (!mounted) return;
+      if (!opened) throw OAuthError('could not open the browser for sign-in');
+      setState(() {
+        _phase = _SignInPhase.waiting;
+        _busy = false;
+        _error = null;
+      });
+      final code = await codeFuture;
+      if (!mounted) return;
+      setState(() {
+        _phase = _SignInPhase.checking;
+        _busy = true;
+      });
+      final tokens = await exchangeCode(meta, clientId: clientId, redirectUri: redirect, verifier: verifier, code: code, client: client);
+      if (!widget.state.mcpServers.contains(s)) widget.state.mcpServers.add(s);
+      await widget.state.saveMcpServers();
+      // Tokens live with the other connector keys (same secure store).
+      await widget.state.secrets.write(mcpSecretId(s.id), accessTokenOf(tokens));
+      await widget.state.secrets.write(
+        mcpOAuthSecretId(s.id),
+        jsonEncode(oauthSessionJson(clientId: clientId, tokens: tokens, serverUrl: s.url)),
+      );
+      _pendingState = null;
+      // The one real handshake that earns the green check.
+      widget.state.mcp.disconnect(s.id);
+      final err = await widget.state.mcp.connect(s);
+      if (!mounted) return;
+      if (err != null) throw OAuthError(err);
+      widget.onDone();
+      setState(() {
+        _phase = _SignInPhase.verified;
+        _busy = false;
+      });
+    } catch (e) {
+      _pendingState = null;
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e.toString();
+      });
+    } finally {
+      if (client != null) client.close();
+    }
+  }
+
+  /// The automatic popup after a real, verified handshake — never before.
+  void _showVerified() {
+    final l = L.of(context);
+    final pal = context.pal;
+    Navigator.of(context).pop();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.lg + 2)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.check_circle_rounded, color: pal.success, size: 56, key: const ValueKey('oauth-verified-check')),
+            const SizedBox(height: Space.md),
+            Text(l.connectorsVerifiedTitle, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: pal.text), textAlign: TextAlign.center),
+            const SizedBox(height: Space.sm),
+            Text(
+              l.connectorsVerifiedBody(widget.connector.name),
+              style: TextStyle(fontSize: 14, color: pal.muted, height: 1.5),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l.connectorsDone)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final pal = context.pal;
+    if (_phase == _SignInPhase.verified) {
+      // Schedule once after the frame: the sheet pops, then the popup shows.
+      if (!_popupShown) {
+        _popupShown = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _showVerified());
+      }
+    }
+    if (_phase == _SignInPhase.manual) {
+      return _ConnectorSetup(state: widget.state, connector: widget.connector, existing: widget.existing, onDone: widget.onDone);
+    }
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                IconTile(kConnectorIcons[widget.connector.iconKey] ?? kConnectorIcons[widget.connector.categoryId] ?? Icons.extension_outlined),
+                const SizedBox(width: Space.md),
+                Expanded(
+                  child: Text(
+                    l.connectorsSignInTitle(widget.connector.name),
+                    key: const ValueKey('oauth-signin-title'),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: pal.text),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Space.md),
+            Text(
+              _phase == _SignInPhase.waiting ? l.connectorsOpeningBrowser : l.connectorsCheckingOAuth,
+              style: TextStyle(color: pal.muted, fontSize: 13.5, height: 1.6),
+            ),
+            if (_phase == _SignInPhase.checking && _error == null) ...[
+              const SizedBox(height: Space.lg),
+              const Center(child: CircularProgressIndicator(strokeWidth: 2.4)),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: Space.md),
+              Container(
+                key: const ValueKey('connector-error-box'),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: pal.error.withValues(alpha: .08), borderRadius: BorderRadius.circular(12)),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.error_outline_rounded, size: 18, color: pal.error),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text('${l.connectorsSignInFailed}: $_error', style: TextStyle(color: pal.text, fontSize: 13.5, height: 1.5)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: Space.lg),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: () {
+                    final st = _pendingState;
+                    if (st != null) OAuthRedirect.cancel(st);
+                    if (mounted) setState(() => _phase = _SignInPhase.manual);
+                  },
+                  child: Text(l.connectorsManualToggle, style: TextStyle(color: pal.muted)),
+                ),
+                const Spacer(),
+                if (_error != null)
+                  FilledButton(onPressed: _busy ? null : _start, child: Text(l.retry))
+                else
+                  OutlinedButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.cancel)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Secondary fallback for servers that advertise no OAuth: the connector's
+/// documented site (catalog `docs_url`, never an invented URL) opens for the
+/// user to sign in / get their key, then the compact manual endpoint+key
+/// step verifies with a real request — the green check only after success.
 class _ConnectorSetup extends StatefulWidget {
   final AppState state;
   final CatalogConnector connector;
@@ -358,9 +636,7 @@ class _ConnectorSetup extends StatefulWidget {
 }
 
 class _ConnectorSetupState extends State<_ConnectorSetup> {
-  late final _name = TextEditingController(text: widget.existing?.name ?? widget.connector.name);
   late final _url = TextEditingController(text: widget.existing?.url ?? widget.connector.url);
-  late final _header = TextEditingController(text: widget.existing?.headerName ?? widget.connector.headerName);
   final _token = TextEditingController();
   bool _hasToken = false;
   bool _verifying = false;
@@ -378,16 +654,14 @@ class _ConnectorSetupState extends State<_ConnectorSetup> {
 
   @override
   void dispose() {
-    _name.dispose();
     _url.dispose();
-    _header.dispose();
     _token.dispose();
     super.dispose();
   }
 
   bool get _valid {
     final u = Uri.tryParse(_url.text.trim());
-    return _name.text.trim().isNotEmpty && u != null && u.host.isNotEmpty && u.scheme == 'https';
+    return u != null && u.host.isNotEmpty && u.scheme == 'https';
   }
 
   /// The connector's own documented site (from the catalog's docs_url; never
@@ -411,11 +685,11 @@ class _ConnectorSetupState extends State<_ConnectorSetup> {
       _error = null;
     });
     try {
-      final s = widget.existing ?? McpServerConfig(name: _name.text.trim(), url: _url.text.trim(), presetId: 'conn:${widget.connector.id}');
+      final s = widget.existing ?? McpServerConfig(name: widget.connector.name, url: _url.text.trim(), presetId: 'conn:${widget.connector.id}');
       s
-        ..name = _name.text.trim()
+        ..name = widget.connector.name
         ..url = _url.text.trim()
-        ..headerName = _header.text.trim().isEmpty ? (widget.connector.headerName) : _header.text.trim();
+        ..headerName = widget.connector.headerName;
       if (_token.text.trim().isNotEmpty) {
         await widget.state.secrets.write(mcpSecretId(s.id), _token.text.trim());
         _hasToken = true;
@@ -471,12 +745,6 @@ class _ConnectorSetupState extends State<_ConnectorSetup> {
             Text(l.connectorsSetupHint, style: TextStyle(color: pal.muted, fontSize: 13.5, height: 1.6)),
             const SizedBox(height: Space.lg),
             TextField(
-              controller: _name,
-              decoration: InputDecoration(labelText: l.providerName),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: Space.md),
-            TextField(
               controller: _url,
               keyboardType: TextInputType.url,
               autocorrect: false,
@@ -487,13 +755,6 @@ class _ConnectorSetupState extends State<_ConnectorSetup> {
                 helperMaxLines: 2,
               ),
               onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: Space.md),
-            TextField(
-              controller: _header,
-              autocorrect: false,
-              textDirection: TextDirection.ltr,
-              decoration: InputDecoration(labelText: l.mcpHeader, helperText: l.mcpHeaderHelp, helperMaxLines: 2),
             ),
             const SizedBox(height: Space.md),
             TextField(

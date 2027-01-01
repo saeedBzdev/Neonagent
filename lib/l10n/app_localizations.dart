@@ -4173,6 +4173,60 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'تأیید و اتصال'**
   String get connectorsVerifyBtn;
+
+  /// No description provided for @connectorsSignInTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'ورود به {name}'**
+  String connectorsSignInTitle(String name);
+
+  /// No description provided for @connectorsCheckingOAuth.
+  ///
+  /// In fa, this message translates to:
+  /// **'بررسی پشتیبانی از ورود…'**
+  String get connectorsCheckingOAuth;
+
+  /// No description provided for @connectorsOAuthHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'نئون‌ایجنت {name} را در مرورگر شما باز می‌کند. در آنجا وارد شوید و دسترسی را تأیید کنید — اتصال از طریق همان مجوز ثبت می‌شود. چیزی برای تایپ کردن نیست.'**
+  String connectorsOAuthHint(String name);
+
+  /// No description provided for @connectorsOpeningBrowser.
+  ///
+  /// In fa, this message translates to:
+  /// **'باز کردن مرورگر…'**
+  String get connectorsOpeningBrowser;
+
+  /// No description provided for @connectorsManualToggle.
+  ///
+  /// In fa, this message translates to:
+  /// **'پیشرفته: راه‌اندازی دستی'**
+  String get connectorsManualToggle;
+
+  /// No description provided for @connectorsVerifiedTitle.
+  ///
+  /// In fa, this message translates to:
+  /// **'اتصال تأیید شد'**
+  String get connectorsVerifiedTitle;
+
+  /// No description provided for @connectorsVerifiedBody.
+  ///
+  /// In fa, this message translates to:
+  /// **'{name} متصل شد و ابزارهای آن آماده است.'**
+  String connectorsVerifiedBody(String name);
+
+  /// No description provided for @connectorsDone.
+  ///
+  /// In fa, this message translates to:
+  /// **'تمام'**
+  String get connectorsDone;
+
+  /// No description provided for @connectorsSignInFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'ورود ناموفق بود'**
+  String get connectorsSignInFailed;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

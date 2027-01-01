@@ -39,6 +39,14 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Connector OAuth sign-in returns here from the external browser
+                 (neonagent://oauth/callback?code=…&state=…). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="neonagent" android:host="oauth"/>
+            </intent-filter>
         </activity>
 
         <!-- Share target: plain text and links from other apps. A no-UI trampoline that forwards the

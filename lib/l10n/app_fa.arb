@@ -1243,5 +1243,17 @@
   "connectorsOpenSite": "باز کردن سایت و دریافت کلید",
   "connectorsNeedsKey": "نیازمند کلید",
   "connectorsVerifyFailed": "تأیید اتصال ناموفق بود",
-  "connectorsVerifyBtn": "تأیید و اتصال"
+  "connectorsVerifyBtn": "تأیید و اتصال",
+  "connectorsSignInTitle": "ورود به {name}",
+  "@connectorsSignInTitle": { "placeholders": { "name": { "type": "String" } } },
+  "connectorsCheckingOAuth": "بررسی پشتیبانی از ورود…",
+  "connectorsOAuthHint": "نئون‌ایجنت {name} را در مرورگر شما باز می‌کند. در آنجا وارد شوید و دسترسی را تأیید کنید — اتصال از طریق همان مجوز ثبت می‌شود. چیزی برای تایپ کردن نیست.",
+  "@connectorsOAuthHint": { "placeholders": { "name": { "type": "String" } } },
+  "connectorsOpeningBrowser": "باز کردن مرورگر…",
+  "connectorsManualToggle": "پیشرفته: راه‌اندازی دستی",
+  "connectorsVerifiedTitle": "اتصال تأیید شد",
+  "connectorsVerifiedBody": "{name} متصل شد و ابزارهای آن آماده است.",
+  "@connectorsVerifiedBody": { "placeholders": { "name": { "type": "String" } } },
+  "connectorsDone": "تمام",
+  "connectorsSignInFailed": "ورود ناموفق بود"
 }

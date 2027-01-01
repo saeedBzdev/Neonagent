@@ -2541,4 +2541,37 @@ class LEn extends L {
 
   @override
   String get connectorsVerifyBtn => 'Verify & connect';
+
+  @override
+  String connectorsSignInTitle(String name) {
+    return 'Sign in to $name';
+  }
+
+  @override
+  String get connectorsCheckingOAuth => 'Checking sign-in support…';
+
+  @override
+  String connectorsOAuthHint(String name) {
+    return 'NeonAgent opens $name in your browser. Sign in there and approve access — the connection is registered through that authorization. Nothing to type.';
+  }
+
+  @override
+  String get connectorsOpeningBrowser => 'Opening your browser…';
+
+  @override
+  String get connectorsManualToggle => 'Advanced: manual setup';
+
+  @override
+  String get connectorsVerifiedTitle => 'Connection verified';
+
+  @override
+  String connectorsVerifiedBody(String name) {
+    return '$name is connected and its tools are ready.';
+  }
+
+  @override
+  String get connectorsDone => 'Done';
+
+  @override
+  String get connectorsSignInFailed => 'Sign-in failed';
 }

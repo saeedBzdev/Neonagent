@@ -2517,4 +2517,37 @@ class LFa extends L {
 
   @override
   String get connectorsVerifyBtn => 'تأیید و اتصال';
+
+  @override
+  String connectorsSignInTitle(String name) {
+    return 'ورود به $name';
+  }
+
+  @override
+  String get connectorsCheckingOAuth => 'بررسی پشتیبانی از ورود…';
+
+  @override
+  String connectorsOAuthHint(String name) {
+    return 'نئون‌ایجنت $name را در مرورگر شما باز می‌کند. در آنجا وارد شوید و دسترسی را تأیید کنید — اتصال از طریق همان مجوز ثبت می‌شود. چیزی برای تایپ کردن نیست.';
+  }
+
+  @override
+  String get connectorsOpeningBrowser => 'باز کردن مرورگر…';
+
+  @override
+  String get connectorsManualToggle => 'پیشرفته: راه‌اندازی دستی';
+
+  @override
+  String get connectorsVerifiedTitle => 'اتصال تأیید شد';
+
+  @override
+  String connectorsVerifiedBody(String name) {
+    return '$name متصل شد و ابزارهای آن آماده است.';
+  }
+
+  @override
+  String get connectorsDone => 'تمام';
+
+  @override
+  String get connectorsSignInFailed => 'ورود ناموفق بود';
 }

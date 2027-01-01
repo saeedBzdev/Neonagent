@@ -632,7 +632,7 @@ class AppState extends ChangeNotifier {
   Future<void> saveSettings() async {
     appearance.value++;
     notifyListeners(); // apply instantly, then persist
-    await _cfg.put('settings', jsonEncode(settings.toJson()));
+    await _persistConfig('settings', jsonEncode(settings.toJson()));
   }
 
   /// A provider rejected `stream_options` (see [ProviderPool]): stop sending it there.
@@ -655,7 +655,19 @@ class AppState extends ChangeNotifier {
 
   Future<void> saveMcpServers() async {
     notifyListeners();
-    await _cfg.put('mcp', jsonEncode(mcpServers.map((e) => e.toJson()).toList()));
+    await _persistConfig('mcp', jsonEncode(mcpServers.map((e) => e.toJson()).toList()));
+  }
+
+  /// Persistence seam: when set (tests), config values are stored here
+  /// instead of Hive — its file IO cannot complete inside a widget-test
+  /// FakeAsync zone, which would hang any flow that awaits a save.
+  @visibleForTesting
+  static Future<void> Function(String key, String value)? persistHook;
+
+  Future<void> _persistConfig(String key, String value) async {
+    final h = persistHook;
+    if (h != null) return h(key, value);
+    await _cfg.put(key, value);
   }
 
   Future<void> deleteMcpServer(McpServerConfig s) async {

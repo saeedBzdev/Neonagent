@@ -681,5 +681,17 @@
   "connectorsOpenSite": "Open site & get key",
   "connectorsNeedsKey": "Needs a key",
   "connectorsVerifyFailed": "Verification failed",
-  "connectorsVerifyBtn": "Verify & connect"
+  "connectorsVerifyBtn": "Verify & connect",
+  "connectorsSignInTitle": "Sign in to {name}",
+  "@connectorsSignInTitle": { "placeholders": { "name": { "type": "String" } } },
+  "connectorsCheckingOAuth": "Checking sign-in support…",
+  "connectorsOAuthHint": "NeonAgent opens {name} in your browser. Sign in there and approve access — the connection is registered through that authorization. Nothing to type.",
+  "@connectorsOAuthHint": { "placeholders": { "name": { "type": "String" } } },
+  "connectorsOpeningBrowser": "Opening your browser…",
+  "connectorsManualToggle": "Advanced: manual setup",
+  "connectorsVerifiedTitle": "Connection verified",
+  "connectorsVerifiedBody": "{name} is connected and its tools are ready.",
+  "@connectorsVerifiedBody": { "placeholders": { "name": { "type": "String" } } },
+  "connectorsDone": "Done",
+  "connectorsSignInFailed": "Sign-in failed"
 }

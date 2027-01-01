@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/app_locale.dart';
 import 'core/app_state.dart';
+import 'core/mcp_oauth.dart';
 import 'core/native.dart';
 import 'core/scheduled_host.dart';
 import 'core/secrets.dart';
@@ -64,7 +65,7 @@ Future<void> scheduledMain() async {
   await runHeadlessScheduled();
 }
 
-class NeonAgentApp extends StatelessWidget {
+class NeonAgentApp extends StatefulWidget {
   final AppState state;
   final Widget? home; // screenshots / tests
   const NeonAgentApp({super.key, required this.state, this.home});
@@ -73,7 +74,37 @@ class NeonAgentApp extends StatelessWidget {
   static final navigatorKey = GlobalKey<NavigatorState>();
 
   @override
+  State<NeonAgentApp> createState() => _NeonAgentAppState();
+}
+
+/// App-link hops land here: the engine pushes the opened URI as a route, so
+/// an `neonagent://oauth/callback?…` redirect from the external browser is
+/// handed to the pending connector sign-in flow ([OAuthRedirect]).
+class _NeonAgentAppState extends State<NeonAgentApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // didPushRouteInformation only fires for the Router API; the engine's
+  // default deep-link hop still arrives as a plain route push.
+  @override
+  // ignore: deprecated_member_use
+  Future<bool> didPushRoute(String route) async {
+    // Any other deep link is left untouched (not handled by this observer).
+    return OAuthRedirect.handleRoute(route);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     // Only theme / language changes rebuild the app shell; chat streaming
     // notifies [AppState] and is listened to by the pages that show it.
     return ListenableBuilder(
@@ -82,7 +113,7 @@ class NeonAgentApp extends StatelessWidget {
         final lang = state.settings.language;
         return MaterialApp(
           title: 'Neon Agent',
-          navigatorKey: navigatorKey,
+          navigatorKey: NeonAgentApp.navigatorKey,
           debugShowCheckedModeBanner: false,
           // Default 'system': Light or Dark (graphite) with the phone;
           // 'black' is the true-black AMOLED rendering of the dark theme.
@@ -102,7 +133,7 @@ class NeonAgentApp extends StatelessWidget {
               child: BrowserHost(
                 session: state.browser,
                 state: state,
-                navigatorKey: navigatorKey,
+                navigatorKey: NeonAgentApp.navigatorKey,
                 child: child ?? const SizedBox.shrink(),
               ),
             ),
@@ -115,7 +146,7 @@ class NeonAgentApp extends StatelessWidget {
           supportedLocales: kSupportedLocales,
           localizationsDelegates: const [L.delegate, ...GlobalMaterialLocalizations.delegates],
           localeListResolutionCallback: (device, supported) => resolveAppLocale(lang, device),
-          home: home ?? ChatPage(state: state),
+          home: widget.home ?? ChatPage(state: state),
         );
       },
     );

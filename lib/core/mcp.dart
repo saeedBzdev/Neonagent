@@ -784,6 +784,14 @@ class McpManager {
     onChange?.call();
   }
 
+  /// Drops every client and status (used by tests to reset between cases).
+  void resetForTests() {
+    for (final id in _clients.keys.toList()) {
+      forget(id);
+    }
+    _status.clear();
+  }
+
   void disconnect(String id) {
     _clients.remove(id)?.close();
     statusOf(id)
