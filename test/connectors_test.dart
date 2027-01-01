@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:neonagent/core/app_state.dart';
 import 'package:neonagent/core/connectors_catalog.dart';
+import 'package:neonagent/core/mcp.dart';
 import 'package:neonagent/core/secrets.dart';
 import 'package:neonagent/main.dart' show NeonAgentApp;
 import 'package:neonagent/ui/connectors_page.dart';
@@ -226,6 +227,28 @@ void main() {
       expect(find.text('جست‌وجوی کانکتورها'), findsOneWidget);
       final ctx = tester.element(find.text('کانکتورها'));
       expect(Directionality.of(ctx), TextDirection.rtl);
+    });
+  });
+
+  group('Connector link state', () {
+    // The store's green check: only a real, verified connection counts.
+    test('a merely added server is never "connected"', () {
+      expect(connectorLink(added: false, state: McpState.off, keyRequired: true, hasToken: false), ConnectorLink.notAdded);
+      // Added but no key stored for a key-required connector → needs key.
+      expect(connectorLink(added: true, state: McpState.connected, keyRequired: true, hasToken: false), ConnectorLink.needsKey);
+      expect(connectorLink(added: true, state: McpState.off, keyRequired: true, hasToken: false), ConnectorLink.needsKey);
+    });
+
+    test('connected only after verification with the key in place', () {
+      expect(connectorLink(added: true, state: McpState.connected, keyRequired: true, hasToken: true), ConnectorLink.connected);
+      // No key required: the verified endpoint alone is enough.
+      expect(connectorLink(added: true, state: McpState.connected, keyRequired: false, hasToken: false), ConnectorLink.connected);
+    });
+
+    test('verification failure and in-progress states are visible, never green', () {
+      expect(connectorLink(added: true, state: McpState.error, keyRequired: false, hasToken: true), ConnectorLink.error);
+      expect(connectorLink(added: true, state: McpState.connecting, keyRequired: false, hasToken: true), ConnectorLink.connecting);
+      expect(connectorLink(added: true, state: McpState.off, keyRequired: false, hasToken: true), ConnectorLink.off);
     });
   });
 }

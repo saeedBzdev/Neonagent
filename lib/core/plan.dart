@@ -157,11 +157,12 @@ AgentPlan applyPlanUpdate(AgentPlan? current, Map<String, dynamic> args) {
       final id = _id(e['id'], 'steps[$i].id');
       if (!seen.add(id)) throw PlanError('duplicate step id "$id"');
       final title = _title(e['title'], 'steps[$i].title', required: true)!;
-      final status = e.containsKey('status') ? _status(e['status'], 'steps[$i].status') : PlanStatus.pending;
+      // A model that re-sends the whole plan mid-run must not reset finished
+      // work: a status that would move a step backwards (done → pending,
+      // in_progress → pending …) keeps the previous status instead.
+      var status = e.containsKey('status') ? _status(e['status'], 'steps[$i].status') : PlanStatus.pending;
       final prev = old[id];
-      if (prev != null && !planTransitionAllowed(prev.status, status)) {
-        throw PlanError('step "$id" cannot go from ${prev.status.wire} to ${status.wire}');
-      }
+      if (prev != null && !planTransitionAllowed(prev.status, status)) status = prev.status;
       out.add(PlanStep(id: id, title: title, status: status, note: _note(e['note'], 'steps[$i].note')));
     }
     next = AgentPlan(out);

@@ -228,7 +228,9 @@ class ProviderPool {
     String? chatId,
     String? keylessSystem,
     void Function(String entry)? onSwitch,
+    Duration? firstByteTimeout,
   }) async {
+    final fbt = firstByteTimeout ?? const Duration(seconds: 45);
     final order = attemptOrder(prefer: preferProvider, model: model);
     if (order.length == 1 && order.first.isNeonAuto) {
       final r = autoRouter;
@@ -240,6 +242,7 @@ class ProviderPool {
         cancel: cancel,
         onDelta: onDelta,
         timeout: timeout,
+        firstByteTimeout: fbt,
         temperature: temperature,
         chatId: chatId,
         keylessSystem: keylessSystem,
@@ -257,7 +260,7 @@ class ProviderPool {
         final r = await _attempt(p, messages, tools, cancel, timeout, temperature, (a) {
           streamed = true;
           onDelta?.call(a, p.name);
-        }, acc);
+        }, acc, firstByteTimeout: fbt);
         _mark(p, ProviderHealth.ok);
         return r;
       } on CancelledException {
@@ -294,6 +297,7 @@ class ProviderPool {
     required CancelToken cancel,
     void Function(DeltaAccumulator acc, String provider)? onDelta,
     required Duration timeout,
+    required Duration firstByteTimeout,
     double? temperature,
     String? chatId,
     String? keylessSystem,
@@ -360,6 +364,7 @@ class ProviderPool {
           },
           acc,
           keyless: e.keyless,
+          firstByteTimeout: firstByteTimeout,
         );
         r.succeeded(e, chatId);
         return res._auto(switched: switched, keysOff: keysOff);
@@ -397,6 +402,7 @@ class ProviderPool {
     void Function(DeltaAccumulator) onDelta,
     DeltaAccumulator acc, {
     bool keyless = false,
+    required Duration firstByteTimeout,
   }) async {
     final insecure = insecureEndpointReason(p.chatUri);
     if (insecure != null) throw ProviderError(insecure, failover: true);
@@ -428,9 +434,12 @@ class ProviderPool {
         return req;
       }
 
+      /// Time to the response *headers*: a hung connection fails fast
+      /// instead of holding the turn for the full [timeout]. The stream
+      /// itself keeps the (longer) idle timeout once it is open.
       Future<http.StreamedResponse> send(bool withUsage) async {
         try {
-          return await client.send(build(withUsage)).timeout(timeout);
+          return await client.send(build(withUsage)).timeout(firstByteTimeout);
         } on TimeoutException {
           throw ProviderError('timeout', failover: true);
         } on SocketException catch (e) {

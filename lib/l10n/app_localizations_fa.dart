@@ -2495,4 +2495,26 @@ class LFa extends L {
 
   @override
   String get getKey => 'دریافت کلید';
+
+  @override
+  String get connectorsStore => 'فروشگاه';
+
+  @override
+  String get connectorsSetup => 'راه‌اندازی کانکتور';
+
+  @override
+  String get connectorsSetupHint =>
+      'اول نشانی و کلید را وارد کنید، سپس سایت کانکتور را باز کنید تا وارد شوید و دسترسی را تأیید کنید. تیک سبز فقط پس از تأیید واقعی اتصال ظاهر می‌شود.';
+
+  @override
+  String get connectorsOpenSite => 'باز کردن سایت و دریافت کلید';
+
+  @override
+  String get connectorsNeedsKey => 'نیازمند کلید';
+
+  @override
+  String get connectorsVerifyFailed => 'تأیید اتصال ناموفق بود';
+
+  @override
+  String get connectorsVerifyBtn => 'تأیید و اتصال';
 }

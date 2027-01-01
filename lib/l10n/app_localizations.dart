@@ -4131,6 +4131,48 @@ abstract class L {
   /// In fa, this message translates to:
   /// **'دریافت کلید'**
   String get getKey;
+
+  /// No description provided for @connectorsStore.
+  ///
+  /// In fa, this message translates to:
+  /// **'فروشگاه'**
+  String get connectorsStore;
+
+  /// No description provided for @connectorsSetup.
+  ///
+  /// In fa, this message translates to:
+  /// **'راه‌اندازی کانکتور'**
+  String get connectorsSetup;
+
+  /// No description provided for @connectorsSetupHint.
+  ///
+  /// In fa, this message translates to:
+  /// **'اول نشانی و کلید را وارد کنید، سپس سایت کانکتور را باز کنید تا وارد شوید و دسترسی را تأیید کنید. تیک سبز فقط پس از تأیید واقعی اتصال ظاهر می‌شود.'**
+  String get connectorsSetupHint;
+
+  /// No description provided for @connectorsOpenSite.
+  ///
+  /// In fa, this message translates to:
+  /// **'باز کردن سایت و دریافت کلید'**
+  String get connectorsOpenSite;
+
+  /// No description provided for @connectorsNeedsKey.
+  ///
+  /// In fa, this message translates to:
+  /// **'نیازمند کلید'**
+  String get connectorsNeedsKey;
+
+  /// No description provided for @connectorsVerifyFailed.
+  ///
+  /// In fa, this message translates to:
+  /// **'تأیید اتصال ناموفق بود'**
+  String get connectorsVerifyFailed;
+
+  /// No description provided for @connectorsVerifyBtn.
+  ///
+  /// In fa, this message translates to:
+  /// **'تأیید و اتصال'**
+  String get connectorsVerifyBtn;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

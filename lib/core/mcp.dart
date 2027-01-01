@@ -755,14 +755,22 @@ class McpManager {
     onChange?.call();
   }
 
-  /// Before a run: connects enabled servers that are not connected yet (a
-  /// failed one is retried after a minute), waiting at most [timeout].
+  /// Before a run: starts every enabled server that is not connected yet
+  /// (a failed one is retried after a minute). Servers never connected
+  /// before are awaited, at most [timeout], so their tools are ready for
+  /// the run; a re-connect of a server that already failed once runs in the
+  /// background — waiting for it delayed the first token of every turn
+  /// while its tools cannot join this run anyway.
   Future<void> ensureConnected({Duration timeout = const Duration(seconds: 8)}) async {
     final todo = <Future<void>>[];
     for (final s in servers().where((s) => s.enabled && s.url.trim().isNotEmpty)) {
       final st = statusOf(s.id);
       final stale = st.state == McpState.error && (st.at == null || DateTime.now().difference(st.at!) > const Duration(minutes: 1));
-      if (st.state == McpState.off || stale) todo.add(connect(s));
+      if (st.state == McpState.off) {
+        todo.add(connect(s));
+      } else if (stale) {
+        unawaited(connect(s));
+      }
     }
     if (todo.isEmpty) return;
     try {

@@ -674,5 +674,12 @@
   "benefitGroq": "Free tier, very fast",
   "benefitDeepseek": "Very cheap, strong reasoning",
   "benefitOpenrouter": "Free models and cheap ones",
-  "getKey": "Get key"
+  "getKey": "Get key",
+  "connectorsStore": "Store",
+  "connectorsSetup": "Set up connector",
+  "connectorsSetupHint": "Enter the address and key first, then open the connector's site to sign in and grant access. The green check appears only after the connection is verified.",
+  "connectorsOpenSite": "Open site & get key",
+  "connectorsNeedsKey": "Needs a key",
+  "connectorsVerifyFailed": "Verification failed",
+  "connectorsVerifyBtn": "Verify & connect"
 }

@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 
+import 'mcp.dart';
+
 /// Versioned connectors catalog: the curated store of public MCP servers
 /// shown in Settings → Connectors. A bundled copy (`assets/connectors.json`)
 /// always works offline; on start the app fetches a newer one from this
@@ -13,6 +15,23 @@ import 'package:http/http.dart' as http;
 const kConnectorsCatalogAsset = 'assets/connectors.json';
 const kConnectorsCatalogUrl =
     'https://raw.githubusercontent.com/saeedBzdev/Neonagent/main/docs/connectors.json';
+
+/// Whether a catalog connector is really usable — the store shows its green
+/// check only for [ConnectorLink.connected]: the server is added, its MCP
+/// endpoint was verified by a real connect, and a required key is stored.
+/// A merely added server (no key, never verified) is never "connected".
+enum ConnectorLink { notAdded, needsKey, connecting, off, connected, error }
+
+ConnectorLink connectorLink({required bool added, required McpState state, required bool keyRequired, required bool hasToken}) {
+  if (!added) return ConnectorLink.notAdded;
+  if (keyRequired && !hasToken) return ConnectorLink.needsKey;
+  return switch (state) {
+    McpState.connected => ConnectorLink.connected,
+    McpState.connecting => ConnectorLink.connecting,
+    McpState.error => ConnectorLink.error,
+    McpState.off => ConnectorLink.off,
+  };
+}
 
 class CatalogCategory {
   final String id;

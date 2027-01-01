@@ -2519,4 +2519,26 @@ class LEn extends L {
 
   @override
   String get getKey => 'Get key';
+
+  @override
+  String get connectorsStore => 'Store';
+
+  @override
+  String get connectorsSetup => 'Set up connector';
+
+  @override
+  String get connectorsSetupHint =>
+      'Enter the address and key first, then open the connector\'s site to sign in and grant access. The green check appears only after the connection is verified.';
+
+  @override
+  String get connectorsOpenSite => 'Open site & get key';
+
+  @override
+  String get connectorsNeedsKey => 'Needs a key';
+
+  @override
+  String get connectorsVerifyFailed => 'Verification failed';
+
+  @override
+  String get connectorsVerifyBtn => 'Verify & connect';
 }

@@ -176,11 +176,10 @@ void main() {
       expect(p.steps[1].status, PlanStatus.inProgress);
       p = applyPlanUpdate(p, {'updates': [{'id': '3', 'status': 'skipped'}]});
       expect(() => applyPlanUpdate(p, {'updates': [{'id': '3', 'status': 'done'}]}), throwsA(isA<PlanError>()));
-      // A full replace also respects finished steps.
-      expect(
-        () => applyPlanUpdate(p, {'steps': [{'id': '1', 'title': 'again', 'status': 'pending'}]}),
-        throwsA(isA<PlanError>()),
-      );
+      // A full replace also respects finished steps: re-sending the whole
+      // plan never resets a done step (the duplicate "plan runs again" fix).
+      final p2 = applyPlanUpdate(p, {'steps': [{'id': '1', 'title': 'again', 'status': 'pending'}]});
+      expect(p2.steps.single.status, PlanStatus.done);
       expect(planTransitionAllowed(PlanStatus.pending, PlanStatus.done), isTrue);
       expect(planTransitionAllowed(PlanStatus.inProgress, PlanStatus.stopped), isFalse);
       expect(planTransitionAllowed(PlanStatus.stopped, PlanStatus.inProgress), isTrue);

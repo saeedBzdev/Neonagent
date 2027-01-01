@@ -1236,5 +1236,12 @@
   "benefitGroq": "رایگان و بسیار سریع",
   "benefitDeepseek": "بسیار ارزان، استدلال قوی",
   "benefitOpenrouter": "مدل‌های رایگان و ارزان",
-  "getKey": "دریافت کلید"
+  "getKey": "دریافت کلید",
+  "connectorsStore": "فروشگاه",
+  "connectorsSetup": "راه‌اندازی کانکتور",
+  "connectorsSetupHint": "اول نشانی و کلید را وارد کنید، سپس سایت کانکتور را باز کنید تا وارد شوید و دسترسی را تأیید کنید. تیک سبز فقط پس از تأیید واقعی اتصال ظاهر می‌شود.",
+  "connectorsOpenSite": "باز کردن سایت و دریافت کلید",
+  "connectorsNeedsKey": "نیازمند کلید",
+  "connectorsVerifyFailed": "تأیید اتصال ناموفق بود",
+  "connectorsVerifyBtn": "تأیید و اتصال"
 }
